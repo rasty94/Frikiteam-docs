@@ -90,6 +90,10 @@ Acabé conectando una pantalla táctil externa por USB-C. Con ella pude completa
 2. Activar la depuración inalámbrica y emparejar el ordenador con `adb pair` por Wi-Fi.
 3. Recuperar, desde ahí, el acceso por ADB con el cable USB.
 
+![La pantalla táctil externa mostrando el gestor de archivos del OnePlus 7T](oneplus7t-pantalla-externa.jpg){width=50%}
+
+*La pantalla táctil externa, conectada por USB-C, con el gestor de archivos del móvil.*
+
 Con ADB de vuelta, ya podía instalar LineageOS.
 
 ## LineageOS 24.0 y el vídeo que desaparece
@@ -145,7 +149,11 @@ La elegí porque simplifica todo el proceso: en lugar de montar y vigilar cada s
 3. Comprobar los dos servicios base: `sshd` y `caddy` en marcha, con cero reinicios. El SSH de Homedroid solo acepta clave pública.
 4. Activar su servidor MCP, que viene apagado y lleva un token propio. Comprobé que responde y que funcionan tres herramientas: `get_status`, `list_services` y `get_service_logs`. Si MCP te suena a nuevo, lo cuento en [MCP y FastMCP](../ai/mcp_fastmcp.md).
 
-Hay una segunda razón para elegirlo. Es un proyecto que crece deprisa (la 1.0.0 salió el 6 de diciembre de 2026 y la 1.1.0 dos días después) y quiero empezar a aportar desde mi fork.
+![Panel web de Homedroid en el OnePlus 7T: carga de CPU, temperatura, batería, memoria, almacenamiento y los dos servicios en marcha](oneplus7t-homedroid-panel.png)
+
+*El panel de Homedroid con el móvil en reposo y los dos servicios en marcha. La dirección de la red local está tapada.*
+
+Hay una segunda razón para elegirlo. Es un proyecto que crece deprisa (la 1.0.0 salió el 6 de diciembre de 2026 y la 1.1.0 dos días después) y quiero empezar a aportar desde [mi fork](https://github.com/rasty94/homedroid).
 
 ## Preparado para vivir enchufado
 
@@ -178,5 +186,6 @@ Lo acepto porque es un móvil recién borrado, sin SIM, que vive enchufado en ca
 - [LineageOS para el OnePlus 7T (`hotdogb`)](https://wiki.lineageos.org/devices/hotdogb/)
 - [Descargas de LineageOS para `hotdogb`](https://download.lineageos.org/devices/hotdogb)
 - [Homedroid](https://github.com/sudiptacmd/homedroid)
+- [Mi fork de Homedroid](https://github.com/rasty94/homedroid)
 - [scrcpy](https://github.com/Genymobile/scrcpy)
 - [NikGapps](https://nikgapps.com/)

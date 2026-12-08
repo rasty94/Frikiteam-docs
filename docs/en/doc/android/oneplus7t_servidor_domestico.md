@@ -90,6 +90,10 @@ I ended up connecting an external touchscreen over USB-C. With it I could finish
 2. Enable wireless debugging and pair the computer with `adb pair` over Wi-Fi.
 3. From there, get ADB access back over the USB cable.
 
+![The external touchscreen showing the OnePlus 7T's file manager](oneplus7t-pantalla-externa.jpg){width=50%}
+
+*The external touchscreen, connected over USB-C, with the phone's file manager.*
+
 With ADB back, I could install LineageOS.
 
 ## LineageOS 24.0 and the video that disappears
@@ -145,7 +149,11 @@ I chose it because it simplifies the whole process: instead of setting up and wa
 3. Check the two base services: `sshd` and `caddy` running, with zero restarts. Homedroid's SSH accepts public keys only.
 4. Turn on its MCP server, which is off by default and has its own token. I checked that it answers and that three tools work: `get_status`, `list_services` and `get_service_logs`. If MCP is new to you, I cover it in [MCP and FastMCP](../ai/mcp_fastmcp.md).
 
-There is a second reason for choosing it. It is a project that is growing fast (1.0.0 came out on 6 December 2026 and 1.1.0 two days later) and I want to start contributing from my fork.
+![Homedroid web dashboard on the OnePlus 7T: CPU load, temperature, battery, memory, storage and the two services running](oneplus7t-homedroid-panel.png)
+
+*The Homedroid dashboard with the phone at idle and the two services running. The local network address is masked.*
+
+There is a second reason for choosing it. It is a project that is growing fast (1.0.0 came out on 6 December 2026 and 1.1.0 two days later) and I want to start contributing from [my fork](https://github.com/rasty94/homedroid).
 
 ## Ready to live plugged in
 
@@ -178,5 +186,6 @@ I accept it because this is a freshly wiped phone, with no SIM, that lives plugg
 - [LineageOS for the OnePlus 7T (`hotdogb`)](https://wiki.lineageos.org/devices/hotdogb/)
 - [LineageOS downloads for `hotdogb`](https://download.lineageos.org/devices/hotdogb)
 - [Homedroid](https://github.com/sudiptacmd/homedroid)
+- [My Homedroid fork](https://github.com/rasty94/homedroid)
 - [scrcpy](https://github.com/Genymobile/scrcpy)
 - [NikGapps](https://nikgapps.com/)
