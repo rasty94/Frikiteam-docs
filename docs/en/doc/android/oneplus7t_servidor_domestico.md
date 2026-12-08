@@ -92,7 +92,7 @@ I ended up connecting an external touchscreen over USB-C. With it I could finish
 
 ![The external touchscreen showing the OnePlus 7T's file manager](oneplus7t-pantalla-externa.jpg){width=50%}
 
-*The external touchscreen, connected over USB-C, with the phone's file manager.*
+*The external touchscreen over USB-C, still on OxygenOS: with it I turned USB debugging back on.*
 
 With ADB back, I could install LineageOS.
 

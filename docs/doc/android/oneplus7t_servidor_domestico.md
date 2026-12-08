@@ -92,7 +92,7 @@ Acabé conectando una pantalla táctil externa por USB-C. Con ella pude completa
 
 ![La pantalla táctil externa mostrando el gestor de archivos del OnePlus 7T](oneplus7t-pantalla-externa.jpg){width=50%}
 
-*La pantalla táctil externa, conectada por USB-C, con el gestor de archivos del móvil.*
+*La pantalla táctil externa por USB-C, todavía con OxygenOS: con ella volví a activar la depuración USB.*
 
 Con ADB de vuelta, ya podía instalar LineageOS.
 
