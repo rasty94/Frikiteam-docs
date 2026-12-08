@@ -137,3 +137,6 @@ print(f"Hosts: {list(network.hosts())[:5]}...")  # First 5 hosts
 - [RFC 1918: Address Allocation for Private Internets](https://www.rfc-editor.org/rfc/rfc1918)
 - [IANA IPv4 Address Space Registry](https://www.iana.org/assignments/ipv4-address-space/ipv4-address-space.xhtml)
 - [RFC 4291: Addressing architecture IPv6](https://www.rfc-editor.org/rfc/rfc4291)
+- [VLSM in Depth](vlsm_profundidad.md)
+- [Reserved IP Ranges](reserved_ip_ranges.md)
+- [IPv6 Addressing](ipv6_addressing.md)

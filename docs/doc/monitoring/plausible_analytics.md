@@ -301,6 +301,9 @@ Si Plausible no se ajusta a tus necesidades:
 - [Comparison: Plausible vs Google Analytics](https://plausible.io/vs-google-analytics)
 - [Plausible: añadir el script de seguimiento](https://plausible.io/docs/plausible-script)
 - [Material for MkDocs: analítica personalizada](https://squidfunk.github.io/mkdocs-material/setup/setting-up-site-analytics/)
+- [Docker - Contenedores](../docker/docker_base.md)
+- [Monitorización con Uptime Kuma](uptime_kuma.md)
+- [Backup Seguro: cifrado, inmutabilidad y testing de restauración](../cybersecurity/backup_seguro.md)
 
 ## 🎓 Mejores Prácticas
 

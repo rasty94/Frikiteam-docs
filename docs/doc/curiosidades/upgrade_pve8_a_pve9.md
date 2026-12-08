@@ -140,3 +140,5 @@ apt clean
 - [Upgrade oficial PVE 9](https://pve.proxmox.com/wiki/Upgrade_from_8_to_9)
 - [Notas de lanzamiento](https://pve.proxmox.com/wiki/Roadmap)
 - [Repos Debian 13](https://www.debian.org/releases/trixie/)
+- [Instalar Proxmox VE 9 sobre Debian 13 (Trixie)](proxmox_en_debian13.md)
+- [Proxmox VE Complete Guide: Enterprise Virtualization Platform](../proxmox/proxmox_base.md)

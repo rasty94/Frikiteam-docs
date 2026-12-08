@@ -183,3 +183,4 @@ En las siguientes secciones exploraremos:
     Revisa nuestra **[sección de troubleshooting](../../troubleshooting.md)** para soluciones a errores comunes.
 - [Tutorial oficial: Primeros pasos](https://kubernetes.io/docs/tutorials/kubernetes-basics/)
 - [Play with Kubernetes](https://labs.play-with-k8s.com/)
+- [Docker vs Kubernetes vs Máquinas Virtuales: Una Comparación Curiosa](../curiosidades/docker_kubernetes_vm_comparison.md)

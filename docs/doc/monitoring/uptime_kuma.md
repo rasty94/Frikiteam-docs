@@ -216,3 +216,4 @@ El único cambio de máquina que necesitas hacer es mover ese directorio y levan
 - [Stack completo de observabilidad](observability_stack.md)
 - [Podman Quadlet](../docker/quadlets.md)
 - [Keycloak](../identity/keycloak.md), un servicio crítico para vigilar
+- [Plausible Analytics Self-Hosted](plausible_analytics.md)

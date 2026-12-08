@@ -184,3 +184,8 @@ docker run -d --name zerotier \
 ## Referencias
 
 - [ZeroTier: documentación](https://docs.zerotier.com/)
+- [Comparación VPN Overlay: Tailscale vs NetBird vs ZeroTier](vpn_overlay_comparison.md)
+- [Comparativa rápida: NetBird vs Tailscale vs ZeroTier](compare.md)
+- [Tailscale: instalación y configuración básica](tailscale.md)
+- [NetBird: instalación y configuración básica](netbird.md)
+- [Migración de VPN Tradicionales a Mesh Networking](vpn_to_mesh_migration.md)

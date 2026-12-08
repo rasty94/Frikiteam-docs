@@ -162,3 +162,4 @@ En las siguientes secciones exploraremos:
   Revisa nuestra **[sección de troubleshooting](../../troubleshooting.md)** para soluciones a errores comunes.
 - [Tutorial oficial: Get started](https://docs.docker.com/get-started/)
 - [Play with Docker](https://labs.play-with-docker.com/)
+- [Docker vs Kubernetes vs Máquinas Virtuales: Una Comparación Curiosa](../curiosidades/docker_kubernetes_vm_comparison.md)

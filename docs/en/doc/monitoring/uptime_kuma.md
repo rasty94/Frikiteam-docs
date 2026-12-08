@@ -216,3 +216,4 @@ The only thing you need to do to change machines is move that directory and brin
 - [Full observability stack](observability_stack.md)
 - [Podman Quadlet](../docker/quadlets.md)
 - [Keycloak](../identity/keycloak.md), a critical service to watch
+- [Plausible Analytics Self-Hosted](plausible_analytics.md)

@@ -324,3 +324,4 @@ ollama run codellama "Documenta esta función Python:"
 - [Modelos disponibles](https://ollama.ai/library)
 - [API Reference](https://github.com/ollama/ollama/blob/main/docs/api.md)
 - [Comunidad Discord](https://discord.gg/ollama)
+- [Introducción a Large Language Models (LLMs)](llms_fundamentals.md)

@@ -334,3 +334,6 @@ La elección depende de tu infraestructura actual, presupuesto y requisitos espe
 - [OpenStack Neutron: documentación](https://docs.openstack.org/neutron/latest/)
 - [VMware NSX: documentación](https://techdocs.broadcom.com/us/en/vmware-cis/nsx.html)
 - [Cisco ACI](https://www.cisco.com/c/en/us/solutions/data-center-virtualization/application-centric-infrastructure/index.html)
+- [Proxmox — Redes definidas por software (SDN)](../proxmox/sdn.md)
+- [Proxmox vs VMware vs OpenStack: Migración hacia Soluciones Open Source](../curiosidades/proxmox_vmware_openstack_migration.md)
+- [OpenStack Guide: Complete Cloud Platform Overview](../openstack/openstack_base.md)

@@ -177,3 +177,6 @@ La clave está en entender cuándo usar cada una y cómo pueden complementarse e
 - [Docker: visión general](https://docs.docker.com/get-started/docker-overview/)
 - [Kubernetes: visión general](https://kubernetes.io/docs/concepts/overview/)
 - [KVM en el kernel de Linux](https://docs.kernel.org/virt/kvm/index.html)
+- [Docker - Contenedores](../docker/docker_base.md)
+- [Kubernetes - Orquestación de Contenedores](../kubernetes/kubernetes_base.md)
+- [Proxmox VE Complete Guide: Enterprise Virtualization Platform](../proxmox/proxmox_base.md)

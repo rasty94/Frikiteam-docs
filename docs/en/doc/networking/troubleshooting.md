@@ -68,3 +68,4 @@ Wants=network-online.target
 - [dig(1)](https://manpages.debian.org/stable/bind9-dnsutils/dig.1.en.html)
 - [ip-route(8)](https://manpages.debian.org/stable/iproute2/ip-route.8.en.html)
 - [systemd: network online](https://systemd.io/NETWORK_ONLINE/)
+- [ICMP/ARP/NDP Protocols](protocolos_icmp_arp_ndp.md)

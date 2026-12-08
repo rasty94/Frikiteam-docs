@@ -332,3 +332,6 @@ The choice depends on your current infrastructure, budget, and specific security
 - [OpenStack Neutron: documentation](https://docs.openstack.org/neutron/latest/)
 - [VMware NSX: documentation](https://techdocs.broadcom.com/us/en/vmware-cis/nsx.html)
 - [Cisco ACI](https://www.cisco.com/c/en/us/solutions/data-center-virtualization/application-centric-infrastructure/index.html)
+- [Proxmox — Software-Defined Networking (SDN)](../proxmox/sdn.md)
+- [Proxmox vs VMware vs OpenStack: Migration to Open Source Solutions](../curiosidades/proxmox_vmware_openstack_migration.md)
+- [OpenStack - Open and Scalable Cloud Infrastructure](../openstack/openstack_base.md)

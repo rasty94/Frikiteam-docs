@@ -219,3 +219,5 @@ echo "ibase=10; obase=2; 192" | bc  # Convert to binary
 
 - [RFC 950: Internet Standard Subnetting Procedure](https://www.rfc-editor.org/rfc/rfc950)
 - [RFC 1812: Requirements for IP Version 4 Routers](https://www.rfc-editor.org/rfc/rfc1812)
+- [CIDR Notation](cidr_notation.md)
+- [Reserved IP Ranges](reserved_ip_ranges.md)

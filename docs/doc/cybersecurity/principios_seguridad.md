@@ -113,3 +113,8 @@ Least Privilege (PoLP) significa otorgar solo los permisos mínimos necesarios p
 - [NIST Zero Trust Architecture](https://csrc.nist.gov/publications/detail/sp/800-207/final)
 - [Kubernetes Security Best Practices](https://kubernetes.io/docs/concepts/security/)
 - [Docker Security](https://docs.docker.com/engine/security/)
+- [Zero Trust en Práctica](zero_trust.md)
+- [Modelo de Amenazas](modelo_amenazas.md)
+- [Hardening de Servidores Linux](hardening_linux.md)
+- [Autenticación y Autorización](autenticacion_autorizacion.md)
+- [Firewall y Seguridad de Red](firewall_red.md)

@@ -139,3 +139,6 @@ print(f"Hosts: {list(red.hosts())[:5]}...")  # Primeros 5 hosts
 - [RFC 1918: Address Allocation for Private Internets](https://www.rfc-editor.org/rfc/rfc1918)
 - [IANA IPv4 Address Space Registry](https://www.iana.org/assignments/ipv4-address-space/ipv4-address-space.xhtml)
 - [RFC 4291: Arquitectura de direcciones IPv6](https://www.rfc-editor.org/rfc/rfc4291)
+- [VLSM en Profundidad](vlsm_profundidad.md)
+- [Reserved IP Ranges](reserved_ip_ranges.md)
+- [IPv6 Addressing](ipv6_addressing.md)

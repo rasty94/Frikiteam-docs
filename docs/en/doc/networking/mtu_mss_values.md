@@ -418,3 +418,5 @@ Before blaming the MTU for a CPU problem, check that TSO, GSO and GRO are `on`. 
 - [RFC 4821: Packetization Layer PMTUD](https://www.rfc-editor.org/rfc/rfc4821)
 - [RFC 8200: IPv6 (minimum MTU of 1280)](https://www.rfc-editor.org/rfc/rfc8200)
 - [ip-link(8)](https://manpages.debian.org/stable/iproute2/ip-link.8.en.html)
+- [ICMP/ARP/NDP Protocols](protocolos_icmp_arp_ndp.md)
+- [IPv6 Addressing](ipv6_addressing.md)

@@ -336,3 +336,6 @@ ss -tlnp
 - [IANA IPv4 Special-Purpose Address Registry](https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml)
 - [IANA IPv6 Special-Purpose Address Registry](https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry.xhtml)
 - [RFC 6890: Special-purpose address registries](https://www.rfc-editor.org/rfc/rfc6890)
+- [CIDR Notation](cidr_notation.md)
+- [VLSM in Depth](vlsm_profundidad.md)
+- [IPv6 Addressing](ipv6_addressing.md)

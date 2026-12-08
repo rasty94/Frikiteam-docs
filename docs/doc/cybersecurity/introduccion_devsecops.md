@@ -80,3 +80,4 @@ jobs:
 
 - [OWASP DevSecOps Guideline](https://owasp.org/www-project-devsecops-guideline/)
 - Libros: "The DevOps Handbook" (incluye capítulos de seguridad).
+- [Principios de Seguridad](principios_seguridad.md)

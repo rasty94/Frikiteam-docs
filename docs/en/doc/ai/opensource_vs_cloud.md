@@ -552,3 +552,4 @@ Before committing to an architecture:
 - [vLLM: documentation](https://docs.vllm.ai/en/latest/)
 - [llama.cpp](https://github.com/ggml-org/llama.cpp)
 - [Ollama](https://github.com/ollama/ollama)
+- [Introduction to Large Language Models (LLMs)](llms_fundamentals.md)

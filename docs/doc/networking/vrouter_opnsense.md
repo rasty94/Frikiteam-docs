@@ -86,3 +86,4 @@ Aplica los cambios y reinicia la VM para que tomen efecto limpio en todas las in
 - [OPNsense: requisitos de hardware](https://docs.opnsense.org/manual/hardware.html)
 - [OPNsense: autenticación de dos factores](https://docs.opnsense.org/manual/how-tos/two_factor.html)
 - [OPNsense: alta disponibilidad (CARP)](https://docs.opnsense.org/manual/hacarp.html)
+- [Reserved IP Ranges](reserved_ip_ranges.md)

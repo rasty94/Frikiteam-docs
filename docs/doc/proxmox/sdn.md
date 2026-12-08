@@ -328,3 +328,6 @@ Si `tcpdump` muestra paquetes saliendo pero el destino no ve nada, el problema e
 - [RFC 7348 — VXLAN](https://datatracker.ietf.org/doc/html/rfc7348) · [RFC 8365 — EVPN como plano de control](https://datatracker.ietf.org/doc/html/rfc8365)
 - [FRRouting — documentación de EVPN](https://docs.frrouting.org/en/latest/evpn.html)
 - [Proxmox VE](proxmox_base.md) · [Migración de VMs y contenedores](migration_guide.md)
+- [CIDR Notation](../networking/cidr_notation.md)
+- [VLSM en Profundidad](../networking/vlsm_profundidad.md)
+- [SDN Empresarial: OpenStack Neutron vs VMware NSX vs Cisco ACI](../networking/sdn_enterprise_comparison.md)

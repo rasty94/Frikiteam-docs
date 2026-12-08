@@ -267,3 +267,4 @@ proxmox-backup-manager datastore list || true
 - [Official documentation](https://pve.proxmox.com/wiki/Main_Page)
 - [Proxmox repos](https://pve.proxmox.com/wiki/Package_Repositories)
 - [Proxmox 9 on Debian guide](https://pve.proxmox.com/wiki/Install_Proxmox_VE_on_Debian_13_Trixie)
+- [Upgrade Proxmox VE 8 to Proxmox VE 9 (Debian 13 Trixie)](upgrade_pve8_a_pve9.md)

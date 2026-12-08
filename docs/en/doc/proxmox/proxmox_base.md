@@ -581,3 +581,4 @@ docker compose run --rm pvetui
 - [Git repository](https://git.proxmox.com/)
 - [Downloads](https://www.proxmox.com/en/downloads)
 - [PVETUI](https://github.com/devnullvoid/pvetui)
+- [Upgrade Proxmox VE 8 to Proxmox VE 9 (Debian 13 Trixie)](../curiosidades/upgrade_pve8_a_pve9.md)

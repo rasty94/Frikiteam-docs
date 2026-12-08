@@ -148,3 +148,4 @@ In the following sections we will explore:
 - **Discord:** [discord.gg/kubernetes](https://discord.gg/kubernetes)
 - [Official tutorial: Getting started](https://kubernetes.io/docs/tutorials/kubernetes-basics/)
 - [Play with Kubernetes](https://labs.play-with-k8s.com/)
+- [Docker vs Kubernetes vs Virtual Machines: An Interesting Comparison](../curiosidades/docker_kubernetes_vm_comparison.md)

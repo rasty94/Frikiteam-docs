@@ -156,3 +156,4 @@ graph TB
 - [NetBird: documentación](https://docs.netbird.io/)
 - [ZeroTier: documentación](https://docs.zerotier.com/)
 - [WireGuard: protocolo](https://www.wireguard.com/protocol/)
+- [ZeroTier: instalación y configuración básica](zerotier.md)

@@ -302,3 +302,4 @@ PTR para IPs asignadas dinámicamente:
 - [RFC 3596: DNS Extensions to Support IP Version 6](https://www.rfc-editor.org/rfc/rfc3596)
 - [RFC 5855: Nameservers for IPv4 and IPv6 Reverse Zones](https://www.rfc-editor.org/rfc/rfc5855)
 - [BIND 9: manual de referencia](https://bind9.readthedocs.io/en/latest/reference.html)
+- [IPv6 Addressing](ipv6_addressing.md)

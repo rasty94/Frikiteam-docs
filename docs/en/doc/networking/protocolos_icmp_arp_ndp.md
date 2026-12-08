@@ -283,3 +283,6 @@ for entry in arp_table:
 - [RFC 4861: Neighbor Discovery for IP version 6 (IPv6)](https://www.rfc-editor.org/rfc/rfc4861)
 - [RFC 4862: IPv6 Stateless Address Autoconfiguration](https://www.rfc-editor.org/rfc/rfc4862)
 - [RFC 4443: ICMPv6](https://www.rfc-editor.org/rfc/rfc4443)
+- [IPv6 Addressing](ipv6_addressing.md)
+- [MTU/MSS Values](mtu_mss_values.md)
+- [Troubleshooting (Networking)](troubleshooting.md)

@@ -144,3 +144,4 @@ spec:
 - [spire-controller-manager](https://github.com/spiffe/spire-controller-manager)
 - [Istio: PeerAuthentication](https://istio.io/latest/docs/reference/config/security/peer_authentication/)
 - [OPA Gatekeeper](https://open-policy-agent.github.io/gatekeeper/website/docs/)
+- [Security Principles](principios_seguridad.md)

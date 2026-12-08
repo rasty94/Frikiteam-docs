@@ -315,3 +315,4 @@ Each tool excels in its specific niche. The choice depends on your current archi
 - [NetBird: documentation](https://docs.netbird.io/)
 - [ZeroTier: documentation](https://docs.zerotier.com/)
 - [WireGuard: protocol](https://www.wireguard.com/protocol/)
+- [ZeroTier: installation and basic configuration](zerotier.md)

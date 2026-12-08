@@ -181,6 +181,7 @@ En 2023, Broadcom adquirió VMware y anunció cambios significativos en su model
 - **qemu-img**: Conversión de formatos de disco
 - **virt-v2v**: Migración KVM
 - **OpenStack Heat**: Orquestación de migración
+- [SDN Empresarial: OpenStack Neutron vs VMware NSX vs Cisco ACI](../networking/sdn_enterprise_comparison.md)
 
 ## 📊 Casos de Éxito
 

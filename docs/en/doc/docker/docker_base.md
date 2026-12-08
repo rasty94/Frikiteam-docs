@@ -123,3 +123,4 @@ In the following sections we will explore:
 - **Official forums:** [forums.docker.com](https://forums.docker.com/)
 - [Official tutorial: Get started](https://docs.docker.com/get-started/)
 - [Play with Docker](https://labs.play-with-docker.com/)
+- [Docker vs Kubernetes vs Virtual Machines: An Interesting Comparison](../curiosidades/docker_kubernetes_vm_comparison.md)

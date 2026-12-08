@@ -84,3 +84,4 @@ Apply the settings and reboot the VM so all `vtnet` interfaces come up cleanly.
 - [OPNsense: hardware requirements](https://docs.opnsense.org/manual/hardware.html)
 - [OPNsense: two-factor authentication](https://docs.opnsense.org/manual/how-tos/two_factor.html)
 - [OPNsense: High Availability (CARP)](https://docs.opnsense.org/manual/hacarp.html)
+- [Reserved IP Ranges](reserved_ip_ranges.md)

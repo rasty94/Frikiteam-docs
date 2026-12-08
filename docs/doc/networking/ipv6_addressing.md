@@ -241,3 +241,7 @@ ip -6 neigh show
 - [RFC 4193: Direcciones locales únicas (ULA)](https://www.rfc-editor.org/rfc/rfc4193)
 - [RFC 8200: IPv6](https://www.rfc-editor.org/rfc/rfc8200)
 - [RFC 3849: Prefijo de documentación IPv6](https://www.rfc-editor.org/rfc/rfc3849)
+- [Protocolos ICMP/ARP/NDP](protocolos_icmp_arp_ndp.md)
+- [Reserved IP Ranges](reserved_ip_ranges.md)
+- [MTU/MSS Values](mtu_mss_values.md)
+- [CIDR Notation](cidr_notation.md)

@@ -166,3 +166,8 @@ ollama run llama2
 - [The Illustrated Transformer](http://jalammar.github.io/illustrated-transformer/)
 - [Hugging Face Model Hub](https://huggingface.co/models)
 - [Papers with Code - Language Models](https://paperswithcode.com/task/language-modelling)
+- [Ollama: Installation and Getting Started](ollama_basics.md)
+- [Local Model Ecosystem](local_ecosystems.md)
+- [Open-source vs cloud LLMs: cost, latency, privacy and control](opensource_vs_cloud.md)
+- [LM Studio: local LLMs with a graphical interface](lm_studio.md)
+- [LLaMA.cpp: Compilation, quantization and benchmarking](llama_cpp.md)
