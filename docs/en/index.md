@@ -16,6 +16,12 @@ My idea is to provide practical, clear, and useful documentation about the techn
 
 ## 🆕 Latest Updates
 
+### 📅 **December 8, 2026**
+
+#### **A broken phone as a server (ES/EN)**
+
+- **Android**: [A OnePlus 7T with a broken screen as a home server](doc/android/oneplus7t_servidor_domestico.md) — the whole journey: `scrcpy`, unlocking the bootloader blind, LineageOS 24.0, screenless ADB built into the images, Homedroid with SSH, Caddy and MCP, and what it costs in security.
+
 ### 📅 **November 25, 2026**
 
 #### **Homelab as code and day-2 operations (ES/EN)**

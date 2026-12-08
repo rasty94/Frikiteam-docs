@@ -16,6 +16,12 @@ Mi idea es proporcionar documentación práctica, clara y útil sobre las tecnol
 
 ## 🆕 Últimas Novedades
 
+### 📅 **8 de diciembre de 2026**
+
+#### **Un móvil roto como servidor (ES/EN)**
+
+- **Android**: [Un OnePlus 7T con la pantalla rota como servidor doméstico](doc/android/oneplus7t_servidor_domestico.md) — el recorrido completo: `scrcpy`, desbloqueo del bootloader a ciegas, LineageOS 24.0, ADB sin pantalla dentro de las imágenes, Homedroid con SSH, Caddy y MCP, y lo que se paga en seguridad.
+
 ### 📅 **25 de noviembre de 2026**
 
 #### **Homelab como código y operación del día 2 (ES/EN)**
