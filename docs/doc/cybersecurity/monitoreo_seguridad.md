@@ -220,3 +220,4 @@ tail -f /var/ossec/logs/alerts/alerts.log
 - [Observabilidad: Centralización de Logs con Wazuh](../monitoring/wazuh_logs.md)
 - [Respuesta a Incidentes: playbook práctico con TheHive y MISP](respuesta_incidentes.md)
 - [Stack Completo de Observabilidad](../monitoring/observability_stack.md)
+- [Forense digital en Linux: evidencias, memoria y línea temporal](forense_digital.md)

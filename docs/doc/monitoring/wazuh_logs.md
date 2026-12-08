@@ -325,3 +325,4 @@ Si `ossec.log` está limpio y `alerts.log` no crece, el problema es de ingesta, 
 - [Monitoreo de Seguridad](../cybersecurity/monitoreo_seguridad.md) · [Respuesta a Incidentes](../cybersecurity/respuesta_incidentes.md)
 - [Stack de Observabilidad](observability_stack.md) · [nftables y fail2ban](../cybersecurity/nftables_fail2ban.md)
 - [Hardening de Linux](../cybersecurity/hardening_linux.md) · [Cumplimiento y Auditoría](../cybersecurity/cumplimiento_auditoria.md)
+- [Forense digital en Linux: evidencias, memoria y línea temporal](../cybersecurity/forense_digital.md)

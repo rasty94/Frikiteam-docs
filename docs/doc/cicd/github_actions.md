@@ -4,7 +4,7 @@ description: "Primeros pasos con GitHub Actions: workflows, eventos, jobs, steps
 tags: ['ci-cd', 'automation']
 updated: 2026-10-11
 difficulty: intermediate
-estimated_time: 1 min
+estimated_time: 5 min
 category: DevOps
 status: published
 last_reviewed: 2026-10-11
@@ -83,3 +83,4 @@ jobs:
 - [CI Security Scanning: SAST, DAST y Contenedores](../cybersecurity/ci_security_scanning.md)
 - [Cloud-native: GitOps con ArgoCD](argocd.md)
 - [Docker - Contenedores](../docker/docker_base.md)
+- [¡Hemos migrado! Frikiteam, ahora un blog estático con Astro](../programming/astro.md)

@@ -306,3 +306,4 @@ Una sola instancia es un punto único de fallo. Para replicación en streaming, 
 - [PostgreSQL sobre Ceph](../storage/postgresql_ceph.md)
 - [Podman Quadlet](../docker/quadlets.md)
 - [Backup Seguro](../cybersecurity/backup_seguro.md)
+- [Redis: Caché de Alto Rendimiento](redis.md)

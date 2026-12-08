@@ -7,7 +7,7 @@ updated: 2026-10-11
 last_reviewed: 2026-10-11
 difficulty: intermediate
 status: published
-estimated_time: 1 min
+estimated_time: 5 min
 prerequisites: ["Basic DevOps knowledge"]
 ---
 
@@ -81,3 +81,4 @@ jobs:
 - [CI Security Scanning: SAST, DAST and Containers](../cybersecurity/ci_security_scanning.md)
 - [Cloud-native GitOps with ArgoCD](argocd.md)
 - [Docker - Containers](../docker/docker_base.md)
+- [We have migrated! Frikiteam, now a static blog with Astro](../programming/astro.md)

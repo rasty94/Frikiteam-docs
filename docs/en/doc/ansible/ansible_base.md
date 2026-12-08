@@ -97,3 +97,4 @@ In the following sections we will explore:
 - [Official tutorial: Get started](https://docs.ansible.com/ansible/latest/getting_started/index.html)
 - [Ansible Lab](https://lab.redhat.com/ansible-automation-platform-trial)
 - [Learn Ansible](https://www.ansible.com/resources/webinars-training/introduction-to-ansible)
+- [Ansible — Roles and testing with Molecule](roles_testing.md)

@@ -325,3 +325,4 @@ If `ossec.log` is clean and `alerts.log` is not growing, the problem is ingestio
 - [Security Monitoring](../cybersecurity/monitoreo_seguridad.md) · [Incident Response](../cybersecurity/respuesta_incidentes.md)
 - [Observability Stack](observability_stack.md) · [nftables and fail2ban](../cybersecurity/nftables_fail2ban.md)
 - [Linux Hardening](../cybersecurity/hardening_linux.md) · [Compliance and Auditing](../cybersecurity/cumplimiento_auditoria.md)
+- [Digital forensics on Linux: evidence, memory and timeline](../cybersecurity/forense_digital.md)

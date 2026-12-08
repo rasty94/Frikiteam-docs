@@ -659,3 +659,4 @@ Print this. Stick it where the on-call can see it.
 - [NIST SP 800-61 Rev. 3](https://csrc.nist.gov/pubs/sp/800/61/r3/final)
 - [TheHive: documentation](https://docs.strangebee.com/)
 - [MISP: documentation](https://www.misp-project.org/documentation/)
+- [Digital forensics on Linux: evidence, memory and timeline](forense_digital.md)

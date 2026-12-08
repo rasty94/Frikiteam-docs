@@ -656,6 +656,7 @@ spec:
 - [NVIDIA GPU Operator](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/)
 - [Prometheus Metrics](https://prometheus.io/docs/)
 - [prometheus-adapter](https://github.com/kubernetes-sigs/prometheus-adapter)
+- [LLMs en Kubernetes con Helm y ArgoCD](llms_kubernetes.md)
 
 ## 🤝 Contribuir
 

@@ -244,3 +244,4 @@ El último caso es el más frecuente y el que más tiempo se pierde: la máquina
 - [lazydocker](https://github.com/jesseduffield/lazydocker) · [k9s](https://k9scli.io/)
 - [Documentación del kernel sobre PSI](https://docs.kernel.org/accounting/psi.html)
 - [Stack de observabilidad](../monitoring/observability_stack.md) · [Recetas rápidas](../recipes.md)
+- [DietPi — Debian mínimo para Raspberry Pi, otros SBC y x86](dietpi.md)

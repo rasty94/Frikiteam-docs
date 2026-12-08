@@ -315,3 +315,4 @@ Tag with the version (`v1.2.0`), not just `latest`: reproducibility and rollback
 - [gunicorn documentation](https://docs.gunicorn.org/)
 - [FastAPI on GitHub](https://github.com/tiangolo/fastapi)
 - Related pages: [Quadlets](../docker/quadlets.md), [Docker Optimizations](../docker/docker_optimizations.md), [Kubernetes Probes](../kubernetes/probes.md), [Traefik](../traefik/traefik_base.md), [HAProxy](../haproxy/haproxy_base.md), [GitHub Actions](../cicd/github_actions.md)
+- [Bash and REST APIs — curl, jq and scripts that don't lie](../linux/bash_apis_rest.md)

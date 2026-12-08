@@ -245,3 +245,4 @@ kubectl apply -f https://raw.githubusercontent.com/argoproj-labs/argocd-notifica
 - [Introducción a GitHub Actions](github_actions.md)
 - [Kubernetes - Orquestación de Contenedores](../kubernetes/kubernetes_base.md)
 - [Secretos en GitOps: SOPS, Sealed Secrets y External Secrets Operator](../cybersecurity/secrets_gitops.md)
+- [LLMs en Kubernetes con Helm y ArgoCD](../ai/llms_kubernetes.md)

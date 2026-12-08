@@ -603,3 +603,4 @@ Para el detalle de errores de Ceph (PG inactivas, `HEALTH_WARN`, OSD full) usa [
 - [Longhorn: documentación](https://longhorn.io/docs/)
 - [OpenEBS: documentación](https://openebs.io/docs)
 - [external-snapshotter](https://github.com/kubernetes-csi/external-snapshotter)
+- [Backup de Kubernetes: Velero y snapshots de etcd](../backups/kubernetes_backup.md)

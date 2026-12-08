@@ -247,3 +247,4 @@ Compare what was restored with the original and, above all, time it. That time i
 - [WireGuard](../linux/wireguard.md) · [Systemd](../linux/systemd.md) · [Uptime Kuma](../monitoring/uptime_kuma.md)
 - [restic documentation: removing snapshots according to a policy](https://restic.readthedocs.io/en/stable/060_forget.html)
 - [Backblaze: the 3-2-1 rule explained](https://www.backblaze.com/blog/the-3-2-1-backup-strategy/)
+- [Kubernetes Backup: Velero and etcd Snapshots](kubernetes_backup.md)

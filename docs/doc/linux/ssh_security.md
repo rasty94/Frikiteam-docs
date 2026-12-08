@@ -268,3 +268,4 @@ Para depurar desde el cliente, `ssh -v usuario@host` (más `v` para más detalle
 - [Documentación de fail2ban](https://github.com/fail2ban/fail2ban/wiki)
 - [Hardening de Linux](../cybersecurity/hardening_linux.md) · [nftables y fail2ban](../cybersecurity/nftables_fail2ban.md)
 - [Systemd](systemd.md) · [WireGuard](wireguard.md)
+- [DietPi — Debian mínimo para Raspberry Pi, otros SBC y x86](dietpi.md)

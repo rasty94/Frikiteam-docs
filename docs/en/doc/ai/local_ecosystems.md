@@ -88,3 +88,4 @@ cmake -B build && cmake --build build --config Release
 - [LM Studio: local LLMs with a graphical interface](lm_studio.md)
 - [LLaMA.cpp: Compilation, quantization and benchmarking](llama_cpp.md)
 - [LiteLLM: unified LLM gateway](litellm.md)
+- [MeshLLM: distributed LLM inference over a P2P mesh](meshllm.md)

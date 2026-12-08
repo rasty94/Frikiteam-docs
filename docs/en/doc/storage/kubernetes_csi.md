@@ -603,3 +603,4 @@ For Ceph error detail (inactive PGs, `HEALTH_WARN`, full OSDs) see [Ceph Trouble
 - [Longhorn: documentation](https://longhorn.io/docs/)
 - [OpenEBS: documentation](https://openebs.io/docs)
 - [external-snapshotter](https://github.com/kubernetes-csi/external-snapshotter)
+- [Kubernetes Backup: Velero and etcd Snapshots](../backups/kubernetes_backup.md)

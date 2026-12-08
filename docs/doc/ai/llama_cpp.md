@@ -307,3 +307,4 @@ Salida típica (resumida):
 - [Documentación de llama-server](https://github.com/ggml-org/llama.cpp/tree/master/tools/server)
 - [Modelos GGUF en Hugging Face](https://huggingface.co/models?library=gguf)
 - [Ecosistema de Modelos Locales](local_ecosystems.md) · [Ollama](ollama_basics.md) · [LM Studio](lm_studio.md)
+- [MeshLLM: inferencia LLM distribuida en malla P2P](meshllm.md)

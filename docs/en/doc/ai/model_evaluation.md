@@ -345,3 +345,4 @@ def monitor_model_performance():
 - [Coherence Evaluation in LLMs](evaluacion_coherencia.md)
 - [LLM Monitoring and Observability](monitoreo_llms.md)
 - [Basic LLM Fine-tuning](fine_tuning_basico.md)
+- [LLM Security Testing](testing_seguridad.md)

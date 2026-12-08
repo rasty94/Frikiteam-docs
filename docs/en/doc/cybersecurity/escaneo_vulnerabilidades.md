@@ -154,3 +154,4 @@ echo "Scan completed"
 - [CI Security Scanning: SAST, DAST and Containers](ci_security_scanning.md)
 - [Trivy Operator: Continuous Scanning in Kubernetes](trivy_operator.md)
 - [Linux Server Hardening](hardening_linux.md)
+- [Basic Pentesting: an ethical hacking methodology to audit your own infrastructure](pentesting_basico.md)

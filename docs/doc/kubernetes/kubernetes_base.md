@@ -184,3 +184,4 @@ En las siguientes secciones exploraremos:
 - [Tutorial oficial: Primeros pasos](https://kubernetes.io/docs/tutorials/kubernetes-basics/)
 - [Play with Kubernetes](https://labs.play-with-k8s.com/)
 - [Docker vs Kubernetes vs Máquinas Virtuales: Una Comparación Curiosa](../curiosidades/docker_kubernetes_vm_comparison.md)
+- [Backup de Kubernetes: Velero y snapshots de etcd](../backups/kubernetes_backup.md)

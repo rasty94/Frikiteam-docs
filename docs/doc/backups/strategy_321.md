@@ -247,3 +247,4 @@ Compara lo restaurado con el original y, sobre todo, cronometra. Ese tiempo es t
 - [WireGuard](../linux/wireguard.md) · [Systemd](../linux/systemd.md) · [Uptime Kuma](../monitoring/uptime_kuma.md)
 - [Documentación de restic: eliminar snapshots según política](https://restic.readthedocs.io/en/stable/060_forget.html)
 - [Backblaze: la regla 3-2-1 explicada](https://www.backblaze.com/blog/the-3-2-1-backup-strategy/)
+- [Backup de Kubernetes: Velero y snapshots de etcd](kubernetes_backup.md)

@@ -332,3 +332,4 @@ Pasos generales de diagnóstico: `systemctl status`, luego `journalctl -xeu <uni
 - [systemd.timer(5)](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html) · [systemd-analyze(1)](https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html)
 - [Podman Quadlet](../docker/quadlets.md) · [Hardening de Linux](../cybersecurity/hardening_linux.md)
 - [Seguridad SSH](ssh_security.md) · [WireGuard](wireguard.md)
+- [Bash y APIs REST — curl, jq y scripts que no mienten](bash_apis_rest.md)

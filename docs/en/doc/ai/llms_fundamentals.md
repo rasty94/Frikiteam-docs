@@ -171,3 +171,6 @@ ollama run llama2
 - [Open-source vs cloud LLMs: cost, latency, privacy and control](opensource_vs_cloud.md)
 - [LM Studio: local LLMs with a graphical interface](lm_studio.md)
 - [LLaMA.cpp: Compilation, quantization and benchmarking](llama_cpp.md)
+- [LLM Security Testing](testing_seguridad.md)
+- [Automated Technical Content Generation with LLMs](contenido_tecnico.md)
+- [MeshLLM: distributed LLM inference over a P2P mesh](meshllm.md)

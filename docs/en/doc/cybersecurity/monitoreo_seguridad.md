@@ -219,3 +219,4 @@ tail -f /var/ossec/logs/alerts/alerts.log
 - [Observability: Centralized Logging with Wazuh](../monitoring/wazuh_logs.md)
 - [Incident Response: a practical playbook with TheHive and MISP](respuesta_incidentes.md)
 - [Complete Observability Stack](../monitoring/observability_stack.md)
+- [Digital forensics on Linux: evidence, memory and timeline](forense_digital.md)

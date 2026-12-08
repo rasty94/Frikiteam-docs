@@ -307,3 +307,4 @@ Typical output (trimmed):
 - [llama-server documentation](https://github.com/ggml-org/llama.cpp/tree/master/tools/server)
 - [GGUF models on Hugging Face](https://huggingface.co/models?library=gguf)
 - [Local Model Ecosystems](local_ecosystems.md) · [Ollama](ollama_basics.md) · [LM Studio](lm_studio.md)
+- [MeshLLM: distributed LLM inference over a P2P mesh](meshllm.md)

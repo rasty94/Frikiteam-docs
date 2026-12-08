@@ -306,3 +306,4 @@ journalctl -u apt-daily.service -u apt-daily-upgrade.service --since today
 - [needrestart 3.11 en trixie](https://sources.debian.org/src/needrestart/3.11-1/ex/needrestart.conf/)
 - [Guía de administración de Proxmox VE, apartado «System Software Updates»](https://pve.proxmox.com/pve-docs/pve-admin-guide.html)
 - [Systemd](systemd.md) · [Hardening de servidores Linux](../cybersecurity/hardening_linux.md)
+- [DietPi — Debian mínimo para Raspberry Pi, otros SBC y x86](dietpi.md)

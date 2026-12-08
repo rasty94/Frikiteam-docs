@@ -659,3 +659,4 @@ Imprime esto. Pégalo donde la guardia lo vea.
 - [NIST SP 800-61 Rev. 3](https://csrc.nist.gov/pubs/sp/800/61/r3/final)
 - [TheHive: documentación](https://docs.strangebee.com/)
 - [MISP: documentación](https://www.misp-project.org/documentation/)
+- [Forense digital en Linux: evidencias, memoria y línea temporal](forense_digital.md)

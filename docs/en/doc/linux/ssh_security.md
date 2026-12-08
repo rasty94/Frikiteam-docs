@@ -268,3 +268,4 @@ To debug from the client, `ssh -v user@host` (more `v` for more detail) shows wh
 - [fail2ban documentation](https://github.com/fail2ban/fail2ban/wiki)
 - [Linux hardening](../cybersecurity/hardening_linux.md) · [nftables and fail2ban](../cybersecurity/nftables_fail2ban.md)
 - [Systemd](systemd.md) · [WireGuard](wireguard.md)
+- [DietPi — Minimal Debian for Raspberry Pi, other SBCs and x86](dietpi.md)

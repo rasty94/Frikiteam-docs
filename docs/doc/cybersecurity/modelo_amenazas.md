@@ -100,3 +100,4 @@ Mitigaciones: RBAC estricto, Network Policies, admission controllers.
 - [Principios de Seguridad](principios_seguridad.md)
 - [Zero Trust en Práctica](zero_trust.md)
 - [Respuesta a Incidentes: playbook práctico con TheHive y MISP](respuesta_incidentes.md)
+- [Pentesting Básico: metodología de ethical hacking para auditar tu propia infraestructura](pentesting_basico.md)

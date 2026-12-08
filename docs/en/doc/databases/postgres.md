@@ -306,3 +306,4 @@ A single instance is a single point of failure. For streaming replication, Patro
 - [PostgreSQL on Ceph](../storage/postgresql_ceph.md)
 - [Podman Quadlet](../docker/quadlets.md)
 - [Secure Backup](../cybersecurity/backup_seguro.md)
+- [Redis: High Performance Cache](redis.md)

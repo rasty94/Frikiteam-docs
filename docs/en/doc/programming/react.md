@@ -359,3 +359,4 @@ curl -s -o /dev/null -w '%{http_code}\n' https://app.example.com/nonexistent/rou
 - [MDN — Content Security Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP)
 - [Traefik](../traefik/traefik_base.md) · [HAProxy](../haproxy/haproxy_base.md) · [Docker — Basics](../docker/docker_base.md)
 - [GitHub Actions](../cicd/github_actions.md) · [Secrets management](../cybersecurity/gestion_secretos.md) · [FastAPI](fastapi.md)
+- [We have migrated! Frikiteam, now a static blog with Astro](astro.md)

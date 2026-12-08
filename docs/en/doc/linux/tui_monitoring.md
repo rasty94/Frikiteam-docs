@@ -244,3 +244,4 @@ The last case is the most frequent and the biggest time sink: the machine is fin
 - [lazydocker](https://github.com/jesseduffield/lazydocker) · [k9s](https://k9scli.io/)
 - [Kernel PSI documentation](https://docs.kernel.org/accounting/psi.html)
 - [Observability stack](../monitoring/observability_stack.md) · [Quick recipes](../recipes.md)
+- [DietPi — Minimal Debian for Raspberry Pi, other SBCs and x86](dietpi.md)

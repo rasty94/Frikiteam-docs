@@ -583,3 +583,4 @@ Testing:
 - [CloudNativePG — documentación oficial](https://cloudnative-pg.io/documentation/)
 - [repmgr — documentación oficial](https://www.repmgr.org/docs/current/index.html)
 - [pg_auto_failover — documentación oficial](https://pg-auto-failover.readthedocs.io/)
+- [Redis: Caché de Alto Rendimiento](redis.md)
