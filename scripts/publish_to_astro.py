@@ -194,6 +194,12 @@ def _iso(d):
     return f'{d}T00:00:00Z' if d else None
 
 
+def reading_min(meta):
+    """Minutos de `estimated_time` de docs («14 min» -> 14): una sola cifra de lectura en docs y en el blog."""
+    m = re.match(r'\s*(\d+)', str(meta.get('estimated_time') or ''))
+    return int(m.group(1)) if m else None
+
+
 def render_post(meta, body):
     """Frontmatter en el mismo formato que escribía export.mjs (cadenas JSON)."""
     j = lambda v: json.dumps('' if v is None else v, ensure_ascii=False)
@@ -204,6 +210,8 @@ def render_post(meta, body):
              ('category', meta['category']), ('description', j(meta.get('description'))),
              ('image', j(meta.get('image'))), ('imageAlt', j(meta.get('imageAlt'))),
              ('tags', json.dumps(meta.get('tags') or [], ensure_ascii=False))]
+    if meta.get('readingMin'):
+        rows.append(('readingMin', str(meta['readingMin'])))
     return '---\n' + '\n'.join(f'{k}: {v}' for k, v in rows) + '\n---\n\n' + body
 
 
@@ -328,7 +336,7 @@ def english(astro, es):
         alt = f'{cats.get(m["category"], m["category"])} series — Frikiteam' if 'frikiteam-serie-' in image else meta['title'] if image else ''
         out.append((slug, dict(title=meta['title'], source=rel, date=m['date'], updated=_iso(meta.get('updated')) or m['updated'],
                                category=m['category'], description=meta.get('description'), tags=meta.get('tags') or m.get('tags') or [],
-                               image=image, imageAlt=alt), body))
+                               image=image, imageAlt=alt, readingMin=reading_min(meta)), body))
     return out, [s for s, m in posts.items() if m['source'] not in seen]
 
 
@@ -359,7 +367,8 @@ def main():
             old = posts[slug]
             title = old['title'] if _plain(old['title']) == _plain(meta['title']) else meta['title']
             m = dict(old, title=title, source=rel, updated=_iso(meta.get('updated')) or old['updated'],
-                     description=meta.get('description') or old.get('description'), tags=meta.get('tags') or [])
+                     description=meta.get('description') or old.get('description'), tags=meta.get('tags') or [],
+                     readingMin=reading_min(meta) or old.get('readingMin'))
             upd.append((slug, m, body))
             continue
         serie = series.get(rel) or CATEGORY_SERIE.get(meta.get('category'))
@@ -372,7 +381,8 @@ def main():
         has_card = (a.astro / 'public' / card.lstrip('/')).exists()  # la serie `desarrollo` aún no tiene tarjeta
         m = dict(title=meta['title'], source=rel, date=at_nine(fechas[rel]) if rel in fechas else next_slot(posts, len(new)), updated=_iso(meta.get('updated')),
                  category=serie, description=meta.get('description'), tags=meta.get('tags') or [],
-                 image=card if has_card else '', imageAlt=f'Serie {name} — Frikiteam' if has_card else '')
+                 image=card if has_card else '', imageAlt=f'Serie {name} — Frikiteam' if has_card else '',
+                 readingMin=reading_min(meta))
         new.append((slug, m, body, rel))
 
     orphans = [s for s, m in posts.items() if not m.get('source')]

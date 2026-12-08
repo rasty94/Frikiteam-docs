@@ -2,7 +2,7 @@
 import sys
 
 sys.path.insert(0, 'scripts')
-from publish_to_astro import at_nine, convert_body, wp_slug, _inline_html  # noqa: E402
+from publish_to_astro import at_nine, convert_body, wp_slug, _inline_html, reading_min  # noqa: E402
 
 no_diagram = lambda code: None
 
@@ -72,6 +72,12 @@ def test_atributos_de_imagen():
     assert body('![Logo](a.png){width=50%}\n') == '<img src="a.png" alt="Logo" style="width:50%">\n'
     assert body('![Logo](a.png){ width="300" height=100 }\n') == '<img src="a.png" alt="Logo" style="width:300px;height:100px">\n'
     assert body('![Logo](a.png)\n') == '![Logo](a.png)\n'
+
+
+def test_minutos_de_lectura_de_docs():
+    assert reading_min({'estimated_time': '14 min'}) == 14
+    assert reading_min({'estimated_time': 36}) == 36
+    assert reading_min({}) is None and reading_min({'estimated_time': 'rápido'}) is None
 
 
 def test_fecha_a_las_nueve_de_madrid():
