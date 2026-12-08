@@ -58,3 +58,7 @@ When you need to segment VLANs, manage NAT and run VPNs inside a virtualized env
 
 - [pfSense: minimum requirements](https://docs.netgate.com/pfsense/en/latest/hardware/minimum-requirements.html)
 - [pfSense: documentation](https://docs.netgate.com/pfsense/en/latest/)
+- [vRouters and virtual firewalls](vrouters.md)
+- [OPNsense (virtual router/firewall)](vrouter_opnsense.md)
+- [VyOS (automation-first virtual router)](vrouter_vyos.md)
+- [MikroTik CHR (Cloud Hosted Router)](vrouter_mikrotik_chr.md)

@@ -668,3 +668,6 @@ echo "Limpieza completada"
 !!! tip "Automatización"
     Automatiza todo lo posible con Ansible, scripts y monitorización proactiva.
 - [Keystone: notificaciones de eventos (CADF)](https://docs.openstack.org/keystone/latest/admin/event_notifications.html)
+- [OpenStack Guide: Complete Cloud Platform Overview](openstack_base.md)
+- [Resolución de problemas en OpenStack: fallos frecuentes y soluciones](troubleshooting_openstack.md)
+- [Despliegue de OpenStack con Kolla-Ansible: guía de producción](kolla_deployment.md)

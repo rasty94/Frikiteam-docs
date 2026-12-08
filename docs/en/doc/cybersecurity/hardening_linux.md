@@ -579,3 +579,6 @@ aide --check
 - [Red Hat Security Hardening (RHEL 9)](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/security_hardening/index)
 - [pam_faillock(8)](https://manpages.ubuntu.com/manpages/noble/man8/pam_faillock.8.html)
 - [Ubuntu: changing Port with ssh.socket (bug 2069041)](https://bugs.launchpad.net/ubuntu/+source/openssh/+bug/2069041)
+- [SSH Security](../linux/ssh_security.md)
+- [nftables + fail2ban — Wall and doorman](nftables_fail2ban.md)
+- [Unattended upgrades on Debian with unattended-upgrades](../linux/unattended_upgrades.md)

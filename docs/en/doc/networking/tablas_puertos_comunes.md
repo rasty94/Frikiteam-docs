@@ -299,3 +299,5 @@ iptables -A INPUT -p tcp --dport 443 -j ACCEPT
 
 - [IANA Service Name and Transport Protocol Port Number Registry](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml)
 - [RFC 6335: Internet Assigned Numbers Authority (IANA) Procedures for the Management of the Service Name and Transport Protocol Port Number Registry](https://www.rfc-editor.org/rfc/rfc6335)
+- [Firewall and Network Security](../cybersecurity/firewall_red.md)
+- [nftables + fail2ban — Wall and doorman](../cybersecurity/nftables_fail2ban.md)

@@ -100,3 +100,6 @@ spec:
 - [Trivy Operator: documentación](https://aquasecurity.github.io/trivy-operator/latest/)
 - [Kyverno: documentación](https://kyverno.io/docs/)
 - [Prometheus Operator: documentación](https://prometheus-operator.dev/docs/)
+- [Escaneo de Vulnerabilidades](escaneo_vulnerabilidades.md)
+- [Seguridad en Kubernetes](kubernetes_security.md)
+- [Supply Chain Security: SBOM, SLSA y Firma de Imágenes](supply_chain_security.md)

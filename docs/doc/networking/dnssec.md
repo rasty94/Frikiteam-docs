@@ -333,3 +333,6 @@ fi
 - [RFC 6781: DNSSEC Operational Practices, Version 2](https://www.rfc-editor.org/rfc/rfc6781)
 - [RFC 8624: Algoritmos DNSSEC](https://www.rfc-editor.org/rfc/rfc8624)
 - [BIND 9: guía de DNSSEC](https://bind9.readthedocs.io/en/latest/dnssec-guide.html)
+- [DNS propio: resolutor y servidor autoritativo](dns_selfhosted.md)
+- [Registros PTR y Zonas Inversas](registros_ptr_zonas_inversas.md)
+- [Certificados TLS](certificados_tls.md)

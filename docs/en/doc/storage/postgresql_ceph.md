@@ -369,3 +369,7 @@ watch ceph -s
 - [Ceph Documentation - RBD](https://docs.ceph.com/en/latest/rbd/)
 - [Ceph Performance Tuning](https://docs.ceph.com/en/latest/rados/configuration/bluestore-config-ref/)
 - [PostgreSQL Tuning](https://www.postgresql.org/docs/current/runtime-config.html)
+- [Ceph - Scalable Distributed Storage System](ceph/ceph_base.md)
+- [PostgreSQL on Docker](../databases/postgres.md)
+- [PostgreSQL High Availability: replication, Patroni and tested failover](../databases/postgresql_ha.md)
+- [Ceph — Optimization and Capacity Planning](ceph/ceph_tuning.md)

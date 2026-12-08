@@ -610,3 +610,5 @@ ceph tell 'osd.*' injectargs '--osd-recovery-sleep-hdd 0.1'
     Always run `ceph -s` and `ceph health detail` first so you have a baseline of the cluster state.
 - [ceph-objectstore-tool](https://docs.ceph.com/en/latest/man/8/ceph-objectstore-tool/)
 - [Ceph: monitor configuration reference (full ratios)](https://docs.ceph.com/en/latest/rados/configuration/mon-config-ref/)
+- [Ceph - Scalable Distributed Storage System](ceph_base.md)
+- [Ceph — Optimization and Capacity Planning](ceph_tuning.md)

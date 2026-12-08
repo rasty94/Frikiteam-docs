@@ -143,3 +143,6 @@ Recommendation:
 
 - [iperf3: options](https://software.es.net/iperf/invoking.html)
 - [mtr(8)](https://manpages.debian.org/stable/mtr/mtr.8.en.html)
+- [vRouters and virtual firewalls](vrouters.md)
+- [Networking: Performance Comparison](benchmarks.md)
+- [VyOS (automation-first virtual router)](vrouter_vyos.md)

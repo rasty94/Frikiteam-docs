@@ -142,3 +142,6 @@ spec:
 - [Grype](https://github.com/anchore/grype)
 - [Trivy: documentación](https://trivy.dev/latest/docs/)
 - [OPA Gatekeeper](https://open-policy-agent.github.io/gatekeeper/website/docs/)
+- [CI Security Scanning: SAST, DAST y Contenedores](ci_security_scanning.md)
+- [Trivy Operator: Escaneo Continuo en Kubernetes](trivy_operator.md)
+- [Docker — Seguridad: hardening, secretos y escaneo](../docker/docker_security.md)

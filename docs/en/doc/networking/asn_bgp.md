@@ -429,3 +429,6 @@ BGPsec adds cryptographic signatures to BGP updates to prevent tampering.
 - [RFC 6996: Private ASNs](https://www.rfc-editor.org/rfc/rfc6996)
 - [RFC 8092: Large Communities](https://www.rfc-editor.org/rfc/rfc8092)
 - [FRRouting: BGP](https://docs.frrouting.org/en/latest/bgp.html)
+- [vRouters and virtual firewalls](vrouters.md)
+- [VyOS (automation-first virtual router)](vrouter_vyos.md)
+- [MikroTik CHR (Cloud Hosted Router)](vrouter_mikrotik_chr.md)

@@ -200,3 +200,7 @@ docker run -d --name tailscale \
 
 - [Tailscale: documentation](https://tailscale.com/kb)
 - [WireGuard: protocol](https://www.wireguard.com/protocol/)
+- [NetBird: basic installation and configuration](netbird.md)
+- [VPN Overlay Comparison: Tailscale vs NetBird vs ZeroTier](vpn_overlay_comparison.md)
+- [ZeroTier: installation and basic configuration](zerotier.md)
+- [Performance Benchmarks: Tailscale vs NetBird](tailscale_netbird_performance.md)

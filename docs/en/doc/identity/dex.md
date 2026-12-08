@@ -101,3 +101,5 @@ connectors:
 
 - [Frikiteam Dex fork on GitHub](https://github.com/rasty94/dex)
 - [Dex official documentation](https://dexidp.io/docs/)
+- [Keycloak: Identity Management](keycloak.md)
+- [Authentik — SSO, flows and forward auth](authentik.md)

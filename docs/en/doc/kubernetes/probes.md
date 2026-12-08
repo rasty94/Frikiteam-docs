@@ -106,3 +106,5 @@ kubectl get events --sort-by='.lastTimestamp'
 ## References
 
 - [Kubernetes Documentation: Configure Liveness, Readiness Probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
+- [Kubernetes - Container Orchestration](kubernetes_base.md)
+- [Kubernetes at Home: k3s, Ingress and cert-manager](k3s_ingress_certmanager.md)

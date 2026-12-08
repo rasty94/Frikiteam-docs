@@ -179,3 +179,7 @@ docker run -d --name netbird --cap-add NET_ADMIN --device /dev/net/tun \
 
 - [NetBird: documentación](https://docs.netbird.io/)
 - [WireGuard: protocolo](https://www.wireguard.com/protocol/)
+- [Comparación VPN Overlay: Tailscale vs NetBird vs ZeroTier](vpn_overlay_comparison.md)
+- [Tailscale: instalación y configuración básica](tailscale.md)
+- [ZeroTier: instalación y configuración básica](zerotier.md)
+- [Migración de VPN Tradicionales a Mesh Networking](vpn_to_mesh_migration.md)

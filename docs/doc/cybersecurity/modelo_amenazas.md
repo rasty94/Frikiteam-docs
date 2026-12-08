@@ -97,3 +97,6 @@ Mitigaciones: RBAC estricto, Network Policies, admission controllers.
 - [OWASP Threat Modeling](https://owasp.org/www-community/Application_Threat_Modeling)
 - [MITRE ATT&CK](https://attack.mitre.org/)
 - [NIST SP 800-30: Risk Management](https://csrc.nist.gov/publications/detail/sp/800-30/rev-1/final)
+- [Principios de Seguridad](principios_seguridad.md)
+- [Zero Trust en Práctica](zero_trust.md)
+- [Respuesta a Incidentes: playbook práctico con TheHive y MISP](respuesta_incidentes.md)

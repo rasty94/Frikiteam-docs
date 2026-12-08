@@ -405,6 +405,10 @@ top -p $(pgrep wireguard | tr '\n' ',' | sed 's/,$//')
 - [ZeroTier Documentation](https://docs.zerotier.com/)
 - [WireGuard Performance Tuning](https://www.wireguard.com/performance/)
 - [ZeroTier Best Practices](https://docs.zerotier.com/)
+- [WireGuard VPN](../linux/wireguard.md)
+- [Tailscale: installation and basic configuration](tailscale.md)
+- [NetBird: basic installation and configuration](netbird.md)
+- [ZeroTier: installation and basic configuration](zerotier.md)
 
 ---
 

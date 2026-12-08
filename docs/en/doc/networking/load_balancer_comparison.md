@@ -547,3 +547,6 @@ Each tool excels in its specific domain. The choice depends on your architecture
 - [HAProxy: documentation](https://docs.haproxy.org/)
 - [NGINX: load balancing HTTP](https://nginx.org/en/docs/http/load_balancing.html)
 - [Traefik: documentation](https://doc.traefik.io/traefik/)
+- [HAProxy](../haproxy/haproxy_base.md)
+- [Advanced HAProxy — Load Balancing, TLS and High Availability](../haproxy/haproxy_advanced.md)
+- [Traefik](../traefik/traefik_base.md)

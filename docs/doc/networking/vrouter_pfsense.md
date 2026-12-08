@@ -64,3 +64,7 @@ Cuando necesitas segmentar VLANs, gestionar NAT y levantar VPNs en un entorno vi
 
 - [pfSense: requisitos mínimos](https://docs.netgate.com/pfsense/en/latest/hardware/minimum-requirements.html)
 - [pfSense: documentación](https://docs.netgate.com/pfsense/en/latest/)
+- [vRouters y firewalls virtuales](vrouters.md)
+- [OPNsense (vRouter/cortafuegos virtual)](vrouter_opnsense.md)
+- [VyOS (vRouter orientado a automatización)](vrouter_vyos.md)
+- [MikroTik CHR (enrutador en la nube)](vrouter_mikrotik_chr.md)

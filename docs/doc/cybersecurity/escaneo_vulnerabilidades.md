@@ -152,3 +152,6 @@ echo "Escaneo completado"
 - [Clair Documentation](https://quay.github.io/clair/)
 - [Snyk CLI](https://docs.snyk.io/snyk-cli)
 - [OWASP Vulnerability Scanning](https://owasp.org/www-community/Vulnerability_Scanning_Tools)
+- [CI Security Scanning: SAST, DAST y Contenedores](ci_security_scanning.md)
+- [Trivy Operator: Escaneo Continuo en Kubernetes](trivy_operator.md)
+- [Hardening de Servidores Linux](hardening_linux.md)

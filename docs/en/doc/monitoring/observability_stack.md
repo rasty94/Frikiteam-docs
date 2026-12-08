@@ -1168,6 +1168,10 @@ kubectl describe servicemonitor prometheus-kube-prometheus -n observability
 - [Prometheus: Up & Running](https://www.oreilly.com/library/view/prometheus-up/9781492034131/)
 - [Monitoring Kubernetes](https://www.oreilly.com/library/view/monitoring-kubernetes/9781492052685/)
 - [Distributed Tracing in Practice](https://www.oreilly.com/library/view/distributed-tracing-in/9781492056638/)
+- [Zabbix 8.0 LTS: server and network monitoring](zabbix.md)
+- [Observability: Centralized Logging with Wazuh](wazuh_logs.md)
+- [Monitoring with Uptime Kuma](uptime_kuma.md)
+- [Nagios Core: classic monitoring with plugins](nagios.md)
 
 ## ✅ Complete Implementation Checklist
 

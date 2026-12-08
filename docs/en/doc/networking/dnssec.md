@@ -220,3 +220,6 @@ fi
 - [RFC 6781: DNSSEC Operational Practices, Version 2](https://www.rfc-editor.org/rfc/rfc6781)
 - [RFC 8624: Algorithms DNSSEC](https://www.rfc-editor.org/rfc/rfc8624)
 - [BIND 9: guide to DNSSEC](https://bind9.readthedocs.io/en/latest/dnssec-guide.html)
+- [Self-hosted DNS: resolver and authoritative server](dns_selfhosted.md)
+- [PTR Records and Reverse Zones](registros_ptr_zonas_inversas.md)
+- [TLS Certificates](certificados_tls.md)

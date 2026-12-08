@@ -223,3 +223,6 @@ CMD ["uvicorn","fastmcp:app","--host","0.0.0.0","--port","8080"]
 - [FastMCP: documentation](https://gofastmcp.com/getting-started/welcome)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
+- [FastAPI](../programming/fastapi.md)
+- [Docker - Containers](../docker/docker_base.md)
+- [Introduction to Large Language Models (LLMs)](llms_fundamentals.md)

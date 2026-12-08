@@ -241,3 +241,6 @@ kubectl apply -f https://raw.githubusercontent.com/argoproj-labs/argocd-notifica
 - [GitOps Best Practices](https://opengitops.dev/)
 - [Kustomize Documentation](https://kustomize.io/)
 - [Helm Best Practices](https://helm.sh/docs/chart_best_practices/)
+- [Introduction to GitHub Actions](github_actions.md)
+- [Kubernetes - Container Orchestration](../kubernetes/kubernetes_base.md)
+- [Secrets in GitOps: SOPS, Sealed Secrets and External Secrets Operator](../cybersecurity/secrets_gitops.md)

@@ -343,3 +343,6 @@ def monitor_model_performance():
 - [Open LLM Leaderboard](https://huggingface.co/spaces/HuggingFaceH4/open_llm_leaderboard)
 - [Papers with Code - Language Models](https://paperswithcode.com/task/language-modelling)
 - [HELM Benchmark](https://crfm.stanford.edu/helm/latest/)
+- [Evaluación de Coherencia en LLMs](evaluacion_coherencia.md)
+- [Monitoreo y Observabilidad de LLMs](monitoreo_llms.md)
+- [Fine-tuning Básico de LLMs](fine_tuning_basico.md)

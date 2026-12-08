@@ -242,3 +242,7 @@ docker logs keycloak
 - [SAML Technical Overview](https://docs.oasis-open.org/security/saml/v2.0/saml-core-2.0-os.pdf)
 - [Keycloak Documentation](https://www.keycloak.org/documentation)
 - [FreeIPA Documentation](https://www.freeipa.org/page/Documentation)
+- [Keycloak: Gestión de Identidad](../identity/keycloak.md)
+- [Authentik — SSO, flows y forward auth](../identity/authentik.md)
+- [Zero Trust en Práctica](zero_trust.md)
+- [Principios de Seguridad](principios_seguridad.md)

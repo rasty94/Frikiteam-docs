@@ -80,3 +80,6 @@ jobs:
 - [GitHub Actions: documentación](https://docs.github.com/en/actions)
 - [Sintaxis de workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
 - [MkDocs: desplegar la documentación](https://www.mkdocs.org/user-guide/deploying-your-docs/)
+- [CI Security Scanning: SAST, DAST y Contenedores](../cybersecurity/ci_security_scanning.md)
+- [Cloud-native: GitOps con ArgoCD](argocd.md)
+- [Docker - Contenedores](../docker/docker_base.md)

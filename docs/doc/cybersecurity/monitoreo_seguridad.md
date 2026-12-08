@@ -217,3 +217,6 @@ tail -f /var/ossec/logs/alerts/alerts.log
 - [Falco Documentation](https://falco.org/docs/)
 - [Wazuh Documentation](https://documentation.wazuh.com/)
 - [CNCF Falco](https://github.com/falcosecurity/falco)
+- [Observabilidad: Centralización de Logs con Wazuh](../monitoring/wazuh_logs.md)
+- [Respuesta a Incidentes: playbook práctico con TheHive y MISP](respuesta_incidentes.md)
+- [Stack Completo de Observabilidad](../monitoring/observability_stack.md)

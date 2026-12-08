@@ -173,3 +173,5 @@ graph TD
 - [AWS Secrets Manager](https://docs.aws.amazon.com/secretsmanager/)
 - [Kubernetes Secrets](https://kubernetes.io/docs/concepts/configuration/secret/)
 - [External Secrets Operator](https://external-secrets.io/)
+- [Secretos en GitOps: SOPS, Sealed Secrets y External Secrets Operator](secrets_gitops.md)
+- [Docker — Seguridad: hardening, secretos y escaneo](../docker/docker_security.md)

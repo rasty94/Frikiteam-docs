@@ -405,3 +405,7 @@ curl "https://crt.sh/?q=example.com&output=json"
 - [Let's Encrypt: documentación](https://letsencrypt.org/docs/)
 - [Certbot: documentación](https://eff-certbot.readthedocs.io/en/stable/)
 - [OpenSSL: páginas de manual](https://docs.openssl.org/master/man1/)
+- [DNSSEC](dnssec.md)
+- [HAProxy Avanzado — Balanceo, TLS y Alta Disponibilidad](../haproxy/haproxy_advanced.md)
+- [Traefik](../traefik/traefik_base.md)
+- [Kubernetes en homelab: k3s, Ingress y cert-manager](../kubernetes/k3s_ingress_certmanager.md)

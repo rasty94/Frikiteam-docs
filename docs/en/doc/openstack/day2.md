@@ -668,3 +668,6 @@ echo "Cleanup completed"
 !!! tip "Automation"
     Automate as much as possible with Ansible, scripts and proactive monitoring.
 - [Keystone: event notifications (CADF)](https://docs.openstack.org/keystone/latest/admin/event_notifications.html)
+- [OpenStack - Open and Scalable Cloud Infrastructure](openstack_base.md)
+- [OpenStack Troubleshooting: Common Issues and Solutions](troubleshooting_openstack.md)
+- [OpenStack Deployment with Kolla-Ansible: Complete Production Guide](kolla_deployment.md)

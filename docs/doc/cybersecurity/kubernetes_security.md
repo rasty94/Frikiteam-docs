@@ -522,3 +522,7 @@ rules:
 - [Pod Security Standards](https://kubernetes.io/docs/concepts/security/pod-security-standards/)
 - [OPA Gatekeeper](https://open-policy-agent.github.io/gatekeeper/)
 - [Kyverno](https://kyverno.io/)
+- [Kubernetes - Orquestación de Contenedores](../kubernetes/kubernetes_base.md)
+- [Trivy Operator: Escaneo Continuo en Kubernetes](trivy_operator.md)
+- [eBPF y Cilium: red, seguridad y observabilidad en Kubernetes](../kubernetes/ebpf_cilium.md)
+- [Docker — Seguridad: hardening, secretos y escaneo](../docker/docker_security.md)

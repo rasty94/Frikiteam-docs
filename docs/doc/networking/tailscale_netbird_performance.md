@@ -250,3 +250,6 @@ graph LR
 
 *Última actualización: 25 enero 2026*
 - [VPN Overlay Networks Comparison](https://docs.frikiteam.es/en/doc/networking/vpn_overlay_comparison/)
+- [Tailscale: instalación y configuración básica](tailscale.md)
+- [NetBird: instalación y configuración básica](netbird.md)
+- [Comparación VPN Overlay: Tailscale vs NetBird vs ZeroTier](vpn_overlay_comparison.md)

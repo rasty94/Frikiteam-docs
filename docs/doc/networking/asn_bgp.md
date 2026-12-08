@@ -452,3 +452,6 @@ BGPsec añade firmas criptográficas a anuncios BGP para prevenir manipulación.
 - [RFC 6996: ASN privados](https://www.rfc-editor.org/rfc/rfc6996)
 - [RFC 8092: Large Communities](https://www.rfc-editor.org/rfc/rfc8092)
 - [FRRouting: BGP](https://docs.frrouting.org/en/latest/bgp.html)
+- [vRouters y firewalls virtuales](vrouters.md)
+- [VyOS (vRouter orientado a automatización)](vrouter_vyos.md)
+- [MikroTik CHR (enrutador en la nube)](vrouter_mikrotik_chr.md)

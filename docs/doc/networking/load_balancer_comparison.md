@@ -549,3 +549,6 @@ Cada herramienta excel en su dominio específico. La elección depende de tu arq
 - [HAProxy: documentación](https://docs.haproxy.org/)
 - [NGINX: balanceo de carga HTTP](https://nginx.org/en/docs/http/load_balancing.html)
 - [Traefik: documentación](https://doc.traefik.io/traefik/)
+- [HAProxy](../haproxy/haproxy_base.md)
+- [HAProxy Avanzado — Balanceo, TLS y Alta Disponibilidad](../haproxy/haproxy_advanced.md)
+- [Traefik](../traefik/traefik_base.md)

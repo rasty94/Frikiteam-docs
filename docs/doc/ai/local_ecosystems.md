@@ -85,3 +85,7 @@ cmake -B build && cmake --build build --config Release
 - [LM Studio](https://lmstudio.ai/)
 - [LLaMA.cpp](https://github.com/ggml-org/llama.cpp)
 - [Ollama: llama3.2](https://ollama.com/library/llama3.2)
+- [Ollama: Instalación y primeros pasos](ollama_basics.md)
+- [LM Studio: LLMs locales con interfaz gráfica](lm_studio.md)
+- [LLaMA.cpp: Compilación, cuantización y benchmarking](llama_cpp.md)
+- [LiteLLM: gateway unificado para LLMs](litellm.md)

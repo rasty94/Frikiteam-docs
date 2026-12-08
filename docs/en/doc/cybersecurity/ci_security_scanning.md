@@ -101,3 +101,7 @@ docker run -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
 - [checkov-action](https://github.com/bridgecrewio/checkov-action)
 - [ZAP: baseline scan with Docker](https://www.zaproxy.org/docs/docker/baseline-scan/)
 - [GitHub: uploading a SARIF file](https://docs.github.com/en/code-security/code-scanning/integrating-with-code-scanning/uploading-a-sarif-file-to-github)
+- [Introduction to GitHub Actions](../cicd/github_actions.md)
+- [Supply Chain Security: SBOM, SLSA and Image Signing](supply_chain_security.md)
+- [Trivy Operator: Continuous Scanning in Kubernetes](trivy_operator.md)
+- [Vulnerability Scanning](escaneo_vulnerabilidades.md)

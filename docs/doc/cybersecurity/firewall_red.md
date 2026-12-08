@@ -250,3 +250,7 @@ sudo netstat -tuln
 - [nftables Wiki](https://wiki.nftables.org/)
 - [Suricata User Guide](https://suricata.readthedocs.io/)
 - [Zeek Documentation](https://docs.zeek.org/)
+- [nftables + fail2ban — Muralla y portero](nftables_fail2ban.md)
+- [OPNsense (vRouter/cortafuegos virtual)](../networking/vrouter_opnsense.md)
+- [Zero Trust en Práctica](zero_trust.md)
+- [Tablas de Puertos Comunes](../networking/tablas_puertos_comunes.md)

@@ -249,3 +249,7 @@ sudo netstat -tuln
 - [nftables Wiki](https://wiki.nftables.org/)
 - [Suricata User Guide](https://suricata.readthedocs.io/)
 - [Zeek Documentation](https://docs.zeek.org/)
+- [nftables + fail2ban — Wall and doorman](nftables_fail2ban.md)
+- [OPNsense (virtual router/firewall)](../networking/vrouter_opnsense.md)
+- [Zero Trust in Practice](zero_trust.md)
+- [Common Port Tables](../networking/tablas_puertos_comunes.md)

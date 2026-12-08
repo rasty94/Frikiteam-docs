@@ -1354,6 +1354,9 @@ print(f"Resultados: {results}")
 - [LoRA Paper](https://arxiv.org/abs/2106.09685)
 - [Fine-tuning Best Practices](https://huggingface.co/docs/transformers/training)
 - [Quantization Methods](https://huggingface.co/docs/transformers/quantization)
+- [Evaluación y Testing de Modelos LLM](model_evaluation.md)
+- [LLaMA.cpp: Compilación, cuantización y benchmarking](llama_cpp.md)
+- [Optimización de Modelos LLM](model_optimization.md)
 
 ## 🔄 Próximos Pasos
 
