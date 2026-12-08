@@ -32,7 +32,7 @@ That is what I want to give it: dynamic DNS, an ad-blocking DNS, a simple web se
 - [How it ends up](#how-it-ends-up)
 - [Working without seeing](#working-without-seeing)
 - [Unlocking blind](#unlocking-blind)
-- [The rescue: from HDMI to a touchscreen](#the-rescue-from-hdmi-to-a-touchscreen)
+- [The external screen, again](#the-external-screen-again)
 - [LineageOS 24.0 and the video that disappears](#lineageos-240-and-the-video-that-disappears)
 - [Putting the access inside the images](#putting-the-access-inside-the-images)
 - [What went wrong along the way](#what-went-wrong-along-the-way)
@@ -56,7 +56,15 @@ Before the journey, the result, so you can decide whether to keep reading:
 
 The hardest part of the whole project was not any command: it was enabling features on the phone without being able to see it. Every step that a tutorial writes as "tap here" becomes a problem of its own.
 
-While the phone was on OxygenOS 11, USB debugging was still enabled, and that is all [scrcpy](https://github.com/Genymobile/scrcpy) needs: it brings the phone's screen into a window on the computer and sends the mouse and keyboard back:
+The first wall came up before I had touched anything. On OxygenOS 11 USB debugging was enabled, but my computer was not authorised. The first time a computer connects over ADB, Android asks on the screen whether you trust it, and until you accept there is no `adb shell` and nothing that relies on it.
+
+I first tried a USB-C to HDMI adapter and a monitor. I could see the prompt, but I could not accept it: with the touch layer broken, the button did not respond. I ended up connecting an external touchscreen over USB-C, and with it I finally accepted.
+
+![The external touchscreen showing the OnePlus 7T's file manager](oneplus7t-pantalla-externa.jpg){width=50%}
+
+*The external touchscreen over USB-C, on OxygenOS 11: with it I authorised the computer for ADB.*
+
+With the computer authorised, [scrcpy](https://github.com/Genymobile/scrcpy) worked: it brings the phone's screen into a window on the computer and sends the mouse and keyboard back:
 
 ```bash
 scrcpy --stay-awake --turn-screen-off --no-audio
@@ -80,19 +88,13 @@ But it is confirmed on the phone, in a menu you move through with the volume but
 
 It worked, and it brought the next problem. Unlocking wipes `/data`, and USB debugging goes with it. I was left with a freshly wiped phone, sitting on the welcome wizard, with a black screen and no ADB.
 
-## The rescue: from HDMI to a touchscreen
+## The external screen, again
 
-The first thing I tried was a USB-C to HDMI adapter and a monitor. OxygenOS 12 outputs video that way, so I could see the phone again. But seeing was not enough: I had to tap, and with the damaged touch layer I could not reach every spot I needed.
-
-I ended up connecting an external touchscreen over USB-C. With it I could finish what was missing:
+I went back to the external touchscreen, now on OxygenOS 12, and with it I redid what the wipe had taken away:
 
 1. Enable developer options.
 2. Enable wireless debugging and pair the computer with `adb pair` over Wi-Fi.
 3. From there, get ADB access back over the USB cable.
-
-![The external touchscreen showing the OnePlus 7T's file manager](oneplus7t-pantalla-externa.jpg){width=50%}
-
-*The external touchscreen over USB-C, still on OxygenOS: with it I turned USB debugging back on.*
 
 With ADB back, I could install LineageOS.
 
@@ -100,7 +102,7 @@ With ADB back, I could install LineageOS.
 
 The installation itself was the most conventional part. `boot`, `dtbo`, `vbmeta` (with `--disable-verity --disable-verification`) and `recovery` are flashed with `fastboot`; then, from the recovery, the LineageOS zip is sent with `adb sideload`. On top I installed NikGapps Core, the minimal Google services package, also by `sideload` and with another blind confirmation: the recovery asks whether you accept a package that does not carry its signature.
 
-The surprise came at boot. On LineageOS 24.0, at least on this build and this phone, video output over USB-C shows no picture. The external screen that had saved me on OxygenOS was no longer any use.
+The surprise came at boot. On LineageOS 24.0, at least on this build and this phone, video output over USB-C shows no picture. The external screen that had saved me twice on OxygenOS was no longer any use.
 
 That changes the rules. If anything wiped `/data` again, I would be without ADB once more and, this time, with no way to get it back from outside.
 

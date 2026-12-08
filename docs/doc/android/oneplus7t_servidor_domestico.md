@@ -32,7 +32,7 @@ Eso es lo que quiero darle: DNS dinámico, un DNS que bloquee publicidad, un ser
 - [Cómo queda al final](#como-queda-al-final)
 - [Trabajar sin ver](#trabajar-sin-ver)
 - [El desbloqueo a ciegas](#el-desbloqueo-a-ciegas)
-- [El rescate: de HDMI a una pantalla táctil](#el-rescate-de-hdmi-a-una-pantalla-tactil)
+- [La pantalla externa, otra vez](#la-pantalla-externa-otra-vez)
 - [LineageOS 24.0 y el vídeo que desaparece](#lineageos-240-y-el-video-que-desaparece)
 - [Meter el acceso dentro de las imágenes](#meter-el-acceso-dentro-de-las-imagenes)
 - [Lo que falló por el camino](#lo-que-fallo-por-el-camino)
@@ -56,7 +56,15 @@ Antes del recorrido, el resultado, para que sepas si te interesa seguir leyendo:
 
 Lo que más me costó de todo el proyecto no fue ningún comando: fue activar funciones del móvil sin poder verlo. Cada paso que en un tutorial es «pulsa aquí» se convierte en un problema propio.
 
-Mientras el móvil tuvo OxygenOS 11, la depuración USB seguía activa, y con eso basta para [scrcpy](https://github.com/Genymobile/scrcpy), que trae la pantalla del móvil a una ventana del ordenador y manda el ratón y el teclado de vuelta:
+El primer muro apareció antes de tocar nada. Con OxygenOS 11 la depuración USB estaba activada, pero mi ordenador no estaba autorizado. La primera vez que un ordenador se conecta por ADB, Android pregunta en la pantalla si confías en él, y hasta que aceptas no hay `adb shell` ni nada que se apoye en él.
+
+Primero probé con un adaptador de USB-C a HDMI y un monitor. Veía el aviso, pero no podía aceptarlo: con el táctil roto, el botón no respondía. Acabé conectando una pantalla táctil externa por USB-C, y con ella, por fin, acepté.
+
+![La pantalla táctil externa mostrando el gestor de archivos del OnePlus 7T](oneplus7t-pantalla-externa.jpg){width=50%}
+
+*La pantalla táctil externa por USB-C, con OxygenOS 11: con ella autoricé el ordenador para ADB.*
+
+Con el ordenador autorizado ya funcionaba [scrcpy](https://github.com/Genymobile/scrcpy), que trae la pantalla del móvil a una ventana del ordenador y manda el ratón y el teclado de vuelta:
 
 ```bash
 scrcpy --stay-awake --turn-screen-off --no-audio
@@ -80,19 +88,13 @@ Pero se confirma en el móvil, en un menú que se recorre con los botones de vol
 
 Funcionó, y trajo el problema siguiente. Desbloquear borra `/data`, y con `/data` se va la depuración USB. Me quedé con un móvil recién borrado, parado en el asistente de bienvenida, con la pantalla en negro y sin ADB.
 
-## El rescate: de HDMI a una pantalla táctil
+## La pantalla externa, otra vez
 
-Lo primero que probé fue un adaptador de USB-C a HDMI y un monitor. OxygenOS 12 saca imagen por ahí, así que volví a ver el móvil. Pero ver no bastaba: había que pulsar, y con el táctil dañado no llegaba a todos los sitios donde hacía falta.
-
-Acabé conectando una pantalla táctil externa por USB-C. Con ella pude completar lo que faltaba:
+Volví a la pantalla táctil externa, ahora con OxygenOS 12, y con ella rehíce lo que el borrado se había llevado:
 
 1. Activar las opciones de desarrollador.
 2. Activar la depuración inalámbrica y emparejar el ordenador con `adb pair` por Wi-Fi.
 3. Recuperar, desde ahí, el acceso por ADB con el cable USB.
-
-![La pantalla táctil externa mostrando el gestor de archivos del OnePlus 7T](oneplus7t-pantalla-externa.jpg){width=50%}
-
-*La pantalla táctil externa por USB-C, todavía con OxygenOS: con ella volví a activar la depuración USB.*
 
 Con ADB de vuelta, ya podía instalar LineageOS.
 
@@ -100,7 +102,7 @@ Con ADB de vuelta, ya podía instalar LineageOS.
 
 La instalación en sí fue la parte más convencional. Por `fastboot` se graban `boot`, `dtbo`, `vbmeta` (con `--disable-verity --disable-verification`) y `recovery`; después, desde el recovery, se envía el zip de LineageOS con `adb sideload`. Encima instalé NikGapps Core, el paquete mínimo de servicios de Google, también por `sideload` y con otra confirmación a ciegas: el recovery pregunta si aceptas un paquete que no lleva su firma.
 
-La sorpresa llegó al arrancar. En LineageOS 24.0, al menos en esta compilación y en este móvil, la salida de vídeo por USB-C no da imagen. La pantalla externa que me había sacado del apuro en OxygenOS dejaba de servir.
+La sorpresa llegó al arrancar. En LineageOS 24.0, al menos en esta compilación y en este móvil, la salida de vídeo por USB-C no da imagen. La pantalla externa que me había sacado del apuro dos veces en OxygenOS dejaba de servir.
 
 Eso cambia las reglas. Si cualquier cosa volvía a borrar `/data`, me quedaría otra vez sin ADB y, esta vez, sin forma de recuperarlo desde fuera.
 
