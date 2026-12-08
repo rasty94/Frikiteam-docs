@@ -21,6 +21,9 @@ My idea is to provide practical, clear, and useful documentation about the techn
 #### **A broken phone as a server (ES/EN)**
 
 - **Android**: [A OnePlus 7T with a broken screen as a home server](doc/android/oneplus7t_servidor_domestico.md) — the whole journey: `scrcpy`, unlocking the bootloader blind, LineageOS 24.0, screenless ADB built into the images, Homedroid with SSH, Caddy and MCP, and what it costs in security.
+- **ADB without a screen**: [Patching product and system_ext](doc/android/oneplus7t_adb_sin_pantalla.md) — what decides whether ADB asks for permission, the Docker container, the full scripts and flashing from fastbootd
+- **Recovery with ADB root**: [Repacking the recovery ramdisk](doc/android/oneplus7t_recovery_adb_root.md) — the v2 boot header, LZ4 and cpio, and formatting `/data` as ext4
+- **Settings for 24/7**: [Android plugged in 24/7](doc/android/oneplus7t_ajustes_24x7.md) — charge limited to 80%, airplane mode with Wi-Fi, disabled apps and `scrcpy`, all over ADB
 
 ### 📅 **November 25, 2026**
 

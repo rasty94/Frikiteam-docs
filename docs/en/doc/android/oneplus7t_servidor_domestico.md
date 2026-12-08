@@ -25,7 +25,7 @@ Years ago I broke the screen of my OnePlus 7T while training at the gym. The pan
 That is what I want to give it: dynamic DNS, an ad-blocking DNS, a simple web server. The hardware was never the obstacle. The obstacle is that almost everything you have to do to get there (unlock the bootloader, replace the system, enable debugging) assumes you can see the screen and touch it. This article tells how it is done when you can't.
 
 !!! warning "One phone and one build"
-    Everything here was done on a single European OnePlus 7T (HD1903, `hotdogb` in LineageOS) with the `24.0-20261204-NIGHTLY` build. What fails here may not fail on another build, and the other way round. This is the journey; the scripts and the detail of each patch will go in separate technical pages.
+    Everything here was done on a single European OnePlus 7T (HD1903, `hotdogb` in LineageOS) with the `24.0-20261204-NIGHTLY` build. What fails here may not fail on another build, and the other way round. This is the journey; the scripts and the detail of each patch are in separate technical pages, linked from each section.
 
 ## 📋 Table of Contents
 
@@ -118,6 +118,8 @@ I touched three images:
 | **system_ext** | `ro.adb.secure=0` | On LineageOS 24.0, the `ro.adb.secure=1` that wins comes from this partition; changing it only in `product` was not enough |
 | **recovery** | `ro.adb.secure=0`, `ro.debuggable=1` and the same key, inside the ramdisk | Root ADB in the recovery without pressing a button. It is the safety net if the system does not boot |
 
+The detail of each change and the full scripts are in [ADB without a screen: patching product and system_ext](oneplus7t_adb_sin_pantalla.md) and in [Recovery with ADB root](oneplus7t_recovery_adb_root.md).
+
 It did not work the first time.
 
 ## What went wrong along the way
@@ -167,6 +169,8 @@ A phone is not designed to spend years connected to the charger. These are the s
 - **Out with what is not needed.** The Seedvault backup, the Twelve player, calendar and contacts sync, and cell broadcast alerts.
 - **Animations at zero**, so the interface feels smoother over `scrcpy`.
 
+The commands for each setting are in [Android plugged in 24/7](oneplus7t_ajustes_24x7.md).
+
 ## What it costs
 
 This setup trades security for convenience, and it is best said plainly:
@@ -180,11 +184,13 @@ I accept it because this is a freshly wiped phone, with no SIM, that lives plugg
 ## What comes next
 
 - **The services.** Dynamic DNS, ad-blocking DNS and a simple web server. I have not deployed them yet. Homedroid has modules for them, with a limit I already know from its documentation: an application without root cannot open port 53, so its AdGuard Home answers on 1053. I cover DNS at home in [Self-hosted DNS](../networking/dns_selfhosted.md).
-- **The technical pages.** Patching the images, the recovery with root ADB and the settings for running 24/7, with the full scripts.
 - **Contributing to Homedroid** from my fork.
 
 ## References
 
+- [ADB without a screen: patching product and system_ext](oneplus7t_adb_sin_pantalla.md)
+- [LineageOS recovery with ADB root](oneplus7t_recovery_adb_root.md)
+- [Android plugged in 24/7: the ADB settings](oneplus7t_ajustes_24x7.md)
 - [LineageOS for the OnePlus 7T (`hotdogb`)](https://wiki.lineageos.org/devices/hotdogb/)
 - [LineageOS downloads for `hotdogb`](https://download.lineageos.org/devices/hotdogb)
 - [Homedroid](https://github.com/sudiptacmd/homedroid)

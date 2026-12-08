@@ -47,7 +47,13 @@ CATEGORY_SERIE = {
 }  # Contenedores (contenedores o kubernetes), General y Linux: a mano
 
 # Borradores a propósito: cidr_notation se funde con VLSM antes de publicarse (ver docs/servidor/CLAUDE.md).
-EXCLUIR = {'docs/doc/networking/cidr_notation.md'}
+EXCLUIR = {
+    'docs/doc/networking/cidr_notation.md',
+    # Páginas técnicas del OnePlus 7T: en el blog solo va el relato, que las enlaza.
+    'docs/doc/android/oneplus7t_adb_sin_pantalla.md',
+    'docs/doc/android/oneplus7t_recovery_adb_root.md',
+    'docs/doc/android/oneplus7t_ajustes_24x7.md',
+}
 
 MADRID = ZoneInfo('Europe/Madrid')
 STEP_DAYS = 2

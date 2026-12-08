@@ -21,6 +21,9 @@ Mi idea es proporcionar documentación práctica, clara y útil sobre las tecnol
 #### **Un móvil roto como servidor (ES/EN)**
 
 - **Android**: [Un OnePlus 7T con la pantalla rota como servidor doméstico](doc/android/oneplus7t_servidor_domestico.md) — el recorrido completo: `scrcpy`, desbloqueo del bootloader a ciegas, LineageOS 24.0, ADB sin pantalla dentro de las imágenes, Homedroid con SSH, Caddy y MCP, y lo que se paga en seguridad.
+- **ADB sin pantalla**: [Parchear product y system_ext](doc/android/oneplus7t_adb_sin_pantalla.md) — qué decide si ADB pide permiso, el contenedor Docker, los scripts completos y el grabado desde fastbootd
+- **Recovery con ADB root**: [Reempaquetar el ramdisk del recovery](doc/android/oneplus7t_recovery_adb_root.md) — la cabecera de arranque v2, LZ4 y cpio, y el formateo de `/data` en ext4
+- **Ajustes para 24/7**: [Android enchufado 24/7](doc/android/oneplus7t_ajustes_24x7.md) — carga limitada al 80 %, modo avión con Wi-Fi, aplicaciones desactivadas y `scrcpy`, todo por ADB
 
 ### 📅 **25 de noviembre de 2026**
 
