@@ -16,6 +16,13 @@ Mi idea es proporcionar documentación práctica, clara y útil sobre las tecnol
 
 ## 🆕 Últimas Novedades
 
+### 📅 **11 de diciembre de 2026**
+
+#### **Linux en un iPad (ES/EN)**
+
+- **Linux**: [Linux en un iPad 6: Omarchy A en dual-boot con iPadOS](doc/linux/linux_en_un_ipad_6.md) — qué hay detrás (checkm8, PongoOS, m1n1), el espacio, lo que falló y lo que cuesta arrancarlo.
+- **Orchard y Omarchy A**: [Instalar y arrancar Linux con checkm8](doc/linux/ipad6_orchard_omarchy.md) — `orchard install`, `orchard launch`, DFU, SSH y actualizaciones.
+
 ### 📅 **8 de diciembre de 2026**
 
 #### **Un móvil roto como servidor (ES/EN)**

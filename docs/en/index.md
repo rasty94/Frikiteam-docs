@@ -16,6 +16,13 @@ My idea is to provide practical, clear, and useful documentation about the techn
 
 ## 🆕 Latest Updates
 
+### 📅 **December 11, 2026**
+
+#### **Linux on an iPad (ES/EN)**
+
+- **Linux**: [Linux on an iPad 6: Omarchy A dual-booting with iPadOS](doc/linux/linux_en_un_ipad_6.md) — what is behind it (checkm8, PongoOS, m1n1), the storage, what failed and what it costs to boot.
+- **Orchard and Omarchy A**: [Installing and booting Linux with checkm8](doc/linux/ipad6_orchard_omarchy.md) — `orchard install`, `orchard launch`, DFU, SSH and updates.
+
 ### 📅 **December 8, 2026**
 
 #### **A broken phone as a server (ES/EN)**

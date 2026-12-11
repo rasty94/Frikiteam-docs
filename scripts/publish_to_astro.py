@@ -53,6 +53,8 @@ EXCLUIR = {
     'docs/doc/android/oneplus7t_adb_sin_pantalla.md',
     'docs/doc/android/oneplus7t_recovery_adb_root.md',
     'docs/doc/android/oneplus7t_ajustes_24x7.md',
+    # Guía técnica del iPad 6: en el blog solo va el relato, que la enlaza.
+    'docs/doc/linux/ipad6_orchard_omarchy.md',
 }
 
 MADRID = ZoneInfo('Europe/Madrid')
