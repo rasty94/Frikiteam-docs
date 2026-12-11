@@ -45,11 +45,23 @@ El iPad sigue encendiéndose en iPadOS 17.7.11. Junto a él hay una partición L
 
 Un iPad no tiene el arranque de un PC: no hay un menú para elegir un USB. El A10 Fusion del iPad 6 tiene un fallo en su ROM de arranque, **checkm8**, y Orchard lo usa para entrar. La cadena es checkm8, luego PongoOS, luego m1n1 y por último el kernel de Linux. Eso se hace desde el ordenador en cada arranque y vive en la RAM del iPad, así que apagarlo devuelve iPadOS.
 
+![El iPad 6 mostrando por pantalla el registro del kernel de Linux al arrancar en modo hardware-check de Orchard](ipad6-arranque-linux.jpg){width=50%}
+
+*El kernel de Linux arrancando en el iPad, con el registro a pantalla completa (modo `hardware-check` de Orchard). Tapé las direcciones MAC y la clave SSH del registro.*
+
 Orchard es el instalador y el lanzador; Omarchy A es el sistema que se instala. El proyecto lo documenta en [Orchard](https://orchardlinux.org/) y en la explicación de [cómo funciona Omarchy A](https://github.com/OrchardLinux/omarchy-a/blob/main/docs/how-it-works.md).
 
 ## El espacio
 
 Antes de instalar hay que hacer sitio. iPadOS ocupa un contenedor APFS y el instalador necesita al menos 10 GB libres detrás para Linux. Con iPadOS 17.7.10 yo tenía unos 22 GB usados y APFS no podía cederlos. Restauré el iPad de fábrica a iPadOS 17.7.11 y entonces sí: reservé 16 GB para Linux sin renunciar a iPadOS.
+
+![El iPad 6 con la pantalla del instalador de Orchard: Splitting the storage, con el aviso de que puede tardar unos 30 minutos](ipad6-dividiendo-almacenamiento.jpg){width=50%}
+
+*El iPad durante el reparto del almacenamiento. La pantalla avisa de que puede tardar unos 30 minutos, de que puede quedarse colgado o parecer inactivo y de que no hay que reiniciarlo ni desconectar el cable.*
+
+![La ventana de Orchard en el Mac con el reparto en curso: iPadOS reduciéndose a 16 GB](ipad6-orchard-mac.jpg){width=70%}
+
+*La ventana de Orchard en el Mac en el mismo momento: «iPadOS is shrinking to 16 GB», con 0 de 16 GB liberados.*
 
 ## Lo que falló por el camino
 

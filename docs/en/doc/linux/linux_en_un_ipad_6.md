@@ -45,11 +45,23 @@ The iPad still turns on into iPadOS 17.7.11. Next to it there is a 16 GB Linux p
 
 An iPad does not boot like a PC: there is no menu to pick a USB stick. The iPad 6's A10 Fusion has a boot ROM flaw, **checkm8**, and Orchard uses it to get in. The chain is checkm8, then PongoOS, then m1n1 and finally the Linux kernel. It is done from the computer on every boot and it lives in the iPad's RAM, so turning it off brings iPadOS back.
 
+![The iPad 6 showing the Linux kernel log on screen while booting in Orchard's hardware-check mode](ipad6-arranque-linux.jpg){width=50%}
+
+*The Linux kernel booting on the iPad, with the log filling the screen (Orchard's `hardware-check` mode). I covered the MAC addresses and the SSH key in the log.*
+
 Orchard is the installer and launcher; Omarchy A is the system that gets installed. The project documents them at [Orchard](https://orchardlinux.org/) and in its explanation of [how Omarchy A works](https://github.com/OrchardLinux/omarchy-a/blob/main/docs/how-it-works.md).
 
 ## The storage
 
 Before installing you have to make room. iPadOS takes up an APFS container and the installer needs at least 10 GB free behind it for Linux. With iPadOS 17.7.10 I had about 22 GB in use and APFS could not give them up. I restored the iPad to factory state on iPadOS 17.7.11 and then it worked: I reserved 16 GB for Linux without giving up iPadOS.
+
+![The iPad 6 showing Orchard's installer screen: Splitting the storage, warning that it can take around 30 minutes](ipad6-dividiendo-almacenamiento.jpg){width=50%}
+
+*The iPad during the storage split. The screen warns that it can take around 30 minutes, that it may freeze or look idle, and that you must not restart it or unplug the cable.*
+
+![Orchard's window on the Mac with the split in progress: iPadOS shrinking to 16 GB](ipad6-orchard-mac.jpg){width=70%}
+
+*Orchard's window on the Mac at the same moment: "iPadOS is shrinking to 16 GB", with 0 of 16 GB released.*
 
 ## What failed along the way
 
