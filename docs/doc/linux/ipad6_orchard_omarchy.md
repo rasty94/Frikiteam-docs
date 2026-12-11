@@ -23,7 +23,7 @@ contributors: ["@rasty94"]
 Quieres Linux en un iPad sin perder iPadOS y no hay una ISO que arrancar: Apple no acepta una imagen sin firmar, el espacio hay que sacarlo de APFS y cada arranque en frío pasa por un ordenador. Esta página recoge los comandos con los que lo hice en un iPad 6 Wi-Fi, para que el recorrido, contado en [Linux en un iPad 6](linux_en_un_ipad_6.md), se pueda repetir.
 
 !!! info "Qué está probado y qué no"
-    - **Probado en mi equipo:** iPad 6 Wi-Fi (`iPad7,5`, placa `j71b`) con iPadOS 17.7.11, desde un Mac, con Orchard 0.4.13 y Omarchy A 0.5.0 (`stable`). La instalación terminó y `orchard devices` mostró el sistema instalado. El arranque con `orchard launch`, el DFU y el SSH son los pasos de mis notas de uso.
+    - **Probado en mi equipo:** iPad 6 Wi-Fi (`iPad7,5`, placa `j71b`) con iPadOS 17.7.11, desde un MacBook Pro con M3 Pro, con Orchard 0.4.13 y Omarchy A 0.5.0 (`stable`). La instalación terminó y `orchard devices` mostró el sistema instalado. Arranqué y entré por SSH y por consola serie con uso básico; el DFU, la IP y los comandos de acceso son los de mis notas.
     - **Copiado de la documentación de Orchard, no repetido:** la instalación de Orchard con `curl`, las opciones de `orchard install` y `orchard launch` que explico y el modo DFU en otros modelos.
     - **No medido:** rendimiento, batería, táctil y cualquier uso más allá de arrancar e iniciar sesión.
 
@@ -55,7 +55,7 @@ El A10 Fusion tiene el fallo de ROM checkm8. Con él, el Mac mete PongoOS por US
 
 - **iPad:** un iPad 6 Wi-Fi necesita iPadOS 16 o posterior según la web del proyecto. El mío estaba en 17.7.11.
 - **Ordenador:** macOS o Linux. En macOS, `Orchard.app` en `~/Applications` y `orchard` en `~/.local/bin`.
-- **Cable USB de datos.** Yo usé uno USB-A a Lightning.
+- **Cable USB de datos.** Yo usé uno USB-A a Lightning. Desde el MacBook probé un hub USB-C y un adaptador simple: con el hub tuve incompatibilidades y el adaptador simple fue lo que mejor funcionó.
 - **Espacio:** el instalador pide como mínimo 10 GB libres detrás de iPadOS (más una partición de arranque de 512 MiB). Con iPadOS 17.7.10 y unos 22 GB ocupados, APFS no los cedía; tras restaurar de fábrica a 17.7.11 pude reservar 16 GB.
 
 ## Instalar Orchard
@@ -85,7 +85,7 @@ orchard install omarchy-a --channel stable --no-split --yes --ssh --ios 17.7.11
 - `--no-split` instala en el reparto que ya existe; con `--split GB` el instalador reduciría iPadOS primero.
 - `--yes` contesta las preguntas de confirmación.
 - `--ssh` deja entrar desde este ordenador por SSH con sus claves.
-- `--ios 17.7.11`: lo usé tal cual, y no lo he encontrado explicado en las páginas de la documentación que leí.
+- `--ios 17.7.11`: el valor lo propone la propia aplicación de Orchard; no lo he encontrado explicado en las páginas de la documentación que leí.
 
 La instalación pide una contraseña del usuario (8 caracteres o más) y un PIN de 6 dígitos de la pantalla de bloqueo. A mí me llevó 2 min 29 s y terminó con `Omarchy A is ready`. El estado se ve con:
 
@@ -133,7 +133,7 @@ passwd                       # cambia la contraseña de la instalación
 | Síntoma | Causa probable | Qué hice |
 |---|---|---|
 | APFS no cede el mínimo de 10 GB | iPadOS 17.7.10 con unos 22 GB ocupados | Restaurar de fábrica a iPadOS 17.7.11 y repetir |
-| Instalando desde `recovery`, el reinicio USB vuelve a `recovery` | Tras borrar iPadOS entero | Restaurar iPadOS y empezar desde iPadOS encendido |
+| Instalando desde `recovery`, el reinicio USB vuelve a `recovery` | Al intentar dejar solo Linux, con un hub USB-C. Lo achaco a incompatibilidades con el hub y a fallos del proceso | Restaurar iPadOS, usar un adaptador simple y empezar desde iPadOS encendido |
 | La app se queda en `Still downloading Omarchy A: 0%` y **Install** no responde | Se canceló la descarga al cambiar de `Edge` a `Stable` | Cerrar la app sin reiniciar el iPad y usar `orchard install` por terminal |
 | Una instalación se interrumpe | Corte a mitad | Según la documentación, repetir `orchard install`: inspecciona el disco y ofrece reutilizar lo que dejó a medias |
 
@@ -141,7 +141,9 @@ passwd                       # cambia la contraseña de la instalación
 
 - Cambia la contraseña y el PIN de la instalación en cuanto entres.
 - No pegues en un foro el ECID, el UDID ni el número de serie.
-- Haz copia del iPad antes de repartir el espacio.
+- Haz copia del iPad antes de repartir el espacio. Es una prueba de concepto: si el iPad es importante para ti, no lo hagas.
+- Si hay problemas con el USB, prueba otro cable y un adaptador simple antes que un hub.
+- Prevé cerca de una hora para el reparto del espacio.
 - Que el sistema sea *tethered* significa que no vale para algo que deba volver solo tras un corte de luz.
 
 ## Referencias
