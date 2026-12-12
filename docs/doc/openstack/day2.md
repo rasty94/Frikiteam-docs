@@ -1,6 +1,6 @@
 ---
 title: "Operaciones día 2 en OpenStack: mantenimiento y gestión en producción"
-tags: ['openstack']
+tags: ['openstack', 'monitoring', 'backups']
 description: "Operación diaria de un clúster OpenStack en producción: actualizaciones, copias de seguridad, monitorización, planificación de capacidad y respuesta a incidentes."
 keywords: OpenStack, Day-2, operations, maintenance, upgrades, backups, monitoring, capacity planning, production, ops
 updated: 2026-10-11

@@ -1,7 +1,7 @@
 ---
 title: "VPN Overlay Comparison: Tailscale vs NetBird vs ZeroTier"
 description: "Practical comparison of Tailscale, NetBird and ZeroTier: architecture, self-hosting, access policies and when to pick each mesh VPN."
-tags: ['networking']
+tags: ['networking', 'vpn', 'wireguard', 'zero-trust']
 category: Networking
 updated: 2026-10-11
 last_reviewed: 2026-10-11

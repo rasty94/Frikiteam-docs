@@ -1,7 +1,7 @@
 ---
 title: "Quick Recipes"
 description: "Quick Linux, Docker, networking, and Kubernetes administration recipes ready to copy and use day to day."
-tags: ['documentation']
+tags: ['documentation', 'linux', 'docker', 'kubernetes']
 updated: 2026-10-11
 difficulty: intermediate
 estimated_time: 5 min

@@ -2,7 +2,7 @@
 title: Docker — Optimization and Best Practices
 description: "Reduce build time, size and attack surface of Docker images: multi-stage builds, layer minimization, secrets management, persistence with volumes and an example production Dockerfile."
 keywords: "docker, optimization, multi-stage, dockerfile, layers, image size, secrets, volumes, best practices"
-tags: ['docker']
+tags: ['docker', 'containers', 'performance', 'secrets', 'best-practices']
 updated: 2026-10-11
 difficulty: expert
 category: Containers

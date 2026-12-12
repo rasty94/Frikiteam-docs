@@ -2,7 +2,7 @@
 title: "Redis: Caché de Alto Rendimiento"
 description: "Desplegar y operar Redis en infraestructura propia: contenedor con volumen, persistencia RDB y AOF, límite de memoria y política de expulsión, control de acceso con ACL, backups y diagnóstico con redis-cli. Incluye el cambio de licencia y Valkey."
 keywords: "redis, valkey, cache, rdb, aof, maxmemory, eviction, acl, redis-cli, persistencia, contenedores, systemd, backup"
-tags: ['databases']
+tags: ['databases', 'containers', 'performance']
 updated: 2026-10-10
 difficulty: intermediate
 estimated_time: 20 min

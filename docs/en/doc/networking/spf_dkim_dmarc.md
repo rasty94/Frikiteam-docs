@@ -1,7 +1,7 @@
 ---
 title: "SPF/DKIM/DMARC"
 description: Email security triad to prevent spoofing and ensure deliverability.
-tags: ['networking']
+tags: ['networking', 'cybersecurity']
 
 updated: 2026-10-11
 last_reviewed: 2026-10-11

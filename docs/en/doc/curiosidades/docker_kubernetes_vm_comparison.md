@@ -1,7 +1,7 @@
 ---
 title: "Docker vs Kubernetes vs Virtual Machines: An Interesting Comparison"
 description: "When to use Docker, Kubernetes, or virtual machines: architecture, isolation, overhead, and real-world use cases."
-tags: ['documentation']
+tags: ['documentation', 'docker', 'kubernetes', 'containers', 'virtualization']
 category: General
 updated: 2026-10-11
 last_reviewed: 2026-10-11

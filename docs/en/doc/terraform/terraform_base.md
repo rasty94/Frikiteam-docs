@@ -1,7 +1,7 @@
 ---
 title: "Terraform & OpenTofu - Infrastructure as Code"
 description: "Infrastructure as code with Terraform and OpenTofu: providers, remote state, modules, plan/apply, and team workflows."
-tags: ['terraform']
+tags: ['terraform', 'automation']
 category: DevOps
 updated: 2026-10-11
 last_reviewed: 2026-10-11

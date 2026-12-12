@@ -1,7 +1,7 @@
 ---
 title: "Proxmox vs VMware vs OpenStack: Migración hacia Soluciones Open Source"
 description: "Comparativa entre Proxmox VE, VMware y OpenStack para planificar una migración realista a virtualización open source."
-tags: ['documentation']
+tags: ['documentation', 'proxmox', 'openstack', 'virtualization', 'migration']
 updated: 2026-10-11
 difficulty: advanced
 estimated_time: 6 min

@@ -1,7 +1,7 @@
 ---
 title: "Recetas Rápidas"
 description: "Recetas rápidas de administración Linux, Docker, redes y Kubernetes listas para copiar y usar en el día a día."
-tags: ['documentation']
+tags: ['documentation', 'linux', 'docker', 'kubernetes']
 updated: 2026-10-11
 difficulty: intermediate
 estimated_time: 5 min

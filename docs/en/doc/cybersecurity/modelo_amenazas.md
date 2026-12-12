@@ -1,7 +1,7 @@
 ---
 title: "Threat Modeling"
 description: "How to build a threat model for cloud and DevOps infrastructure using OWASP Top 10 and MITRE ATT&CK to prioritize risks."
-tags: ['cybersecurity']
+tags: ['cybersecurity', 'devsecops']
 
 updated: 2026-11-23
 last_reviewed: 2026-11-23

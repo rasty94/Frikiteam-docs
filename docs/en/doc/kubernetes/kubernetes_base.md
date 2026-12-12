@@ -1,7 +1,7 @@
 ---
 title: "Kubernetes - Container Orchestration"
 description: "Practical Kubernetes guide: cluster architecture, Pods, Deployments, Services, Ingress, storage, and day-2 operations."
-tags: ['kubernetes']
+tags: ['kubernetes', 'containers']
 category: Containers
 updated: 2026-10-11
 last_reviewed: 2026-10-11

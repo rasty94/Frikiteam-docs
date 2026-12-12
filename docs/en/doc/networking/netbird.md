@@ -1,7 +1,7 @@
 ---
 title: "NetBird: basic installation and configuration"
 description: "Basic installation and configuration of NetBird: WireGuard-based mesh VPN with zero-trust access control and self-hosting."
-tags: ['networking']
+tags: ['networking', 'vpn', 'wireguard', 'zero-trust']
 updated: 2026-10-11
 difficulty: advanced
 estimated_time: 10 min

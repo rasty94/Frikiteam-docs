@@ -2,7 +2,7 @@
 title: "Monitoring with Uptime Kuma"
 description: "Deploy and operate self-hosted Uptime Kuma: container, reverse proxy, monitor types, notifications, status pages, Prometheus integration and backups."
 keywords: "uptime kuma, monitoring, status pages, notifications, self-hosted, docker, reverse proxy, push monitor, backup"
-tags: ['monitoring']
+tags: ['monitoring', 'observability', 'docker', 'prometheus']
 updated: 2026-10-11
 difficulty: intermediate
 estimated_time: 14 min

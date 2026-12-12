@@ -1,7 +1,7 @@
 ---
 title: "Kubernetes - Orquestación de Contenedores"
 description: "Guía práctica de Kubernetes: arquitectura del clúster, Pods, Deployments, Services, Ingress, almacenamiento y operación diaria."
-tags: ['kubernetes']
+tags: ['kubernetes', 'containers']
 updated: 2026-10-11
 difficulty: beginner
 estimated_time: 10 min

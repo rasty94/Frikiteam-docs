@@ -1,7 +1,7 @@
 ---
 title: "Modelo de Amenazas"
 description: "Cómo construir un modelo de amenazas en infraestructura cloud y DevOps usando OWASP Top 10 y MITRE ATT&CK para priorizar riesgos."
-tags: ['cybersecurity']
+tags: ['cybersecurity', 'devsecops']
 updated: 2026-11-23
 difficulty: intermediate
 estimated_time: 2 min

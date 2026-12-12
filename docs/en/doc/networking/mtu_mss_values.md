@@ -1,7 +1,7 @@
 ---
 title: "MTU/MSS Values"
 description: Typical Maximum Transmission Unit values for different media (Ethernet, PPPoE, Jumbo Frames).
-tags: ['networking']
+tags: ['networking', 'performance', 'troubleshooting']
 
 updated: 2026-10-11
 last_reviewed: 2026-10-11

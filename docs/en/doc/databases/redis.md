@@ -2,7 +2,7 @@
 title: "Redis: High Performance Cache"
 description: "Deploy and operate Redis on your own infrastructure: container with a volume, RDB and AOF persistence, memory limit and eviction policy, ACL access control, backups and diagnostics with redis-cli. Includes the license change and Valkey."
 keywords: "redis, valkey, cache, rdb, aof, maxmemory, eviction, acl, redis-cli, persistence, containers, systemd, backup"
-tags: ['databases']
+tags: ['databases', 'containers', 'performance']
 updated: 2026-10-10
 difficulty: intermediate
 estimated_time: 20 min

@@ -1,7 +1,7 @@
 ---
 title: "TLS Certificates"
 description: Validation types (DV, OV, EV), chains of trust and configuration best practices.
-tags: ['networking']
+tags: ['networking', 'encryption', 'best-practices']
 
 updated: 2026-10-11
 last_reviewed: 2026-10-11

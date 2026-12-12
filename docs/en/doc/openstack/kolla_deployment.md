@@ -1,6 +1,6 @@
 ---
 title: "OpenStack Deployment with Kolla-Ansible: Complete Production Guide"
-tags: ['openstack']
+tags: ['openstack', 'ansible', 'networking', 'virtualization']
 description: "Step-by-step guide to deploying OpenStack in production with Kolla-Ansible. Hardware requirements, network design, installation, and post-deployment verification."
 keywords: OpenStack, Kolla-Ansible, deployment, production, containers, Docker, infrastructure, cloud, installation guide
 updated: 2026-10-11

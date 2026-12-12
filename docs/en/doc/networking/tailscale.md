@@ -1,7 +1,7 @@
 ---
 title: "Tailscale: installation and basic configuration"
 description: "Basic installation and configuration of Tailscale: WireGuard mesh VPN with MagicDNS, subnet routing, and ACLs in minutes."
-tags: ['networking']
+tags: ['networking', 'vpn', 'wireguard']
 updated: 2026-10-11
 difficulty: advanced
 estimated_time: 10 min

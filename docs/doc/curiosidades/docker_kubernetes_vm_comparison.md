@@ -1,7 +1,7 @@
 ---
 title: "Docker vs Kubernetes vs Máquinas Virtuales: Una Comparación Curiosa"
 description: "Cuándo usar Docker, Kubernetes o máquinas virtuales: arquitectura, aislamiento, sobrecarga y casos de uso reales."
-tags: ['documentation']
+tags: ['documentation', 'docker', 'kubernetes', 'containers', 'virtualization']
 updated: 2026-10-11
 difficulty: advanced
 estimated_time: 5 min

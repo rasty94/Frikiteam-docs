@@ -1,6 +1,6 @@
 ---
 title: DNSSEC
-tags: ['networking']
+tags: ['networking', 'cybersecurity', 'encryption']
 description: Introducción a la firma criptográfica de zonas DNS para evitar envenenamiento de caché.
 updated: 2026-10-11
 difficulty: intermediate

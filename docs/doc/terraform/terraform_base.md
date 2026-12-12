@@ -1,7 +1,7 @@
 ---
 title: "Terraform & OpenTofu - Infraestructura como Código"
 description: "Infraestructura como código con Terraform y OpenTofu: providers, estado remoto, módulos, plan/apply y flujo en equipo."
-tags: ['terraform']
+tags: ['terraform', 'automation']
 updated: 2026-10-11
 difficulty: beginner
 estimated_time: 9 min

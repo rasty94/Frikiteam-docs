@@ -1,6 +1,6 @@
 ---
 title: "OpenStack + Ceph Integration: Complete Storage Backend Guide"
-tags: ['openstack']
+tags: ['openstack', 'ceph', 'storage']
 description: "Comprehensive guide to integrate Ceph as storage backend for OpenStack. Configure Glance, Cinder, and Nova to use Ceph RBD pools with best practices."
 keywords: OpenStack, Ceph, RBD, integration, Glance, Cinder, Nova, storage backend, cephx, pools, images, volumes
 updated: 2026-07-18

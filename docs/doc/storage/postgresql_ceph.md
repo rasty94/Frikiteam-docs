@@ -1,7 +1,7 @@
 ---
 title: "Storage para bases de datos: PostgreSQL + Ceph"
 description: "Cómo configurar PostgreSQL sobre Ceph RBD: arquitectura, ajuste de I/O, replicación y puntos críticos de latencia para bases de datos."
-tags: ['storage']
+tags: ['storage', 'ceph', 'databases', 'performance']
 updated: 2026-10-11
 difficulty: advanced
 estimated_time: 21 min

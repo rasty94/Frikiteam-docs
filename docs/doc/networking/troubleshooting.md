@@ -1,7 +1,7 @@
 ---
 title: "Resolución de problemas (Networking)"
 description: "Metodología y comandos clave para diagnosticar problemas de red en Linux: ip, ss, tcpdump, dig, mtr y análisis de capas."
-tags: ['networking']
+tags: ['networking', 'troubleshooting', 'linux']
 updated: 2026-10-11
 difficulty: intermediate
 estimated_time: 1 min

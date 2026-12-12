@@ -1,7 +1,7 @@
 ---
 title: "Ansible - Automatización de Infraestructura"
 description: "Automatización de infraestructura con Ansible: inventarios, playbooks, roles, Ansible Vault y buenas prácticas en producción."
-tags: ['ansible']
+tags: ['ansible', 'automation', 'secrets', 'best-practices']
 updated: 2026-10-11
 difficulty: beginner
 estimated_time: 2 min

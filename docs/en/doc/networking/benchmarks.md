@@ -2,7 +2,7 @@
 title: "Networking: Performance Comparison"
 description: "How to measure network performance with iperf3, ping, mtr, ethtool and ss: reproducible methodology, MTU and offloads, and interpreting results to compare VPNs and overlays."
 keywords: "iperf3, ping, mtr, ethtool, ss, benchmark, throughput, latency, jitter, mtu, offloads, wireguard, tailscale"
-tags: ['networking']
+tags: ['networking', 'performance', 'benchmarks', 'linux']
 updated: 2026-10-11
 difficulty: intermediate
 estimated_time: 17 min

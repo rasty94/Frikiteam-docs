@@ -1,6 +1,6 @@
 ---
 title: "OpenStack Day-2 Operations: Maintenance and Production Management"
-tags: ['openstack']
+tags: ['openstack', 'monitoring', 'backups']
 description: "Complete guide for Day-2 operations in OpenStack: upgrades, backups, monitoring, capacity planning, and incident response."
 keywords: OpenStack, Day-2, operations, maintenance, upgrades, backups, monitoring, capacity planning, production, ops
 updated: 2026-10-11

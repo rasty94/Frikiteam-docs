@@ -1,7 +1,7 @@
 ---
 title: "Actualizar Proxmox VE 8 a Proxmox VE 9 (Debian 13 Trixie)"
 description: "Cómo actualizar Proxmox VE 8 a Proxmox VE 9 (Debian 13 Trixie) sin sustos: comprobaciones previas, pve8to9 y validación."
-tags: ['documentation']
+tags: ['documentation', 'proxmox', 'virtualization', 'migration', 'linux']
 updated: 2026-10-11
 difficulty: advanced
 estimated_time: 3 min

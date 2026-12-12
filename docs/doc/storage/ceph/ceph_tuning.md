@@ -2,7 +2,7 @@
 title: "Ceph — Optimización y Planificación de Capacidad"
 description: "Tuning de Ceph para bloques RBD y bases de datos: pools, BlueStore, memoria de OSD, red, cliente, capacidad y mantenimiento en clústeres propios."
 keywords: "ceph, rbd, bluestore, osd_memory_target, pg autoscaler, crush, nearfull, fio, wal, db, rendimiento, capacidad"
-tags: ['storage']
+tags: ['storage', 'ceph', 'performance', 'databases']
 updated: 2026-10-10
 difficulty: expert
 estimated_time: 15 min

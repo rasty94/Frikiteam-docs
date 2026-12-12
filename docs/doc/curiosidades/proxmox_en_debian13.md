@@ -1,7 +1,7 @@
 ---
 title: "Instalar Proxmox VE 9 sobre Debian 13 (Trixie)"
 description: "Instalación paso a paso de Proxmox VE 9 sobre Debian 13 (Trixie): repositorios, kernel, puente de red y verificaciones."
-tags: ['documentation']
+tags: ['documentation', 'proxmox', 'virtualization', 'linux']
 updated: 2026-10-11
 difficulty: advanced
 estimated_time: 13 min

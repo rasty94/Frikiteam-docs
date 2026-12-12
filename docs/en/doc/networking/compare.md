@@ -1,7 +1,7 @@
 ---
 title: "Quick comparison: NetBird vs Tailscale vs ZeroTier"
 description: "Visual summary and quick decision criteria to choose between NetBird, Tailscale, and ZeroTier for mesh VPNs."
-tags: ['networking']
+tags: ['networking', 'vpn', 'wireguard']
 updated: 2026-11-23
 difficulty: beginner
 estimated_time: 9 min

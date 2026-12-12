@@ -2,7 +2,7 @@
 title: "Docker — Optimización y Buenas Prácticas"
 description: "Reducir tiempo de build, tamaño y superficie de ataque de las imágenes Docker: multi-stage builds, minimización de capas, gestión de secretos, persistencia con volúmenes y un Dockerfile de producción de ejemplo."
 keywords: "docker, optimización, multi-stage, dockerfile, capas, tamaño de imagen, secretos, volúmenes, buenas prácticas"
-tags: ['docker']
+tags: ['docker', 'containers', 'performance', 'secrets', 'best-practices']
 updated: 2026-10-11
 difficulty: expert
 category: Contenedores

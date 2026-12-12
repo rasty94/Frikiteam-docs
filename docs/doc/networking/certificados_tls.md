@@ -1,6 +1,6 @@
 ---
 title: Certificados TLS
-tags: ['networking']
+tags: ['networking', 'encryption', 'best-practices']
 description: Tipos de validación (DV, OV, EV), cadenas de confianza y buenas prácticas de configuración.
 updated: 2026-10-11
 difficulty: intermediate

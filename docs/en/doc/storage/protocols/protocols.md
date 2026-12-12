@@ -1,6 +1,6 @@
 ---
 title: "Storage Protocols and Metrics"
-tags: ['storage']
+tags: ['storage', 'performance', 'benchmarks']
 description: Overview of storage protocols (iSCSI, NFS, SMB, Ceph RBD, S3), key metrics (IOPS, latency, throughput), and measurement best practices.
 keywords: iops, latency, throughput, iSCSI, NFS, SMB, rbd, s3, storage protocols, metrics
 updated: 2026-10-11

@@ -1,6 +1,6 @@
 ---
 title: "Resolución de problemas en OpenStack: fallos frecuentes y soluciones"
-tags: ['openstack']
+tags: ['openstack', 'troubleshooting']
 description: "Guía práctica de diagnóstico en OpenStack: cómo investigar y resolver problemas habituales en Nova, Neutron, Cinder, Glance y Keystone."
 keywords: OpenStack, troubleshooting, debugging, errors, Nova, Neutron, Cinder, Glance, Keystone, logs, diagnostics
 updated: 2026-10-11

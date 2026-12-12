@@ -1,7 +1,7 @@
 ---
 title: "Troubleshooting (Networking)"
 description: "Methodology and key commands for Linux network troubleshooting: ip, ss, tcpdump, dig, mtr, and layer-by-layer checks."
-tags: ['networking']
+tags: ['networking', 'troubleshooting', 'linux']
 category: Networking
 updated: 2026-10-11
 last_reviewed: 2026-10-11

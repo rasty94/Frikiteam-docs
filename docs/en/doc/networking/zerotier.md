@@ -1,7 +1,7 @@
 ---
 title: "ZeroTier: installation and basic configuration"
 description: "Basic installation and configuration of ZeroTier: encrypted L2/L3 virtual networks to connect hosts and distributed labs."
-tags: ['networking']
+tags: ['networking', 'vpn']
 updated: 2026-10-11
 difficulty: advanced
 estimated_time: 10 min

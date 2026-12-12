@@ -1,6 +1,6 @@
 ---
 title: SPF/DKIM/DMARC
-tags: ['networking']
+tags: ['networking', 'cybersecurity']
 description: Tríada de seguridad del correo electrónico para prevenir spoofing y asegurar la entregabilidad.
 updated: 2026-10-11
 difficulty: intermediate

@@ -1,7 +1,7 @@
 ---
 title: Kubernetes — Readiness y Liveness Probes
 description: "Cómo configurar readiness, liveness y startup probes en Kubernetes para evitar cortes en despliegues y reinicios en bucle."
-tags: ['kubernetes']
+tags: ['kubernetes', 'high-availability', 'troubleshooting']
 updated: 2026-10-11
 difficulty: expert
 category: Contenedores

@@ -1,7 +1,7 @@
 ---
 title: "Ansible - Infrastructure Automation"
 description: "Infrastructure automation with Ansible: inventories, playbooks, roles, Ansible Vault, and production best practices."
-tags: ['ansible']
+tags: ['ansible', 'automation', 'secrets', 'best-practices']
 category: DevOps
 updated: 2026-10-11
 last_reviewed: 2026-10-11

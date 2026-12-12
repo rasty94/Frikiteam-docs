@@ -1,7 +1,7 @@
 ---
 title: "Mermaid — Verificación y uso"
 description: "Cómo validar diagramas Mermaid en local y en GitHub Actions usando mermaid-cli y validate_mermaid.sh."
-tags: ['documentation']
+tags: ['documentation', 'testing', 'ci-cd']
 updated: 2026-11-23
 ---
 

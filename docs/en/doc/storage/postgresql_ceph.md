@@ -1,7 +1,7 @@
 ---
 title: "Storage for Databases: PostgreSQL + Ceph"
 description: "Configuring PostgreSQL on Ceph RBD: architecture, I/O tuning, replication and latency bottlenecks for critical databases."
-tags: ['storage']
+tags: ['storage', 'ceph', 'databases', 'performance']
 category: Storage
 updated: 2026-10-11
 last_reviewed: 2026-10-11

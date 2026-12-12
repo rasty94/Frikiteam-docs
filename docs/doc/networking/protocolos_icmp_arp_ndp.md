@@ -1,6 +1,6 @@
 ---
 title: Protocolos ICMP/ARP/NDP
-tags: ['networking']
+tags: ['networking', 'troubleshooting']
 description: Diferencias clave entre IPv4 (ARP) e IPv6 (NDP) y tipos de mensajes ICMP para diagnóstico.
 updated: 2026-10-11
 difficulty: advanced

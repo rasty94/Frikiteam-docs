@@ -1,7 +1,7 @@
 ---
 title: "Advanced Load Balancing: HAProxy vs NGINX vs Traefik"
 description: "Practical comparison of HAProxy, NGINX and Traefik: architecture, performance, use cases and when to pick each load balancer."
-tags: ['networking']
+tags: ['networking', 'high-availability', 'performance']
 category: Networking
 updated: 2026-10-11
 last_reviewed: 2026-10-11

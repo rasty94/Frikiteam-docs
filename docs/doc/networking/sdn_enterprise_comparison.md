@@ -1,7 +1,7 @@
 ---
 title: "SDN Empresarial: OpenStack Neutron vs VMware NSX vs Cisco ACI"
 description: "Comparativa de SDN empresarial: OpenStack Neutron, VMware NSX y Cisco ACI en arquitectura, microsegmentación, licencias y casos de uso."
-tags: ['networking']
+tags: ['networking', 'openstack', 'virtualization']
 updated: 2026-10-11
 difficulty: advanced
 estimated_time: 15 min

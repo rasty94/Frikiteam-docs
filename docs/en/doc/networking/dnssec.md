@@ -1,6 +1,6 @@
 ---
 title: DNSSEC
-tags: ['networking']
+tags: ['networking', 'cybersecurity', 'encryption']
 description: DNS Security Extensions to authenticate DNS data, avoid cache poisoning, and prove non-existence.
 updated: 2026-10-11
 last_reviewed: 2026-10-11
