@@ -372,7 +372,7 @@ Importa el dashboard ID `1860` (Node Exporter Full) o crea uno personalizado:
 }
 ```
 
-## � OpenTelemetry y Tracing Distribuido
+## 🔍 OpenTelemetry y Tracing Distribuido
 
 ### Instrumentación de Aplicaciones
 
@@ -704,7 +704,7 @@ inhibit_rules:
     equal: ['instance']
 ```
 
-## � Monitoreo de Storage (Ceph, Pure Storage, NetApp)
+## 💾 Monitoreo de Storage (Ceph, Pure Storage, NetApp)
 
 ### Métricas de Ceph
 
