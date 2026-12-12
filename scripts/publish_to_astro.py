@@ -220,25 +220,25 @@ def render_post(meta, body):
 # ---------- diagramas ----------
 
 class Diagrams:
-    """mermaid -> PNG en public/diagrams/. Mismo nombre que subía el pipeline a WordPress (sha1 del código),
-    así que los ya generados se reutilizan en vez de volver a renderizarlos."""
+    """mermaid -> PNG en public/diagrams/ con el tema del blog (mermaid-blog.json). El nombre sale del sha1 del tema
+    y del código: los ya generados se reutilizan, y cambiar el tema los regenera todos."""
+
+    THEME = DOCS_ROOT / 'mermaid-blog.json'
 
     def __init__(self, astro, render=True):
         self.dir, self.astro, self.render, self.missing = astro / 'public' / 'diagrams', astro, render, []
+        self.theme = self.THEME.read_text(encoding='utf-8')
 
     def __call__(self, code):
         code = code.strip()
-        name = f'mermaid-{hashlib.sha1(code.encode("utf-8")).hexdigest()[:12]}.png'
+        name = f'mermaid-{hashlib.sha1((self.theme + code).encode("utf-8")).hexdigest()[:12]}.png'
         target = self.dir / name
         if not target.exists():
-            legacy = next((self.astro / 'public' / 'wp-content' / 'uploads').rglob(name), None)
             self.dir.mkdir(parents=True, exist_ok=True)
-            if legacy:
-                shutil.copy(legacy, target)
-            elif self.render:
+            if self.render:
                 src = target.with_suffix('.mmd')
                 src.write_text(code, encoding='utf-8')
-                cmd = ['mmdc', '-i', str(src), '-o', str(target), '-b', 'transparent']
+                cmd = ['mmdc', '-i', str(src), '-o', str(target), '-b', 'transparent', '-c', str(self.THEME)]
                 if (DOCS_ROOT / 'puppeteer-config.json').exists():
                     cmd += ['-p', str(DOCS_ROOT / 'puppeteer-config.json')]
                 try:
