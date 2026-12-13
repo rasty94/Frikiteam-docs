@@ -23,12 +23,14 @@ contributors: ["@rasty94"]
 
 Tu servidor tiene SSH abierto a Internet y los logs no paran: miles de intentos al día contra `root`, `admin` y `ubuntu`. Con claves y sin contraseña nadie va a entrar, pero el puerto sigue ahí, respondiendo a cualquiera. Cada fallo nuevo de OpenSSH es un problema tuyo desde el día en que se publica, y [fail2ban](nftables_fail2ban.md) solo actúa cuando el intento ya ha llegado.
 
-La idea de esta página es la contraria: que el puerto de SSH **no responda a nadie** salvo a quien antes demuestre que tiene permiso. Para un escáner, el servidor está vacío. Tú, en cambio, llamas a la puerta de una forma acordada, el firewall te abre durante unos segundos solo a tu IP y entras.
+La idea de esta página es la contraria: que el puerto de SSH no responda a nadie salvo a quien antes demuestre que tiene permiso. Para un escáner, el servidor está vacío. Tú, en cambio, llamas a la puerta de una forma acordada, el firewall te abre durante unos segundos solo a tu IP y entras.
 
-Antes de seguir, una aclaración: si puedes, no expongas SSH. Siempre voy a recomendar meter la administración detrás de una VPN, y en particular de una VPN mesh como [NetBird](../networking/netbird.md): el servidor no escucha nada hacia Internet y entras por la red privada. Pero hay casos en los que algo tiene que quedar expuesto, por ejemplo un equipo desde el que no puedes instalar la VPN o la propia máquina que da acceso a ella. Para esos casos es esta página: seguridad ante todo, también cuando no queda más remedio que abrir.
+Seguridad ante todo: si puedes, no expongas SSH. Siempre voy a recomendar meter la administración detrás de una VPN, y en particular de una VPN mesh como [NetBird](../networking/netbird.md): el servidor no escucha nada hacia Internet y entras por la red privada. Pero hay casos en los que algo tiene que quedar expuesto, por ejemplo un equipo desde el que no puedes instalar la VPN o la propia máquina que da acceso a ella. Para esos casos es esta página.
 
-!!! note "Qué cubre y qué no"
-    Todo lo que hay aquí se ha probado el 13/12/2026 en un VPS con **Ubuntu 26.04.1** (OpenSSH 10.2p1, nftables 1.1.6, knockd 0.8, fwknop 2.6.11) y en otro con **Rocky Linux 10.3** (OpenSSH 9.9p1, firewalld 2.4.3, SELinux en `Enforcing`, knock y fwknop de EPEL), con un Mac como cliente. Las dos máquinas eran instancias de [SOAX](https://airetech.es/cloud/publica/computacion/), mi proveedor cloud de confianza. Los pasos 1 a 4 son los de Ubuntu; lo que cambia en Rocky está en [su propia sección](#en-rocky-linux-10-y-otros-rhel). Las IPs de los ejemplos son de documentación (`203.0.113.10` el servidor, `198.51.100.7` tu casa). No sustituye a lo básico de [Seguridad SSH](../linux/ssh_security.md): claves, sin contraseña y sin `root`. Es una capa más, no la única.
+!!! note "Dónde se ha probado"
+    Todo lo que hay aquí se ha probado el 13/12/2026 en un VPS con **Ubuntu 26.04.1** (OpenSSH 10.2p1, nftables 1.1.6, knockd 0.8, fwknop 2.6.11) y en otro con **Rocky Linux 10.3** (OpenSSH 9.9p1, firewalld 2.4.3, SELinux en `Enforcing`, knock y fwknop de EPEL), con un Mac como cliente. Las dos máquinas eran instancias de [SOAX](https://airetech.es/cloud/publica/computacion/), mi proveedor cloud de confianza. Las IPs de los ejemplos son de documentación (`203.0.113.10` el servidor, `198.51.100.7` tu casa).
+
+Los pasos 1 a 4 son los de Ubuntu; lo que cambia en Rocky está en [su propia sección](#en-rocky-linux-10-y-otros-rhel). Nada de esto sustituye a lo básico de [Seguridad SSH](../linux/ssh_security.md): claves, sin contraseña y sin `root`. Es una capa más, no la única.
 
 ## 📋 Tabla de Contenidos
 
@@ -57,7 +59,7 @@ Antes de seguir, una aclaración: si puedes, no expongas SSH. Siempre voy a reco
 | **SPA (fwknop)** | Un único paquete cifrado y firmado abre el puerto | No se puede repetir ni falsificar | Hace falta un cliente específico |
 | **VPN mesh** ([NetBird](../networking/netbird.md), [WireGuard](../linux/wireguard.md), [Tailscale](../networking/tailscale.md)) | SSH solo por la red privada | Lo más robusto: no queda nada expuesto | Otra pieza que mantener; si la VPN cae, te quedas fuera |
 
-Si la VPN mesh es posible, es la respuesta y puedes dejar de leer aquí. El tronco de esta página es la línea que recomiendo cuando SSH tiene que quedar expuesto: **puerto no estándar + firewall que lo cierra todo + SPA con fwknop**. knockd se monta antes porque es la forma más clara de entender la idea y, sobre todo, de ver por qué no basta.
+El tronco de esta página es la línea que recomiendo cuando SSH tiene que quedar expuesto: **puerto no estándar + firewall que lo cierra todo + SPA con fwknop**. knockd se monta antes porque es la forma más clara de entender la idea y, sobre todo, de ver por qué no basta. Si solo quieres el resultado, haz los pasos 1, 2 y 4.
 
 ## Antes de tocar nada: una red de seguridad
 
@@ -79,7 +81,9 @@ sudo systemd-run --unit=vuelta-atras --on-active=5min --timer-property=AccuracyS
 sudo systemctl stop vuelta-atras.timer
 ```
 
-Lo ejecuta systemd, no tu sesión, así que se dispara aunque la conexión muera. En la prueba que hice con reglas que olvidaban el puerto de SSH, las conexiones nuevas dejaron de entrar y a los 90 segundos programados el temporizador restauró las reglas buenas. `AccuracySec=1s` importa: sin él, systemd agrupa temporizadores con un margen de hasta un minuto (el mío saltó a los 94 s). El temporizador **no sobrevive a un reinicio**; para probar que todo arranca solo, usa una unit persistente con `OnBootSec=` que abra SSH si nadie la desactiva tras arrancar.
+Lo ejecuta systemd, no tu sesión, así que se dispara aunque la conexión muera. En la prueba cargué unas reglas que olvidaban el puerto de SSH: las conexiones nuevas dejaron de entrar y el temporizador, programado a 90 s, restauró las reglas buenas a los 94. Ese desfase es la razón de `AccuracySec=1s`: sin él, systemd agrupa temporizadores con hasta un minuto de margen.
+
+El temporizador no sobrevive a un reinicio. Para comprobar que todo arranca solo hace falta otra red: una unit persistente con `OnBootSec=` que abra SSH si nadie la desactiva a tiempo.
 
 ## Paso 1: SSH fuera del puerto 22
 
@@ -113,15 +117,20 @@ table inet filtro {
     ct state established,related accept
     ct state invalid drop
     iif lo accept
-    meta l4proto { icmp, ipv6-icmp } accept   # ping, PMTU y descubrimiento de vecinos en IPv6
-    udp dport 68 accept                        # renovaciones DHCP: sin ellas el servidor pierde su IP
-    tcp dport 65022 accept                     # SSH (se cerrará en el paso 3)
+    # ping, PMTU y descubrimiento de vecinos en IPv6
+    meta l4proto { icmp, ipv6-icmp } accept
+    # renovaciones DHCP: sin ellas el servidor pierde su IP
+    udp dport 68 accept
+    # SSH (se cerrará en el paso 3)
+    tcp dport 65022 accept
   }
   chain forward {
     type filter hook forward priority filter; policy drop;
   }
 }
 ```
+
+Con la [vuelta atrás](#antes-de-tocar-nada-una-red-de-seguridad) armada, comprueba y carga las reglas, y prueba desde otra terminal:
 
 ```bash
 sudo nft -c -f /etc/nftables.conf      # solo comprueba la sintaxis, no la lógica
@@ -187,6 +196,8 @@ Tres decisiones que merecen explicación:
 - **Sin `stop_command`**: la configuración de ejemplo que trae el paquete abre con `iptables -A` y necesita otra secuencia para cerrar. Con un set `timeout`, nftables borra la IP sola a los 30 s y no hay regla que se quede abierta si algo falla. Lo ya conectado sigue vivo gracias a `ct state established`.
 - **La secuencia**: puertos altos y sin orden aparente. `7000,8000,9000`, la del ejemplo, la conoce todo el mundo.
 
+Otra vez con la vuelta atrás armada antes de cargar:
+
 ```bash
 sudo nft -f /etc/nftables.conf
 sudo systemctl enable --now knockd
@@ -214,7 +225,7 @@ Tres puertos, en claro. Quien lo vea puede repetirlos desde su IP y el puerto se
 
 ## Paso 4: Single Packet Authorization con fwknop
 
-Con SPA, el cliente envía **un solo paquete UDP** cifrado (Rijndael) y autenticado (HMAC-SHA256), que lleva dentro la IP a autorizar, el puerto que pides y un valor aleatorio. El servidor nunca responde, así que desde fuera no hay nada que escanear. Y si alguien captura el paquete y lo reenvía, fwknopd lo rechaza: guarda un resumen de cada paquete válido y detecta la repetición.
+Con SPA, el cliente envía un solo paquete UDP cifrado (Rijndael) y autenticado (HMAC-SHA256), que lleva dentro la IP a autorizar, el puerto que pides y un valor aleatorio. El servidor nunca responde, así que desde fuera no hay nada que escanear. Y si alguien captura el paquete y lo reenvía, fwknopd lo rechaza: guarda un resumen de cada paquete válido y detecta la repetición.
 
 ```mermaid
 sequenceDiagram
@@ -233,6 +244,15 @@ sequenceDiagram
 1. **fwknopd no sabe hablar con nftables.** `fwknopd -V` dice que está compilado para `/usr/sbin/iptables`. La salida es `CMD_CYCLE_OPEN`: un comando propio que fwknopd ejecuta al recibir un paquete válido, con la IP en `$IP`.
 2. **Debian quitó la captura con libpcap** en la versión 2.6.10-19 (lo explica `/usr/share/doc/fwknop-server/NEWS.Debian.gz`) y la sustituyó por NFQ, que se configura con tabla y cadena de iptables. Con un firewall solo de nftables, lo más limpio es el **servidor UDP** de fwknopd: un socket normal que recibe el paquete y nunca contesta. Si arrancas sin configurar nada, el propio fwknopd avisa: `pcap capture not compiled in, forcing UDP server mode`.
 
+### Claves, en el cliente
+
+Las claves van primero, antes de tocar el firewall: el servidor las necesita para reconocerte. En macOS, `brew install fwknop`; en Debian y Ubuntu, `apt install fwknop-client`. Un solo comando las genera y guarda una configuración con nombre en `~/.fwknoprc`:
+
+```bash
+fwknop -A tcp/65022 -a 198.51.100.7 -D 203.0.113.10 -p 62201 -P udp \
+  --key-gen --use-hmac -n miservidor --save-rc-stanza
+```
+
 ### Servidor
 
 ```bash
@@ -246,7 +266,7 @@ ENABLE_UDP_SERVER           Y;
 UDPSERV_PORT                62201;
 ```
 
-`/etc/fwknop/access.conf` (con permisos `600`; las claves las genera el cliente en el paso siguiente):
+`/etc/fwknop/access.conf`, con permisos `600`. Copia `KEY_BASE64` y `HMAC_KEY_BASE64` de tu `~/.fwknoprc` y pégalas desde la sesión SSH que ya tienes abierta:
 
 ```text
 SOURCE                  ANY
@@ -261,37 +281,62 @@ CMD_CYCLE_TIMER         30
 
 `CMD_CYCLE_CLOSE NONE` es intencionado, igual que en knockd: el cierre lo hace la caducidad del set. `REQUIRE_SOURCE_ADDRESS Y` obliga al cliente a meter una IP concreta dentro del paquete, en vez de «la que te llegue».
 
-En `/etc/nftables.conf`, el set pasa a llamarse `ssh_spa` y se abre el puerto UDP de fwknopd:
-
-```nft
-    udp dport 62201 accept                     # fwknopd: recibe el SPA y nunca contesta
-    ip saddr @ssh_spa tcp dport 65022 accept   # SSH solo tras un SPA válido
-```
-
 ```bash
-sudo sed -i 's/^START_DAEMON=.*/START_DAEMON="yes"/' /etc/default/fwknop-server   # el paquete lo trae en "no"
-sudo nft -f /etc/nftables.conf
-sudo systemctl disable --now knockd      # si venías del paso 3
+# el paquete trae START_DAEMON="no"
+sudo sed -i 's/^START_DAEMON=.*/START_DAEMON="yes"/' /etc/default/fwknop-server
 sudo systemctl enable --now fwknop-server
 sudo ss -ulnp | grep 62201
 ```
 
-### Cliente
+### Cerrar la puerta
 
-En macOS, `brew install fwknop`; en Debian y Ubuntu, `apt install fwknop-client`. Un solo comando genera las claves y guarda una configuración con nombre en `~/.fwknoprc`:
+Ahora sí, el firewall. Este es el `/etc/nftables.conf` final completo, el que se queda en el servidor: el del paso 2 con el set `ssh_spa` y el puerto UDP de fwknopd. Si te saltaste el paso 3, no necesitas nada de él.
 
-```bash
-fwknop -A tcp/65022 -a 198.51.100.7 -D 203.0.113.10 -p 62201 -P udp \
-  --key-gen --use-hmac -n miservidor --save-rc-stanza
+```nft
+#!/usr/sbin/nft -f
+flush ruleset
+
+table inet filtro {
+  set ssh_spa {
+    type ipv4_addr
+    flags timeout
+  }
+  chain input {
+    type filter hook input priority filter; policy drop;
+    ct state established,related accept
+    ct state invalid drop
+    iif lo accept
+    # ping, PMTU y descubrimiento de vecinos en IPv6
+    meta l4proto { icmp, ipv6-icmp } accept
+    # renovaciones DHCP: sin ellas el servidor pierde su IP
+    udp dport 68 accept
+    # fwknopd: recibe el SPA y nunca contesta
+    udp dport 62201 accept
+    # SSH solo tras un SPA válido
+    ip saddr @ssh_spa tcp dport 65022 accept
+  }
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+  }
+}
 ```
 
-Copia `KEY_BASE64` y `HMAC_KEY_BASE64` de `~/.fwknoprc` al `access.conf` del servidor (por SSH, mientras aún tienes el 65022 abierto) y reinicia `fwknop-server`. A partir de ahí:
+Arma la vuelta atrás y carga las reglas:
+
+```bash
+sudo nft list ruleset > /root/ruleset-bueno.nft
+sudo systemd-run --unit=vuelta-atras --on-active=5min --timer-property=AccuracySec=1s \
+  sh -c 'nft flush ruleset; nft -f /root/ruleset-bueno.nft'
+sudo nft -f /etc/nftables.conf
+```
+
+Y desde **otra** terminal:
 
 ```bash
 fwknop -n miservidor && ssh -p 65022 ubuntu@203.0.113.10
 ```
 
-En el servidor, `journalctl -u fwknop-server` muestra el paquete aceptado y el comando ejecutado:
+Si entras, cancela la vuelta atrás con `sudo systemctl stop vuelta-atras.timer` y, si venías del paso 3, retira knockd con `sudo systemctl disable --now knockd`. En el servidor, `journalctl -u fwknop-server` muestra el paquete aceptado y el comando ejecutado:
 
 ```text
 (stanza #1) SPA Packet from IP: 198.51.100.7 received with access source match
@@ -347,6 +392,8 @@ sudo systemctl restart sshd
 
 La imagen no trae firewall. Con `dnf install firewalld` se instala con el backend `nftables`, y su zona `public` permite de serie `ssh`, `dhcpv6-client` y `cockpit`. Cockpit, la consola web de administración, ya estaba escuchando en el 9090 sin firewall delante: revísalo en cualquier imagen RHEL.
 
+La red de seguridad es la misma que en Ubuntu, con un añadido: la foto incluye `/etc/firewalld`, y la vuelta atrás, además de cargar las reglas guardadas, restaura ese directorio y reinicia firewalld (o lo para, si antes no estaba activo). Así la probé.
+
 El equivalente al set con caducidad es un **ipset de firewalld con `timeout`**, y la regla que abre SSH es una regla avanzada (*rich rule*) que solo acepta a las IPs del ipset:
 
 ```bash
@@ -358,7 +405,7 @@ $F --zone=public --set-target=DROP
 sudo firewall-cmd --reload
 ```
 
-`--set-target=DROP` importa para la invisibilidad: con el destino por defecto, firewalld **rechaza** y un `nmap` ve los puertos como `closed`, es decir, ve que ahí hay una máquina. Con `DROP` los ve `filtered`, como en Ubuntu.
+`--set-target=DROP` importa para la invisibilidad: con el destino por defecto, firewalld rechaza y un `nmap` ve los puertos como `closed`, es decir, ve que ahí hay una máquina. Con `DROP` los ve `filtered`, como en Ubuntu.
 
 Cada entrada que se añade al ipset hereda los 30 s y desaparece sola:
 
@@ -393,16 +440,21 @@ Una cosa que me pasó con los dos paquetes de EPEL: justo después de instalarlo
 ### fwknop con firewalld: el modo nativo no sirve
 
 ```bash
-sudo dnf install fwknop      # servidor y cliente en el mismo paquete; el servicio es fwknopd
+# servidor y cliente en el mismo paquete; el servicio es fwknopd
+sudo dnf install fwknop
 ```
 
 Aquí hay dos buenas noticias y una mala:
 
-- **Buena**: el fwknop de EPEL captura con libpcap (`PCAP_INTF ens3;` en `fwknopd.conf`; el valor por defecto es `eth0`). Lee el paquete SPA en la interfaz **antes** de que el firewall lo descarte, así que el puerto UDP 62201 puede seguir cerrado: no hay nada abierto que escanear.
+- **Buena**: el fwknop de EPEL captura con libpcap (`PCAP_INTF ens3;` en `fwknopd.conf`; el valor por defecto es `eth0`). Lee el paquete SPA en la interfaz antes de que el firewall lo descarte, así que el puerto UDP 62201 puede seguir cerrado: no hay nada abierto que escanear.
 - **Buena**: viene compilado para firewalld (`fwknopd -V` dice `compiled for firewall bin: /usr/bin/firewall-cmd`).
 - **Mala**: ese modo nativo no funciona en Rocky 10.
 
-Lo intenté tal cual. Primero fwknopd no arrancaba: al iniciar comprueba si puede usar comentarios en sus reglas con `firewall-cmd --direct --passthrough`, la prueba falla (`Warning: Could not use the 'comment' match`) y el proceso termina. Con `ENABLE_FIREWD_COMMENT_CHECK N;` arranca y, al recibir un SPA válido, registra `Added access rule to FWKNOP_INPUT`, pero la conexión no entra. El motivo: las reglas `--direct` van a una tabla aparte de iptables-nft (`table ip filter`), y en nftables un paquete aceptado en una tabla puede seguir siendo descartado en otra. La zona de firewalld en `DROP` lo tira igual.
+Lo intenté tal cual:
+
+1. **No arranca.** Al iniciar, fwknopd comprueba si puede usar comentarios en sus reglas con `firewall-cmd --direct --passthrough`; la prueba falla (`Warning: Could not use the 'comment' match`) y el proceso termina.
+2. **Arranca, pero no entras.** Con `ENABLE_FIREWD_COMMENT_CHECK N;` arranca y, al recibir un SPA válido, registra `Added access rule to FWKNOP_INPUT`, pero la conexión no pasa.
+3. **Por qué.** Las reglas `--direct` van a una tabla aparte de iptables-nft (`table ip filter`), y en nftables un paquete aceptado en una tabla puede seguir siendo descartado en otra. La zona de firewalld en `DROP` lo tira igual.
 
 La solución es la misma que en Ubuntu, `CMD_CYCLE_OPEN`, pero llamando a `firewall-cmd`. En `/etc/fwknop/access.conf`:
 
@@ -483,9 +535,9 @@ Para el móvil, el cliente SPA es **Fwknop2** en Android, con importación de cl
 
 ## Para terminar
 
-Si te quedas con una sola idea, que sea esta: lo primero es no exponer nada. Para administrar servidores, la opción clave es una VPN mesh como [NetBird](../networking/netbird.md). Si estás eligiendo, tienes la [comparativa entre Tailscale, NetBird y ZeroTier](../networking/vpn_overlay_comparison.md) y cómo [pasar de una VPN tradicional a una mesh](../networking/vpn_to_mesh_migration.md).
+Lo primero sigue siendo no exponer nada: para administrar servidores, una VPN mesh como [NetBird](../networking/netbird.md). Si estás eligiendo, tienes la [comparativa entre Tailscale, NetBird y ZeroTier](../networking/vpn_overlay_comparison.md) y cómo [pasar de una VPN tradicional a una mesh](../networking/vpn_to_mesh_migration.md).
 
-Cuando algo tiene que quedar expuesto por algún motivo, mi receta es la de esta página: SSH en un puerto no estándar, un firewall que lo descarta todo y fwknop delante. knockd está bien para entender la idea en una tarde, pero después de ver su secuencia pasar en claro por `tcpdump` no lo dejaría en producción. Y antes de tocar el firewall de una máquina remota, el temporizador de vuelta atrás: es una línea y te ahorra el viaje a la consola.
+Cuando algo tiene que quedar expuesto por algún motivo, mi receta es la de esta página: SSH en un puerto no estándar, un firewall que lo descarta todo y fwknop delante. knockd está bien para entender la idea en una tarde, pero después de ver su secuencia pasar en claro por `tcpdump` no lo dejaría en producción.
 
 ## Referencias
 
