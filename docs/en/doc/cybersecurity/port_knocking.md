@@ -1,11 +1,11 @@
 ---
 title: "Port knocking and SPA — Invisible SSH with knockd and fwknop"
-description: "Close SSH to the whole Internet and open it only to whoever knocks right: a non-standard port, nftables, port knocking with knockd and Single Packet Authorization with fwknop, tested on Ubuntu 26.04."
-keywords: "port knocking, knockd, fwknop, spa, single packet authorization, nftables, ssh, ssh port, ssh.socket, hardening"
+description: "Close SSH to the whole Internet and open it only to whoever knocks right: a non-standard port, nftables or firewalld, port knocking with knockd and Single Packet Authorization with fwknop, tested on Ubuntu 26.04 and Rocky Linux 10."
+keywords: "port knocking, knockd, fwknop, spa, single packet authorization, nftables, firewalld, selinux, rocky linux, rhel, ssh, ssh port, ssh.socket, hardening"
 tags: ['cybersecurity', 'firewall', 'hardening']
 updated: 2026-12-13
 difficulty: intermediate
-estimated_time: 20 min
+estimated_time: 36 min
 category: Cybersecurity
 status: published
 last_reviewed: 2026-12-13
@@ -26,7 +26,7 @@ Your server has SSH open to the Internet and the logs never stop: thousands of a
 This page takes the opposite approach: the SSH port **answers nobody** except whoever first proves they are allowed in. To a scanner, the server is empty. You, on the other hand, knock in an agreed way, the firewall opens for a few seconds to your IP only, and you connect.
 
 !!! note "What this covers and what it does not"
-    Everything here was tested on 13/12/2026 on a VPS running **Ubuntu 26.04.1**, OpenSSH 10.2p1, nftables 1.1.6, knockd 0.8 and fwknop 2.6.11, with a Mac as the client. The IPs in the examples are documentation addresses (`203.0.113.10` is the server, `198.51.100.7` your home). It does not replace the basics in [SSH Security](../linux/ssh_security.md): keys, no passwords, no `root`. It is one more layer, not the only one.
+    Everything here was tested on 13/12/2026 on a VPS running **Ubuntu 26.04.1** (OpenSSH 10.2p1, nftables 1.1.6, knockd 0.8, fwknop 2.6.11) and on another running **Rocky Linux 10.3** (OpenSSH 9.9p1, firewalld 2.4.3, SELinux `Enforcing`, knock and fwknop from EPEL), with a Mac as the client. Steps 1 to 4 are the Ubuntu ones; what changes on Rocky is in [its own section](#on-rocky-linux-10-and-other-rhel). The IPs in the examples are documentation addresses (`203.0.113.10` is the server, `198.51.100.7` your home). It does not replace the basics in [SSH Security](../linux/ssh_security.md): keys, no passwords, no `root`. It is one more layer, not the only one.
 
 ## 📋 Table of Contents
 
@@ -36,6 +36,7 @@ This page takes the opposite approach: the SSH port **answers nobody** except wh
 - [Step 2: a firewall that closes everything](#step-2-a-firewall-that-closes-everything)
 - [Step 3: classic port knocking with knockd](#step-3-classic-port-knocking-with-knockd)
 - [Step 4: Single Packet Authorization with fwknop](#step-4-single-packet-authorization-with-fwknop)
+- [On Rocky Linux 10 (and other RHEL)](#on-rocky-linux-10-and-other-rhel)
 - [Knocking without thinking: ProxyCommand](#knocking-without-thinking-proxycommand)
 - [Clients: Termius, SecureCRT, PuTTY and friends](#clients-termius-securecrt-putty-and-friends)
 - [Troubleshooting](#troubleshooting)
@@ -125,7 +126,7 @@ sudo nft -f /etc/nftables.conf
 sudo systemctl enable --now nftables.service
 ```
 
-The UDP 68 line is easy to forget: on a VPS that gets its IP over DHCP, without it the server works until the lease expires and then vanishes from the network. From outside, `nmap -Pn -p 22,80,443,65022 203.0.113.10` should show only 65022 open.
+The UDP 68 line is easy to forget. Replies to a normal DHCP renewal usually get through as established traffic, but it is not worth relying on that: a VPS that loses its IP cannot be fixed over SSH. I have not seen it fail; it is a cheap precaution. From outside, `nmap -Pn -p 22,80,443,65022 203.0.113.10` should show only 65022 open.
 
 ## Step 3: classic port knocking with knockd
 
@@ -306,6 +307,122 @@ Replay detected from source IP: 198.51.100.7, Destination proto/port: 17/62201, 
 
 That is what knockd cannot do. After a reboot, nftables and fwknop-server start by themselves and SPA keeps working: I checked it by rebooting the server with a rescue unit just in case.
 
+## On Rocky Linux 10 (and other RHEL)
+
+The idea is the same, but on Rocky Linux 10.3 almost every piece changes. I tested it on a freshly created instance with the official cloud image. What follows should apply equally to RHEL 10 and AlmaLinux 10, which share packages, SELinux and firewalld, but I have only checked it on Rocky.
+
+| | Ubuntu 26.04 | Rocky Linux 10.3 |
+|---|---|---|
+| How SSH starts | `ssh.socket` (systemd listens on the port) | `sshd.service` (`sshd` listens) |
+| Changing the port | `daemon-reload` + `restart ssh.socket` | **SELinux**: `semanage port` + `restart sshd` |
+| Firewall in the image | nftables installed, no rules | None (neither firewalld nor nftables) |
+| The natural choice | nftables by hand | firewalld (nftables underneath) |
+| knockd / fwknop | Ubuntu repositories | **EPEL**: `knock-server`, `fwknop` |
+| fwknopd capture | No libpcap: UDP server | With libpcap: **no need to open the UDP port** |
+| Opens the firewall with | iptables (useless here) | `firewall-cmd --direct` (does not work either, see below) |
+| Extra to watch | — | Cockpit listening on 9090 |
+
+### SSH on 65022: SELinux first
+
+With SELinux in `Enforcing`, `sshd` can only listen on ports of type `ssh_port_t`, which out of the box is just 22. I checked it on purpose by simply adding `Port 65022`:
+
+- `sshd -t` said the configuration was fine.
+- `systemctl restart sshd` finished fine and the service was `active`.
+- But 65022 was not listening. Only the journal said so: `error: Bind to port 65022 on 0.0.0.0 failed: Permission denied.`
+
+It is a silent trap: if you remove 22 at that point, you are locked out. The fix is to label the port first:
+
+```bash
+sudo semanage port -a -t ssh_port_t -p tcp 65022
+sudo semanage port -l | grep ^ssh_port_t      # ssh_port_t  tcp  65022, 22
+sudo systemctl restart sshd
+```
+
+`semanage` comes in `policycoreutils-python-utils`, already installed in the image. A minor difference: RHEL's `sudo` does not search `/usr/local/sbin` (its `secure_path` does not include it), so your own scripts must be called with their full path.
+
+### firewalld instead of nftables by hand
+
+The image ships no firewall. `dnf install firewalld` installs it with the `nftables` backend, and its `public` zone allows `ssh`, `dhcpv6-client` and `cockpit` by default. Cockpit, the web admin console, was already listening on 9090 with no firewall in front: check it on any RHEL image.
+
+The equivalent of the set with expiry is a **firewalld ipset with `timeout`**, and the rule that opens SSH is a rich rule that only accepts the IPs in the ipset:
+
+```bash
+F="sudo firewall-cmd --permanent"
+$F --new-ipset=ssh_spa --type=hash:ip --option=timeout=30
+$F --zone=public --add-rich-rule='rule family=ipv4 source ipset=ssh_spa port port=65022 protocol=tcp accept'
+$F --zone=public --remove-service=ssh --remove-service=cockpit
+$F --zone=public --set-target=DROP
+sudo firewall-cmd --reload
+```
+
+`--set-target=DROP` matters for invisibility: with the default target, firewalld **rejects**, and `nmap` sees the ports as `closed`, which means it sees there is a machine there. With `DROP` it sees them as `filtered`, as on Ubuntu.
+
+Each entry added to the ipset inherits the 30 s and disappears by itself:
+
+```bash
+sudo firewall-cmd --ipset=ssh_spa --add-entry=198.51.100.7
+sudo nft list set inet firewalld ssh_spa      # ... 198.51.100.7 expires 27s...
+```
+
+### knockd with firewalld
+
+```bash
+sudo dnf install epel-release
+sudo dnf install knock-server
+```
+
+The sample `/etc/knockd.conf` on Rocky differs from Ubuntu's (it mixes UDP and TCP ports), but it also opens with `iptables`, which is useless here. With the ipset (`ssh_knock`, created like `ssh_spa`), changing the command is enough:
+
+```ini
+[options]
+	UseSyslog
+	Interface = ens3
+
+[abrirSSH]
+	sequence      = 7113,51092,23307
+	seq_timeout   = 10
+	tcpflags      = syn
+	start_command = /usr/bin/firewall-cmd --ipset=ssh_knock --add-entry=%IP%
+```
+
+Something that happened to me with both EPEL packages: right after installing them, `systemctl enable --now` left them stopped, and `systemctl status` warned that the unit had changed on disk. A `sudo systemctl daemon-reload` before starting them solved it. SELinux did not object: knockd and fwknopd have the `bin_t` context and could call `firewall-cmd` without denials.
+
+### fwknop with firewalld: native mode does not work
+
+```bash
+sudo dnf install fwknop      # server and client in the same package; the service is fwknopd
+```
+
+Here there are two pieces of good news and one bad:
+
+- **Good**: EPEL's fwknop captures with libpcap (`PCAP_INTF ens3;` in `fwknopd.conf`; the default is `eth0`). It reads the SPA packet on the interface **before** the firewall drops it, so UDP port 62201 can stay closed: there is nothing open to scan.
+- **Good**: it is compiled for firewalld (`fwknopd -V` says `compiled for firewall bin: /usr/bin/firewall-cmd`).
+- **Bad**: that native mode does not work on Rocky 10.
+
+I tried it as it comes. First fwknopd would not start: on startup it checks whether it can use comments in its rules with `firewall-cmd --direct --passthrough`, the check fails (`Warning: Could not use the 'comment' match`) and the process exits. With `ENABLE_FIREWD_COMMENT_CHECK N;` it starts and, on receiving a valid SPA, logs `Added access rule to FWKNOP_INPUT`, but the connection does not get in. The reason: `--direct` rules go into a separate iptables-nft table (`table ip filter`), and in nftables a packet accepted in one table can still be dropped in another. The firewalld zone in `DROP` drops it anyway.
+
+The solution is the same as on Ubuntu, `CMD_CYCLE_OPEN`, but calling `firewall-cmd`. In `/etc/fwknop/access.conf`:
+
+```text
+SOURCE                  ANY
+REQUIRE_SOURCE_ADDRESS  Y
+OPEN_PORTS              tcp/65022
+KEY_BASE64              <encryption key>
+HMAC_KEY_BASE64         <HMAC key>
+CMD_CYCLE_OPEN          /usr/bin/firewall-cmd --ipset=ssh_spa --add-entry=$IP
+CMD_CYCLE_CLOSE         NONE
+CMD_CYCLE_TIMER         30
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now fwknopd
+```
+
+On the client, nothing changes: `fwknop -n miservidor && ssh -p 65022 rocky@203.0.113.10`. The journal shows `Running CMD_CYCLE_OPEN command: /usr/bin/firewall-cmd --ipset=ssh_spa --add-entry=198.51.100.7`. The test of resending a captured packet gives the same `Replay detected` as on Ubuntu. And after rebooting the server, firewalld and fwknopd start on their own with SELinux in `Enforcing`, and SPA still opens the door.
+
+One detail remains: even though it is not used, fwknopd creates its `FWKNOP_INPUT` chain in an iptables-nft `table ip filter` on startup. Its policy is accept, so it neither opens nor closes anything, but it shows up in `nft list tables` and it is worth knowing where it comes from.
+
 ## Knocking without thinking: ProxyCommand
 
 Typing `fwknop` before every `ssh` gets old. OpenSSH can do it for you: `ProxyCommand` runs a command instead of opening the connection, and that command can knock first and then connect. In `~/.ssh/config`:
@@ -347,6 +464,10 @@ For phones, the SPA client is **Fwknop2** on Android, with key import by QR code
 | fwknopd receives nothing | Still in NFQ mode, or the UDP port is not open | `ENABLE_UDP_SERVER Y;` and `ss -ulnp \| grep 62201` |
 | `Replay detected` with your own client | You resent an already used packet | Generate a new one: `fwknop -n miservidor` |
 | SPA accepted but you cannot get in | It sees you with another IP (NAT, VPN, IPv6) | Compare the IP in fwknopd's log with yours; `-a` or `-R` |
+| Rocky: `sshd` active but the new port does not listen | SELinux does not allow that port for `sshd` | `journalctl -u sshd` (`Bind to port ... Permission denied`); `semanage port -a -t ssh_port_t -p tcp 65022` |
+| Rocky: knockd or fwknopd do not start after installing them | systemd has not reloaded the new units | `systemctl daemon-reload` and start them again |
+| Rocky: fwknopd accepts the SPA but you cannot get in | Native `--direct` mode: the firewalld zone drops it anyway | `CMD_CYCLE_OPEN` with a firewalld ipset |
+| Rocky: `nmap` sees the ports as `closed` | Zone with the default target (rejects) | `firewall-cmd --permanent --zone=public --set-target=DROP` |
 
 ## Best practices
 
@@ -361,6 +482,7 @@ For phones, the SPA client is **Fwknop2** on Android, with key import by QR code
 
 - [fwknop: SPA documentation and tutorial](https://www.cipherdyne.org/fwknop/docs/fwknop-tutorial.html) · [repository](https://github.com/mrash/fwknop)
 - `man knockd`, `man fwknopd`, `man ssh_config` (ProxyCommand), `man systemd-run`
+- `man firewall-cmd` (ipsets and `--set-target`), `man firewalld.ipset`, `man semanage-port`
 - [OpenSSH on Debian: socket activation](https://salsa.debian.org/ssh-team/openssh/-/blob/master/debian/openssh-server.README.Debian) (`README.Debian`)
 - [nftables wiki: sets](https://wiki.nftables.org/wiki-nftables/index.php/Sets) · [port knocking example with nftables](https://wiki.nftables.org/wiki-nftables/index.php/Port_knocking_example)
 - [PuTTY: command before connecting](https://www.chiark.greenend.org.uk/~sgtatham/putty/wishlist/connection-hook.html) · [SecureCRT: features](https://www.vandyke.com/products/securecrt/features.html) · [Termius: iOS changelog](https://docs.termius.com/changelog/ios)
