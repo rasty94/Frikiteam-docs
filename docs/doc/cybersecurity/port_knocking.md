@@ -1,0 +1,367 @@
+---
+title: "Port knocking y SPA — SSH invisible con knockd y fwknop"
+description: "Cerrar SSH a todo Internet y abrirlo solo para quien llama bien: puerto no estándar, nftables, port knocking con knockd y Single Packet Authorization con fwknop, probado en Ubuntu 26.04."
+keywords: "port knocking, knockd, fwknop, spa, single packet authorization, nftables, ssh, puerto ssh, ssh.socket, hardening"
+tags: ['cybersecurity', 'firewall', 'hardening']
+updated: 2026-12-13
+difficulty: intermediate
+estimated_time: 20 min
+category: Ciberseguridad
+status: published
+last_reviewed: 2026-12-13
+prerequisites:
+  - "Servidor Linux con acceso SSH por clave y una consola alternativa (web, KVM o rescate)"
+  - "[nftables + fail2ban](nftables_fail2ban.md) o nociones equivalentes de nftables"
+  - "[Seguridad SSH](../linux/ssh_security.md)"
+reviewers: ["@rasty94"]
+contributors: ["@rasty94"]
+---
+
+# Port knocking y SPA — SSH invisible con knockd y fwknop
+
+## El problema
+
+Tu servidor tiene SSH abierto a Internet y los logs no paran: miles de intentos al día contra `root`, `admin` y `ubuntu`. Con claves y sin contraseña nadie va a entrar, pero el puerto sigue ahí, respondiendo a cualquiera. Cada fallo nuevo de OpenSSH es un problema tuyo desde el día en que se publica, y [fail2ban](nftables_fail2ban.md) solo actúa cuando el intento ya ha llegado.
+
+La idea de esta página es la contraria: que el puerto de SSH **no responda a nadie** salvo a quien antes demuestre que tiene permiso. Para un escáner, el servidor está vacío. Tú, en cambio, llamas a la puerta de una forma acordada, el firewall te abre durante unos segundos solo a tu IP y entras.
+
+!!! note "Qué cubre y qué no"
+    Todo lo que hay aquí se ha probado el 13/12/2026 en un VPS con **Ubuntu 26.04.1**, OpenSSH 10.2p1, nftables 1.1.6, knockd 0.8 y fwknop 2.6.11, con un Mac como cliente. Las IPs de los ejemplos son de documentación (`203.0.113.10` el servidor, `198.51.100.7` tu casa). No sustituye a lo básico de [Seguridad SSH](../linux/ssh_security.md): claves, sin contraseña y sin `root`. Es una capa más, no la única.
+
+## 📋 Tabla de Contenidos
+
+- [Las opciones, de menos a más](#las-opciones-de-menos-a-mas)
+- [Antes de tocar nada: una red de seguridad](#antes-de-tocar-nada-una-red-de-seguridad)
+- [Paso 1: SSH fuera del puerto 22](#paso-1-ssh-fuera-del-puerto-22)
+- [Paso 2: un firewall que lo cierra todo](#paso-2-un-firewall-que-lo-cierra-todo)
+- [Paso 3: port knocking clásico con knockd](#paso-3-port-knocking-clasico-con-knockd)
+- [Paso 4: Single Packet Authorization con fwknop](#paso-4-single-packet-authorization-con-fwknop)
+- [Llamar sin pensar: ProxyCommand](#llamar-sin-pensar-proxycommand)
+- [Clientes: Termius, SecureCRT, PuTTY y compañía](#clientes-termius-securecrt-putty-y-compania)
+- [Troubleshooting](#troubleshooting)
+- [Buenas prácticas](#buenas-practicas)
+- [Referencias](#referencias)
+
+## Las opciones, de menos a más
+
+| Opción | Qué hace | Lo bueno | Lo malo |
+|---|---|---|---|
+| **Puerto no estándar** (p. ej. 65022) | SSH escucha en otro puerto | Desaparece casi todo el ruido de los bots | No es seguridad: un `nmap` completo lo encuentra |
+| **fail2ban** | Banea IPs tras varios fallos | Reacciona a ataques reales | El puerto sigue abierto a todos |
+| **Port knocking (knockd)** | Una secuencia de puertos abre el firewall a tu IP | Puerto cerrado para el resto | La secuencia viaja en claro: quien la vea la puede repetir |
+| **Knocking solo con nftables** | La secuencia la siguen sets del propio firewall | Sin demonio | Mismo problema de repetición, y reglas difíciles de leer |
+| **SPA (fwknop)** | Un único paquete cifrado y firmado abre el puerto | No se puede repetir ni falsificar | Hace falta un cliente específico |
+| **VPN mesh** ([WireGuard](../linux/wireguard.md), [Tailscale](../networking/tailscale.md)) | SSH solo por la red privada | Lo más robusto para un equipo | Otra pieza que mantener; si la VPN cae, te quedas fuera |
+
+El tronco de esta página es la línea que recomiendo para un servidor propio: **puerto no estándar + firewall que lo cierra todo + SPA con fwknop**. knockd se monta antes porque es la forma más clara de entender la idea y, sobre todo, de ver por qué no basta.
+
+## Antes de tocar nada: una red de seguridad
+
+Todo lo que sigue cambia SSH o el firewall de una máquina a la que solo llegas por SSH. Un error y te quedas fuera. Antes de empezar:
+
+1. **Comprueba que tienes consola alternativa** (la consola web del proveedor, KVM o modo rescate).
+2. **Prueba siempre desde una conexión nueva**, nunca desde la sesión abierta: la regla `ct state established` mantiene viva tu sesión aunque hayas cerrado la puerta a todo lo demás. Es la trampa más habitual.
+3. **Programa la vuelta atrás antes del cambio.** Guarda el estado bueno y deja a systemd el encargo de restaurarlo en 5 minutos:
+
+```bash
+# Antes del cambio: foto del estado bueno y temporizador de vuelta atrás
+sudo nft list ruleset > /root/ruleset-bueno.nft
+sudo systemd-run --unit=vuelta-atras --on-active=5min --timer-property=AccuracySec=1s \
+  sh -c 'nft flush ruleset; nft -f /root/ruleset-bueno.nft'
+
+# ...cambio arriesgado, y prueba desde OTRA terminal...
+
+# Si entras: cancela
+sudo systemctl stop vuelta-atras.timer
+```
+
+Lo ejecuta systemd, no tu sesión, así que se dispara aunque la conexión muera. En la prueba que hice con reglas que olvidaban el puerto de SSH, las conexiones nuevas dejaron de entrar y a los 90 segundos programados el temporizador restauró las reglas buenas. `AccuracySec=1s` importa: sin él, systemd agrupa temporizadores con un margen de hasta un minuto (el mío saltó a los 94 s). El temporizador **no sobrevive a un reinicio**; para probar que todo arranca solo, usa una unit persistente con `OnBootSec=` que abra SSH si nadie la desactiva tras arrancar.
+
+## Paso 1: SSH fuera del puerto 22
+
+Cambiar de puerto no protege de un atacante decidido, pero limpia los logs del ruido automático y deja el 22 libre para que nada responda allí. En Ubuntu 24.04 y posteriores hay un detalle que confunde a mucha gente: **SSH arranca por socket de systemd** (`ssh.socket`), y quien escucha el puerto es systemd, no `sshd`. Si solo cambias `Port`, sigue escuchando en el 22.
+
+La documentación del propio paquete (`/usr/share/doc/openssh-server/README.Debian.gz`) lo explica: un generador, `sshd-socket-generator`, lee la configuración de `sshd` y escribe los `ListenStream=` del socket. El cambio se hace en `sshd_config.d/` y luego se recarga systemd.
+
+Primero, **los dos puertos a la vez**:
+
+```bash
+printf 'Port 22\nPort 65022\n' | sudo tee /etc/ssh/sshd_config.d/10-puerto.conf
+sudo sshd -t                        # valida la sintaxis antes de aplicar
+sudo systemctl daemon-reload        # vuelve a ejecutar el generador
+sudo systemctl restart ssh.socket
+sudo ss -tlnp | grep -E ':(22|65022) '
+```
+
+Desde otra terminal, `ssh -p 65022 ubuntu@203.0.113.10`. Solo cuando entras, quita el `Port 22` y repite `daemon-reload` y `restart ssh.socket`. El drop-in generado queda en `/run/systemd/generator/ssh.socket.d/addresses.conf` y es donde se ve qué puertos escucha de verdad.
+
+## Paso 2: un firewall que lo cierra todo
+
+Política `drop` en la entrada y solo lo imprescindible. En `/etc/nftables.conf`:
+
+```nft
+#!/usr/sbin/nft -f
+flush ruleset
+
+table inet filtro {
+  chain input {
+    type filter hook input priority filter; policy drop;
+    ct state established,related accept
+    ct state invalid drop
+    iif lo accept
+    meta l4proto { icmp, ipv6-icmp } accept   # ping, PMTU y descubrimiento de vecinos en IPv6
+    udp dport 68 accept                        # renovaciones DHCP: sin ellas el servidor pierde su IP
+    tcp dport 65022 accept                     # SSH (se cerrará en el paso 3)
+  }
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+  }
+}
+```
+
+```bash
+sudo nft -c -f /etc/nftables.conf      # solo comprueba la sintaxis, no la lógica
+sudo nft -f /etc/nftables.conf
+sudo systemctl enable --now nftables.service
+```
+
+La línea del UDP 68 es fácil de olvidar: en un VPS que recibe la IP por DHCP, sin ella el servidor funciona hasta que caduca la concesión y entonces desaparece de la red. Desde fuera, `nmap -Pn -p 22,80,443,65022 203.0.113.10` debe mostrar solo el 65022 abierto.
+
+## Paso 3: port knocking clásico con knockd
+
+knockd escucha el tráfico de la interfaz. Cuando una IP toca una secuencia de puertos cerrados en orden y a tiempo, ejecuta un comando: aquí, añadir esa IP a un set de nftables con caducidad.
+
+```mermaid
+sequenceDiagram
+    participant C as Tu equipo
+    participant F as nftables
+    participant K as knockd
+    C->>F: SYN 7113 (descartado)
+    C->>F: SYN 51092 (descartado)
+    C->>F: SYN 23307 (descartado)
+    K-->>F: nft add element ... { tu IP timeout 30s }
+    C->>F: SSH al 65022
+    F->>C: aceptado (solo tu IP, 30 s)
+```
+
+```bash
+sudo apt install knockd
+```
+
+En `/etc/nftables.conf`, un set con caducidad por elemento y SSH solo para quien esté dentro:
+
+```nft
+table inet filtro {
+  set ssh_knock {
+    type ipv4_addr
+    flags timeout
+  }
+  chain input {
+    # ...las reglas del paso 2, cambiando la de SSH por:
+    ip saddr @ssh_knock tcp dport 65022 accept
+  }
+}
+```
+
+Y `/etc/knockd.conf`:
+
+```ini
+[options]
+	UseSyslog
+	Interface = ens3
+
+[abrirSSH]
+	sequence      = 7113,51092,23307
+	seq_timeout   = 10
+	tcpflags      = syn
+	start_command = /usr/sbin/nft add element inet filtro ssh_knock { %IP% timeout 30s }
+```
+
+Tres decisiones que merecen explicación:
+
+- **`Interface`**: el valor por defecto es `eth0`. En un VPS moderno la interfaz se llama distinto (aquí `ens3`, compruébalo con `ip -br a`) y, sin esta línea, knockd escucha donde no hay nada.
+- **Sin `stop_command`**: la configuración de ejemplo que trae el paquete abre con `iptables -A` y necesita otra secuencia para cerrar. Con un set `timeout`, nftables borra la IP sola a los 30 s y no hay regla que se quede abierta si algo falla. Lo ya conectado sigue vivo gracias a `ct state established`.
+- **La secuencia**: puertos altos y sin orden aparente. `7000,8000,9000`, la del ejemplo, la conoce todo el mundo.
+
+```bash
+sudo nft -f /etc/nftables.conf
+sudo systemctl enable --now knockd
+```
+
+En Ubuntu, `/etc/default/knockd` trae `START_KNOCKD=0`, pero la unit de systemd no lo lee (solo usa `KNOCKD_OPTS`): basta con habilitarla. Desde el cliente:
+
+```bash
+knock -d 300 203.0.113.10 7113 51092 23307 && ssh -p 65022 ubuntu@203.0.113.10
+```
+
+El `-d 300` (300 ms entre golpes) no es opcional en la práctica. Sin pausa, una de cada tres llamadas desde mi Mac se quedó en el primer golpe: knockd registró `Stage 1` y nada más. Lo más probable es que los paquetes llegaran desordenados, porque knockd descarta la secuencia si llega un puerto fuera de orden. Con la pausa no falló ninguna.
+
+### Por qué knockd no es suficiente
+
+Con `tcpdump` en el servidor (o en cualquier punto intermedio, como la wifi de un hotel), la secuencia es esto:
+
+```text
+IP 198.51.100.7.50529 > 203.0.113.10.7113: Flags [S] ...
+IP 198.51.100.7.50531 > 203.0.113.10.51092: Flags [S] ...
+IP 198.51.100.7.50533 > 203.0.113.10.23307: Flags [S] ...
+```
+
+Tres puertos, en claro. Quien lo vea puede repetirlos desde su IP y el puerto se le abre igual que a ti. knockd tiene `One_Time_Sequences` (cada secuencia vale una vez y se tacha de un fichero), pero entonces tienes que llevar la lista sincronizada en el cliente. Para eso existe SPA.
+
+## Paso 4: Single Packet Authorization con fwknop
+
+Con SPA, el cliente envía **un solo paquete UDP** cifrado (Rijndael) y autenticado (HMAC-SHA256), que lleva dentro la IP a autorizar, el puerto que pides y un valor aleatorio. El servidor nunca responde, así que desde fuera no hay nada que escanear. Y si alguien captura el paquete y lo reenvía, fwknopd lo rechaza: guarda un resumen de cada paquete válido y detecta la repetición.
+
+```mermaid
+sequenceDiagram
+    participant C as Tu equipo
+    participant D as fwknopd (UDP 62201)
+    participant F as nftables
+    C->>D: paquete SPA cifrado + HMAC (sin respuesta)
+    D->>D: verifica HMAC, descifra, comprueba que no es repetido
+    D-->>F: nft add element ... { tu IP timeout 30s }
+    C->>F: SSH al 65022
+    F->>C: aceptado (solo tu IP, 30 s)
+```
+
+### Dos sorpresas en Ubuntu
+
+1. **fwknopd no sabe hablar con nftables.** `fwknopd -V` dice que está compilado para `/usr/sbin/iptables`. La salida es `CMD_CYCLE_OPEN`: un comando propio que fwknopd ejecuta al recibir un paquete válido, con la IP en `$IP`.
+2. **Debian quitó la captura con libpcap** en la versión 2.6.10-19 (lo explica `/usr/share/doc/fwknop-server/NEWS.Debian.gz`) y la sustituyó por NFQ, que se configura con tabla y cadena de iptables. Con un firewall solo de nftables, lo más limpio es el **servidor UDP** de fwknopd: un socket normal que recibe el paquete y nunca contesta. Si arrancas sin configurar nada, el propio fwknopd avisa: `pcap capture not compiled in, forcing UDP server mode`.
+
+### Servidor
+
+```bash
+sudo apt install fwknop-server
+```
+
+En `/etc/fwknop/fwknopd.conf`, cambia la línea `ENABLE_NFQ_CAPTURE Y;` por:
+
+```text
+ENABLE_UDP_SERVER           Y;
+UDPSERV_PORT                62201;
+```
+
+`/etc/fwknop/access.conf` (con permisos `600`; las claves las genera el cliente en el paso siguiente):
+
+```text
+SOURCE                  ANY
+REQUIRE_SOURCE_ADDRESS  Y
+OPEN_PORTS              tcp/65022
+KEY_BASE64              <clave de cifrado>
+HMAC_KEY_BASE64         <clave HMAC>
+CMD_CYCLE_OPEN          /usr/sbin/nft add element inet filtro ssh_spa { $IP timeout 30s }
+CMD_CYCLE_CLOSE         NONE
+CMD_CYCLE_TIMER         30
+```
+
+`CMD_CYCLE_CLOSE NONE` es intencionado, igual que en knockd: el cierre lo hace la caducidad del set. `REQUIRE_SOURCE_ADDRESS Y` obliga al cliente a meter una IP concreta dentro del paquete, en vez de «la que te llegue».
+
+En `/etc/nftables.conf`, el set pasa a llamarse `ssh_spa` y se abre el puerto UDP de fwknopd:
+
+```nft
+    udp dport 62201 accept                     # fwknopd: recibe el SPA y nunca contesta
+    ip saddr @ssh_spa tcp dport 65022 accept   # SSH solo tras un SPA válido
+```
+
+```bash
+sudo sed -i 's/^START_DAEMON=.*/START_DAEMON="yes"/' /etc/default/fwknop-server   # el paquete lo trae en "no"
+sudo nft -f /etc/nftables.conf
+sudo systemctl disable --now knockd      # si venías del paso 3
+sudo systemctl enable --now fwknop-server
+sudo ss -ulnp | grep 62201
+```
+
+### Cliente
+
+En macOS, `brew install fwknop`; en Debian y Ubuntu, `apt install fwknop-client`. Un solo comando genera las claves y guarda una configuración con nombre en `~/.fwknoprc`:
+
+```bash
+fwknop -A tcp/65022 -a 198.51.100.7 -D 203.0.113.10 -p 62201 -P udp \
+  --key-gen --use-hmac -n miservidor --save-rc-stanza
+```
+
+Copia `KEY_BASE64` y `HMAC_KEY_BASE64` de `~/.fwknoprc` al `access.conf` del servidor (por SSH, mientras aún tienes el 65022 abierto) y reinicia `fwknop-server`. A partir de ahí:
+
+```bash
+fwknop -n miservidor && ssh -p 65022 ubuntu@203.0.113.10
+```
+
+En el servidor, `journalctl -u fwknop-server` muestra el paquete aceptado y el comando ejecutado:
+
+```text
+(stanza #1) SPA Packet from IP: 198.51.100.7 received with access source match
+[198.51.100.7] (stanza #1) Running CMD_CYCLE_OPEN command: /usr/sbin/nft add element inet filtro ssh_spa { 198.51.100.7 timeout 30s }
+```
+
+`-a` fija la IP que se autoriza. Si tu IP de casa cambia, `-R` hace que el cliente la averigüe preguntando a un servicio web externo (configurable con `--resolve-url`); tenlo en cuenta si no quieres depender de terceros.
+
+### La prueba que importa: repetir el paquete
+
+Capturé un paquete SPA válido en el servidor (247 bytes de base64, ilegibles sin las claves), esperé a que caducara la autorización y lo reenvié idéntico desde el Mac con `nc -u`. El puerto siguió cerrado y fwknopd lo registró así:
+
+```text
+Replay detected from source IP: 198.51.100.7, Destination proto/port: 17/62201, ...
+```
+
+Eso es lo que knockd no puede hacer. Tras un reinicio, nftables y fwknop-server arrancan solos y el SPA sigue funcionando: lo comprobé reiniciando el servidor con una unit de rescate por si acaso.
+
+## Llamar sin pensar: ProxyCommand
+
+Escribir `fwknop` antes de cada `ssh` cansa. OpenSSH puede hacerlo por ti: `ProxyCommand` ejecuta un comando en lugar de abrir la conexión, y ese comando puede llamar primero y después conectar. En `~/.ssh/config`:
+
+```text
+Host miservidor
+    HostName 203.0.113.10
+    User ubuntu
+    Port 65022
+    ProxyCommand sh -c 'fwknop -n %n >/dev/null 2>&1; sleep 1; exec nc %h %p'
+```
+
+`%n` es el nombre que escribes (`miservidor`), que coincide con la configuración guardada en `~/.fwknoprc`; `%h` y `%p`, el host y el puerto reales. Con esto, `ssh miservidor`, `scp` y `rsync` funcionan como siempre. La misma idea vale para knockd cambiando `fwknop -n %n` por `knock -d 300 %h 7113 51092 23307`.
+
+## Clientes: Termius, SecureCRT, PuTTY y compañía
+
+Ningún cliente SSH popular habla SPA de serie. Lo que cambia es si puede ejecutar algo antes de conectar, que es lo que necesitas para llamar:
+
+| Cliente | Knocking propio | Antes de conectar | Con fwknop |
+|---|---|---|---|
+| **OpenSSH** (Linux, macOS, Windows) | No | `ProxyCommand` | Sí, con la receta de arriba |
+| **SecureCRT** | No como tal | Opción «execute local shell command» (según VanDyke, sirve para port knocking) | Sí, llamando a `fwknop` |
+| **PuTTY** | No | Desde la 0.84, «Command to run before connection» o `-preconnectcommand` | Sí, llamando a `fwknop` |
+| **KiTTY** (fork de PuTTY) | Sí, secuencia de puertos en la pestaña Connection | — | No |
+| **MobaXterm** | No | No consta; en 2016 sus desarrolladores recomendaban lanzar un cliente de knock aparte | A mano, antes de conectar |
+| **Termius** | Lo tuvo y lo quitó (iOS 4.11.10, Android 5.8.0, 2022) | Snippets, según Termius | No desde la app |
+
+Para el móvil, el cliente SPA es **Fwknop2** en Android, con importación de claves por QR. Para Windows con interfaz gráfica existe **fwknop-gui**. No los he probado; compruébalo en tu tienda de aplicaciones antes de depender de ellos para entrar.
+
+## Troubleshooting
+
+| Síntoma | Causa | Comprobación |
+|---|---|---|
+| Tras cambiar `Port`, sigue escuchando en el 22 | SSH va por `ssh.socket` y no se recargó el generador | `daemon-reload` y `restart ssh.socket`; mira `/run/systemd/generator/ssh.socket.d/` |
+| «Funciona» pero desde fuera no entras | Probaste desde la sesión abierta (`ct state established`) | Prueba siempre desde una terminal nueva |
+| knockd solo registra `Stage 1` | Golpes demasiado seguidos, llegan desordenados | `knock -d 300` |
+| knockd no registra nada | Escucha en `eth0`, que no existe | `Interface =` con el nombre de `ip -br a` |
+| El servidor se queda sin red al cabo de horas | El firewall bloquea las renovaciones DHCP | `udp dport 68 accept` |
+| fwknopd no recibe nada | Sigue en modo NFQ, o falta abrir el UDP | `ENABLE_UDP_SERVER Y;` y `ss -ulnp \| grep 62201` |
+| `Replay detected` con tu propio cliente | Reenviaste un paquete ya usado | Genera uno nuevo: `fwknop -n miservidor` |
+| SPA aceptado pero no entras | Te ve con otra IP (NAT, VPN, IPv6) | Compara la IP del log de fwknopd con la tuya; `-a` o `-R` |
+
+## Buenas prácticas
+
+- **La vuelta atrás, antes del cambio.** Un temporizador de 5 minutos cuesta una línea y evita un viaje a la consola del proveedor.
+- **SPA mejor que knocking.** knockd sirve para aprender; para dejarlo en producción, fwknop.
+- **El cierre, en el firewall.** Sets con `timeout` en vez de comandos de cierre: si el demonio muere, nada queda abierto.
+- **SSH sigue bien configurado.** Claves, sin contraseña, sin `root`: si alguien consigue llamar, sigue sin poder entrar.
+- **Ten un plan B para entrar.** Consola del proveedor o una VPN como [WireGuard](../linux/wireguard.md). Si pierdes las claves de fwknop, el SPA también te deja fuera a ti.
+- **IPv6, a propósito.** Los sets de esta página son de IPv4. Si tu servidor y tu red tienen IPv6, añade un set `ipv6_addr` y `start_command_6` (knockd) o una regla equivalente; si no, asegúrate de que el puerto tampoco está abierto por IPv6.
+
+## Referencias
+
+- [fwknop: documentación y tutorial de SPA](https://www.cipherdyne.org/fwknop/docs/fwknop-tutorial.html) · [repositorio](https://github.com/mrash/fwknop)
+- `man knockd`, `man fwknopd`, `man ssh_config` (ProxyCommand), `man systemd-run`
+- [OpenSSH en Debian: activación por socket](https://salsa.debian.org/ssh-team/openssh/-/blob/master/debian/openssh-server.README.Debian) (`README.Debian`)
+- [Wiki de nftables: sets](https://wiki.nftables.org/wiki-nftables/index.php/Sets) · [ejemplo de port knocking con nftables](https://wiki.nftables.org/wiki-nftables/index.php/Port_knocking_example)
+- [PuTTY: comando antes de conectar](https://www.chiark.greenend.org.uk/~sgtatham/putty/wishlist/connection-hook.html) · [SecureCRT: funciones](https://www.vandyke.com/products/securecrt/features.html) · [Termius: cambios en iOS](https://docs.termius.com/changelog/ios)
+- [nftables + fail2ban](nftables_fail2ban.md) · [Seguridad SSH](../linux/ssh_security.md) · [Firewall de red](firewall_red.md) · [Zero Trust](zero_trust.md)

@@ -16,6 +16,12 @@ My idea is to provide practical, clear, and useful documentation about the techn
 
 ## 🆕 Latest Updates
 
+### 📅 **December 13, 2026**
+
+#### **Invisible SSH (ES/EN)**
+
+- **Cybersecurity**: [Port knocking and SPA — Invisible SSH with knockd and fwknop](doc/cybersecurity/port_knocking.md) — SSH on 65022 with `ssh.socket`, an nftables ruleset that closes everything, knockd and why it can be replayed, SPA with fwknop over nftables, `ProxyCommand`, and which clients (Termius, SecureCRT, PuTTY, MobaXterm) can knock.
+
 ### 📅 **December 11, 2026**
 
 #### **Linux on an iPad (ES/EN)**
