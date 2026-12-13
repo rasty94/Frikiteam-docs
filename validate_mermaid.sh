@@ -9,6 +9,12 @@ if ! command -v mmdc >/dev/null 2>&1; then
   exit 0
 fi
 
+# Si puppeteer no trae su Chromium (pasa en el Mac), usa el Chrome instalado
+mac_chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+if [[ -z "${PUPPETEER_EXECUTABLE_PATH:-}" && -x "$mac_chrome" ]]; then
+  export PUPPETEER_EXECUTABLE_PATH="$mac_chrome"
+fi
+
 while IFS= read -r file; do
   echo "[mermaid] Validating $file"
   diagram=""

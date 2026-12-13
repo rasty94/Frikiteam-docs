@@ -253,7 +253,7 @@ class Diagrams:
                 if (DOCS_ROOT / 'puppeteer-config.json').exists():
                     cmd += ['-p', str(DOCS_ROOT / 'puppeteer-config.json')]
                 try:
-                    subprocess.run(cmd, check=True, capture_output=True, timeout=90)
+                    subprocess.run(cmd, check=True, capture_output=True, timeout=90, env=mmdc_env())
                     with Image.open(png) as im:
                         im.save(target, 'WEBP', lossless=True, method=6)
                 except (subprocess.SubprocessError, FileNotFoundError, OSError) as e:
@@ -280,6 +280,18 @@ class Diagrams:
         for p in old:
             p.unlink()
         return len(old)
+
+
+MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+
+
+def mmdc_env():
+    """Entorno de mmdc. Si puppeteer no trae su Chromium (pasa en el Mac), usa el Chrome instalado."""
+    import os
+    env = dict(os.environ)
+    if 'PUPPETEER_EXECUTABLE_PATH' not in env and Path(MAC_CHROME).exists():
+        env['PUPPETEER_EXECUTABLE_PATH'] = MAC_CHROME
+    return env
 
 
 class Images:
