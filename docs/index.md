@@ -20,7 +20,9 @@ Mi idea es proporcionar documentación práctica, clara y útil sobre las tecnol
 
 #### **SSH invisible (ES/EN)**
 
-- **Ciberseguridad**: [Port knocking y SPA — SSH invisible con knockd y fwknop](doc/cybersecurity/port_knocking.md) — SSH en el 65022 con `ssh.socket`, nftables que lo cierra todo, knockd y por qué se puede repetir, SPA con fwknop sobre nftables, `ProxyCommand` y qué clientes (Termius, SecureCRT, PuTTY, MobaXterm) pueden llamar a la puerta.
+- **Ciberseguridad**: [SSH invisible con port knocking y SPA (knockd y fwknop)](doc/cybersecurity/port_knocking.md) — SSH en el 65022 con `ssh.socket`, nftables que lo cierra todo, knockd y por qué se puede repetir, SPA con fwknop sobre nftables, `ProxyCommand` y qué clientes (Termius, SecureCRT, PuTTY, MobaXterm) pueden llamar a la puerta.
+- **Ciberseguridad**: [Port knocking y SPA en Rocky Linux 10 y RHEL: firewalld y SELinux](doc/cybersecurity/port_knocking_rhel.md) — la misma receta en Rocky Linux 10.3, de principio a fin: `semanage` para que `sshd` pueda escuchar en el puerto nuevo, firewalld con ipsets que caducan y destino `DROP`, knockd y fwknop de EPEL y por qué el modo nativo de fwknop para firewalld no abre nada.
+- **Linux**: [Vuelta atrás automática: cambiar el firewall o SSH sin quedarte fuera](doc/linux/vuelta_atras_automatica.md) — un temporizador de `systemd-run` que deshace el cambio si no lo cancelas, por qué `AccuracySec=1s`, la trampa de la sesión abierta, scripts de foto y restauración para nftables y firewalld, y una unit de rescate para probar un reinicio.
 
 ### 📅 **11 de diciembre de 2026**
 

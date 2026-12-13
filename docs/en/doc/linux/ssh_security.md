@@ -266,6 +266,6 @@ To debug from the client, `ssh -v user@host` (more `v` for more detail) shows wh
 - [sshd_config(5)](https://man.openbsd.org/sshd_config) · [ssh_config(5)](https://man.openbsd.org/ssh_config)
 - [ssh-keygen(1)](https://man.openbsd.org/ssh-keygen) — keys and certificates
 - [fail2ban documentation](https://github.com/fail2ban/fail2ban/wiki)
-- [Linux hardening](../cybersecurity/hardening_linux.md) · [nftables and fail2ban](../cybersecurity/nftables_fail2ban.md) · [Port knocking and SPA](../cybersecurity/port_knocking.md)
+- [Linux hardening](../cybersecurity/hardening_linux.md) · [nftables and fail2ban](../cybersecurity/nftables_fail2ban.md) · [Port knocking and SPA](../cybersecurity/port_knocking.md) · [Automatic rollback](vuelta_atras_automatica.md)
 - [Systemd](systemd.md) · [WireGuard](wireguard.md)
 - [DietPi — Minimal Debian for Raspberry Pi, other SBCs and x86](dietpi.md)

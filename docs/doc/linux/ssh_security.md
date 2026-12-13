@@ -266,6 +266,6 @@ Para depurar desde el cliente, `ssh -v usuario@host` (más `v` para más detalle
 - [sshd_config(5)](https://man.openbsd.org/sshd_config) · [ssh_config(5)](https://man.openbsd.org/ssh_config)
 - [ssh-keygen(1)](https://man.openbsd.org/ssh-keygen) — claves y certificados
 - [Documentación de fail2ban](https://github.com/fail2ban/fail2ban/wiki)
-- [Hardening de Linux](../cybersecurity/hardening_linux.md) · [nftables y fail2ban](../cybersecurity/nftables_fail2ban.md) · [Port knocking y SPA](../cybersecurity/port_knocking.md)
+- [Hardening de Linux](../cybersecurity/hardening_linux.md) · [nftables y fail2ban](../cybersecurity/nftables_fail2ban.md) · [Port knocking y SPA](../cybersecurity/port_knocking.md) · [Vuelta atrás automática](vuelta_atras_automatica.md)
 - [Systemd](systemd.md) · [WireGuard](wireguard.md)
 - [DietPi — Debian mínimo para Raspberry Pi, otros SBC y x86](dietpi.md)
