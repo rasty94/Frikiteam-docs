@@ -25,8 +25,10 @@ Tu servidor tiene SSH abierto a Internet y los logs no paran: miles de intentos 
 
 La idea de esta página es la contraria: que el puerto de SSH **no responda a nadie** salvo a quien antes demuestre que tiene permiso. Para un escáner, el servidor está vacío. Tú, en cambio, llamas a la puerta de una forma acordada, el firewall te abre durante unos segundos solo a tu IP y entras.
 
+Antes de seguir, una aclaración: si puedes, no expongas SSH. Siempre voy a recomendar meter la administración detrás de una VPN, y en particular de una VPN mesh como [NetBird](../networking/netbird.md): el servidor no escucha nada hacia Internet y entras por la red privada. Pero hay casos en los que algo tiene que quedar expuesto, por ejemplo un equipo desde el que no puedes instalar la VPN o la propia máquina que da acceso a ella. Para esos casos es esta página: seguridad ante todo, también cuando no queda más remedio que abrir.
+
 !!! note "Qué cubre y qué no"
-    Todo lo que hay aquí se ha probado el 13/12/2026 en un VPS con **Ubuntu 26.04.1** (OpenSSH 10.2p1, nftables 1.1.6, knockd 0.8, fwknop 2.6.11) y en otro con **Rocky Linux 10.3** (OpenSSH 9.9p1, firewalld 2.4.3, SELinux en `Enforcing`, knock y fwknop de EPEL), con un Mac como cliente. Los pasos 1 a 4 son los de Ubuntu; lo que cambia en Rocky está en [su propia sección](#en-rocky-linux-10-y-otros-rhel). Las IPs de los ejemplos son de documentación (`203.0.113.10` el servidor, `198.51.100.7` tu casa). No sustituye a lo básico de [Seguridad SSH](../linux/ssh_security.md): claves, sin contraseña y sin `root`. Es una capa más, no la única.
+    Todo lo que hay aquí se ha probado el 13/12/2026 en un VPS con **Ubuntu 26.04.1** (OpenSSH 10.2p1, nftables 1.1.6, knockd 0.8, fwknop 2.6.11) y en otro con **Rocky Linux 10.3** (OpenSSH 9.9p1, firewalld 2.4.3, SELinux en `Enforcing`, knock y fwknop de EPEL), con un Mac como cliente. Las dos máquinas eran instancias de [SOAX](https://airetech.es/cloud/publica/computacion/), mi proveedor de VPS de confianza. Los pasos 1 a 4 son los de Ubuntu; lo que cambia en Rocky está en [su propia sección](#en-rocky-linux-10-y-otros-rhel). Las IPs de los ejemplos son de documentación (`203.0.113.10` el servidor, `198.51.100.7` tu casa). No sustituye a lo básico de [Seguridad SSH](../linux/ssh_security.md): claves, sin contraseña y sin `root`. Es una capa más, no la única.
 
 ## 📋 Tabla de Contenidos
 
@@ -41,6 +43,7 @@ La idea de esta página es la contraria: que el puerto de SSH **no responda a na
 - [Clientes: Termius, SecureCRT, PuTTY y compañía](#clientes-termius-securecrt-putty-y-compania)
 - [Troubleshooting](#troubleshooting)
 - [Buenas prácticas](#buenas-practicas)
+- [Para terminar](#para-terminar)
 - [Referencias](#referencias)
 
 ## Las opciones, de menos a más
@@ -52,9 +55,9 @@ La idea de esta página es la contraria: que el puerto de SSH **no responda a na
 | **Port knocking (knockd)** | Una secuencia de puertos abre el firewall a tu IP | Puerto cerrado para el resto | La secuencia viaja en claro: quien la vea la puede repetir |
 | **Knocking solo con nftables** | La secuencia la siguen sets del propio firewall | Sin demonio | Mismo problema de repetición, y reglas difíciles de leer |
 | **SPA (fwknop)** | Un único paquete cifrado y firmado abre el puerto | No se puede repetir ni falsificar | Hace falta un cliente específico |
-| **VPN mesh** ([WireGuard](../linux/wireguard.md), [Tailscale](../networking/tailscale.md)) | SSH solo por la red privada | Lo más robusto para un equipo | Otra pieza que mantener; si la VPN cae, te quedas fuera |
+| **VPN mesh** ([NetBird](../networking/netbird.md), [WireGuard](../linux/wireguard.md), [Tailscale](../networking/tailscale.md)) | SSH solo por la red privada | Lo más robusto: no queda nada expuesto | Otra pieza que mantener; si la VPN cae, te quedas fuera |
 
-El tronco de esta página es la línea que recomiendo para un servidor propio: **puerto no estándar + firewall que lo cierra todo + SPA con fwknop**. knockd se monta antes porque es la forma más clara de entender la idea y, sobre todo, de ver por qué no basta.
+Si la VPN mesh es posible, es la respuesta y puedes dejar de leer aquí. El tronco de esta página es la línea que recomiendo cuando SSH tiene que quedar expuesto: **puerto no estándar + firewall que lo cierra todo + SPA con fwknop**. knockd se monta antes porque es la forma más clara de entender la idea y, sobre todo, de ver por qué no basta.
 
 ## Antes de tocar nada: una red de seguridad
 
@@ -305,7 +308,7 @@ Capturé un paquete SPA válido en el servidor (247 bytes de base64, ilegibles s
 Replay detected from source IP: 198.51.100.7, Destination proto/port: 17/62201, ...
 ```
 
-Eso es lo que knockd no puede hacer. Tras un reinicio, nftables y fwknop-server arrancan solos y el SPA sigue funcionando: lo comprobé reiniciando el servidor con una unit de rescate por si acaso.
+Es la prueba que justifica todo el montaje, y justo lo que knockd no puede hacer. Tras un reinicio, nftables y fwknop-server arrancan solos y el SPA sigue funcionando: lo comprobé reiniciando el servidor con una unit de rescate por si acaso.
 
 ## En Rocky Linux 10 (y otros RHEL)
 
@@ -477,6 +480,12 @@ Para el móvil, el cliente SPA es **Fwknop2** en Android, con importación de cl
 - **SSH sigue bien configurado.** Claves, sin contraseña, sin `root`: si alguien consigue llamar, sigue sin poder entrar.
 - **Ten un plan B para entrar.** Consola del proveedor o una VPN como [WireGuard](../linux/wireguard.md). Si pierdes las claves de fwknop, el SPA también te deja fuera a ti.
 - **IPv6, a propósito.** Los sets de esta página son de IPv4. Si tu servidor y tu red tienen IPv6, añade un set `ipv6_addr` y `start_command_6` (knockd) o una regla equivalente; si no, asegúrate de que el puerto tampoco está abierto por IPv6.
+
+## Para terminar
+
+Si te quedas con una sola idea, que sea esta: lo primero es no exponer nada. Para administrar servidores, la opción clave es una VPN mesh como [NetBird](../networking/netbird.md). Si estás eligiendo, tienes la [comparativa entre Tailscale, NetBird y ZeroTier](../networking/vpn_overlay_comparison.md) y cómo [pasar de una VPN tradicional a una mesh](../networking/vpn_to_mesh_migration.md).
+
+Cuando algo tiene que quedar expuesto por algún motivo, mi receta es la de esta página: SSH en un puerto no estándar, un firewall que lo descarta todo y fwknop delante. knockd está bien para entender la idea en una tarde, pero después de ver su secuencia pasar en claro por `tcpdump` no lo dejaría en producción. Y antes de tocar el firewall de una máquina remota, el temporizador de vuelta atrás: es una línea y te ahorra el viaje a la consola.
 
 ## Referencias
 
