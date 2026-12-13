@@ -20,13 +20,14 @@ import html
 import json
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import unicodedata
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+from PIL import Image
 
 import markdown
 import yaml
@@ -225,8 +226,9 @@ def render_post(meta, body):
 # ---------- diagramas ----------
 
 class Diagrams:
-    """mermaid -> PNG en public/diagrams/ con el tema del blog (mermaid-blog.json), a escala SCALE para pantallas densas.
-    El nombre sale del sha1 de escala, tema y código: los ya generados se reutilizan, y cambiar la escala o el tema
+    """mermaid -> WebP sin pérdida en public/diagrams/ con el tema del blog (mermaid-blog.json), a escala SCALE para
+    pantallas densas. mmdc solo saca PNG: se convierte con Pillow (un 30 % del peso, mismos píxeles).
+    El nombre sale del sha1 de formato, escala, tema y código: los ya generados se reutilizan, y cambiar cualquiera
     los regenera todos (`prune` borra luego los que ya no enlaza nadie)."""
 
     THEME = DOCS_ROOT / 'mermaid-blog.json'
@@ -239,50 +241,52 @@ class Diagrams:
     def __call__(self, code):
         """(ruta, ancho, alto) con el tamaño lógico (píxeles / SCALE), o None si no hay imagen."""
         code = code.strip()
-        key = f'scale={self.SCALE}\n' + self.theme + code
-        name = f'mermaid-{hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]}.png'
+        key = f'fmt=webp\nscale={self.SCALE}\n' + self.theme + code
+        name = f'mermaid-{hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]}.webp'
         target = self.dir / name
         if not target.exists():
             self.dir.mkdir(parents=True, exist_ok=True)
             if self.render:
-                src = target.with_suffix('.mmd')
+                src, png = target.with_suffix('.mmd'), target.with_suffix('.png')
                 src.write_text(code, encoding='utf-8')
-                cmd = ['mmdc', '-i', str(src), '-o', str(target), '-b', 'transparent', '-c', str(self.THEME), '-s', str(self.SCALE)]
+                cmd = ['mmdc', '-i', str(src), '-o', str(png), '-b', 'transparent', '-c', str(self.THEME), '-s', str(self.SCALE)]
                 if (DOCS_ROOT / 'puppeteer-config.json').exists():
                     cmd += ['-p', str(DOCS_ROOT / 'puppeteer-config.json')]
                 try:
                     subprocess.run(cmd, check=True, capture_output=True, timeout=90)
-                except (subprocess.SubprocessError, FileNotFoundError) as e:
+                    with Image.open(png) as im:
+                        im.save(target, 'WEBP', lossless=True, method=6)
+                except (subprocess.SubprocessError, FileNotFoundError, OSError) as e:
                     self.missing.append(name)
                     print(f'  Aviso: no se pudo renderizar {name}: {e}', file=sys.stderr)
                 finally:
                     src.unlink(missing_ok=True)
+                    png.unlink(missing_ok=True)
             else:
                 self.missing.append(name)
         if not target.exists():
             return None  # sin imagen, el bloque mermaid queda como está
-        w, h = png_size(target)
+        with Image.open(target) as im:
+            w, h = im.size
         return f'/diagrams/{name}', round(w / self.SCALE), round(h / self.SCALE)
 
     def prune(self):
-        """Borra los PNG que ya no enlaza ningún artículo (los de otra escala u otro tema). Devuelve cuántos."""
+        """Borra los diagramas (de otro formato, escala o tema) y las imágenes de public/img que ya no enlaza
+        ningún artículo. Devuelve cuántos."""
         refs = ''.join(p.read_text(encoding='utf-8') for p in (self.astro / 'src' / 'content').rglob('*.md'))
-        old = [p for p in self.dir.glob('mermaid-*.png') if p.name not in refs]
+        img = self.astro / 'public' / 'img'
+        old = [p for p in self.dir.glob('mermaid-*.*') if p.suffix in ('.png', '.webp') and p.name not in refs]
+        old += [p for p in img.rglob('*') if p.is_file() and f'/img/{p.relative_to(img).as_posix()}' not in refs]
         for p in old:
             p.unlink()
         return len(old)
 
 
-def png_size(path):
-    """Ancho y alto de un PNG, de su cabecera IHDR."""
-    with open(path, 'rb') as f:
-        head = f.read(24)
-    assert head[:8] == b'\x89PNG\r\n\x1a\n' and head[12:16] == b'IHDR', f'{path} no es un PNG'
-    return struct.unpack('>II', head[16:24])
-
-
 class Images:
-    """Imágenes locales del Markdown -> public/img/<slug>/ (las remotas y las absolutas se dejan)."""
+    """Imágenes locales del Markdown -> public/img/<slug>/ (las remotas y las absolutas se dejan).
+    PNG y JPEG se pasan a WebP (PNG sin pérdida, JPEG a calidad 82) si así pesan menos; GIF y SVG se copian tal cual."""
+
+    WEBP = {'.png': dict(lossless=True, method=6), '.jpg': dict(quality=82, method=6), '.jpeg': dict(quality=82, method=6)}
 
     def __init__(self, astro, slug, source):
         self.astro, self.slug, self.base = astro, slug, (DOCS_ROOT / source).parent
@@ -296,9 +300,18 @@ class Images:
         if not path.is_file():
             print(f'  Aviso: imagen no encontrada en {self.slug}: {src}', file=sys.stderr)
             return src
-        target = self.astro / 'public' / 'img' / self.slug / path.name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(path, target)
+        folder = self.astro / 'public' / 'img' / self.slug
+        folder.mkdir(parents=True, exist_ok=True)
+        opts = self.WEBP.get(path.suffix.lower())
+        if opts:
+            webp = folder / (path.stem + '.webp')
+            if not webp.exists() or webp.stat().st_mtime < path.stat().st_mtime:
+                with Image.open(path) as im:
+                    im.save(webp, 'WEBP', **opts)
+            if webp.stat().st_size < path.stat().st_size:
+                return f'/img/{self.slug}/{webp.name}'
+            webp.unlink()
+        shutil.copy(path, folder / path.name)
         return f'/img/{self.slug}/{path.name}'
 
 
@@ -439,11 +452,11 @@ def main():
     for slug, m, b in en:
         body = convert_body(b, m['title'], diagrams, Images(a.astro, slug, m['source']), lang='en')
         (en_dir / f'{slug}.md').write_text(render_post(m, body), encoding='utf-8')
-    # con --out los artículos de Astro no cambian; si falló algún render (mmdc sin Chrome, --no-render), podar borraría PNG buenos
+    # con --out los artículos de Astro no cambian; si falló algún render (mmdc sin Chrome, --no-render), podar borraría imágenes buenas
     pruned = 0 if a.out or diagrams.missing else diagrams.prune()
     if diagrams.missing:
-        print(f'AVISO: {len(diagrams.missing)} diagramas sin imagen; no se borra ningún PNG. ¿mmdc encuentra Chrome? (PUPPETEER_EXECUTABLE_PATH)')
-    print(f'escritos {len(upd) + len(new)} artículos ES y {len(en)} EN; diagramas sin imagen: {len(diagrams.missing)}; PNG sin uso borrados: {pruned}')
+        print(f'AVISO: {len(diagrams.missing)} diagramas sin imagen; no se borra ninguna imagen. ¿mmdc encuentra Chrome? (PUPPETEER_EXECUTABLE_PATH)')
+    print(f'escritos {len(upd) + len(new)} artículos ES y {len(en)} EN; diagramas sin imagen: {len(diagrams.missing)}; imágenes sin uso borradas: {pruned}')
 
 
 if __name__ == '__main__':

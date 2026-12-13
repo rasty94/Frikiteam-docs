@@ -2,7 +2,7 @@
 import sys
 
 sys.path.insert(0, 'scripts')
-from publish_to_astro import Diagrams, at_nine, convert_body, png_size, wp_slug, _inline_html, reading_min  # noqa: E402
+from publish_to_astro import Diagrams, Images, at_nine, convert_body, wp_slug, _inline_html, reading_min  # noqa: E402
 
 no_diagram = lambda code: None
 
@@ -67,26 +67,50 @@ def test_mermaid_con_y_sin_imagen():
 
 
 def test_diagramas_a_escala():
-    import shutil, struct, tempfile, zlib
+    import shutil, tempfile
     from pathlib import Path
+    from PIL import Image
     tmp = Path(tempfile.mkdtemp())
     (tmp / 'src' / 'content' / 'posts').mkdir(parents=True)
     d = Diagrams(tmp, render=False)
-    assert d('graph TD') is None and len(d.missing) == 1  # sin mmdc ni PNG previo, no hay imagen
+    assert d('graph TD') is None and len(d.missing) == 1  # sin mmdc ni imagen previa, no hay imagen
     name = d.missing[0]
-    chunk = lambda t, b: struct.pack('>I', len(b)) + t + b + struct.pack('>I', zlib.crc32(t + b))
-    png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 1568, 601, 8, 6, 0, 0, 0))
-    (d.dir / name).write_bytes(png)
-    assert png_size(d.dir / name) == (1568, 601)
-    assert d('graph TD') == (f'/diagrams/{name}', 784, 300)  # la mitad: el PNG va a escala 2 (601/2 redondea a 300)
-    # la escala es parte de la clave: cambiarla da otro nombre, y el PNG anterior se regenera
+    assert name.endswith('.webp')
+    Image.new('RGBA', (1568, 601)).save(d.dir / name, 'WEBP', lossless=True)
+    assert d('graph TD') == (f'/diagrams/{name}', 784, 300)  # la mitad: va a escala 2 (601/2 redondea a 300)
+    # la escala es parte de la clave: cambiarla da otro nombre, y la imagen anterior se regenera
     d.SCALE = 3
     assert d('graph TD') is None and d.missing[-1] != name
-    # prune borra el PNG que ya no enlaza ningún artículo y deja el que sí
-    (d.dir / 'mermaid-otro.png').write_bytes(png)
-    (tmp / 'src' / 'content' / 'posts' / 'a.md').write_text(f'<img src="/diagrams/{name}">')
-    assert d.prune() == 1 and (d.dir / name).exists() and not (d.dir / 'mermaid-otro.png').exists()
+    # prune borra lo que ya no enlaza ningún artículo (diagramas PNG de antes, imágenes viejas) y deja lo enlazado
+    for old in (d.dir / 'mermaid-otro.png', tmp / 'public' / 'img' / 'post' / 'viejo.png', tmp / 'public' / 'img' / 'post' / 'a.webp'):
+        old.parent.mkdir(parents=True, exist_ok=True)
+        old.write_bytes(b'x')
+    (tmp / 'src' / 'content' / 'posts' / 'a.md').write_text(f'<img src="/diagrams/{name}"> ![](/img/post/a.webp)')
+    assert d.prune() == 2 and (d.dir / name).exists() and (tmp / 'public' / 'img' / 'post' / 'a.webp').exists()
     shutil.rmtree(tmp)
+
+
+def test_imagenes_a_webp():
+    import shutil, tempfile
+    from pathlib import Path
+    from PIL import Image
+    import publish_to_astro as pta
+    tmp = Path(tempfile.mkdtemp())
+    docs = tmp / 'docs' / 'doc'
+    docs.mkdir(parents=True)
+    Image.new('RGB', (400, 300), 'white').save(docs / 'captura.png')
+    (docs / 'anim.gif').write_bytes(b'GIF89a')
+    old, pta.DOCS_ROOT = pta.DOCS_ROOT, tmp
+    try:
+        img = Images(tmp / 'astro', 'post', 'docs/doc/x.md')
+        assert img('captura.png') == '/img/post/captura.webp'  # PNG -> WebP sin pérdida, pesa menos
+        with Image.open(tmp / 'astro' / 'public' / 'img' / 'post' / 'captura.webp') as im:
+            assert im.size == (400, 300)
+        assert img('anim.gif') == '/img/post/anim.gif'  # GIF tal cual
+        assert img('https://x/y.png') == 'https://x/y.png'
+    finally:
+        pta.DOCS_ROOT = old
+        shutil.rmtree(tmp)
 
 
 def test_valla_larga_con_otra_dentro():
