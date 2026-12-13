@@ -20,6 +20,7 @@ import html
 import json
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import unicodedata
@@ -121,8 +122,12 @@ def _blocks(lines, ids, diagram, image, state):
                 j += 1
             block = lines[i:j + 1]
             code = '\n'.join(block[1:-1]) if j < n else '\n'.join(block[1:])
-            png = diagram(code) if info.split(' ')[0] == 'mermaid' else None
-            out += [f'![{_alt(state)}]({png})'] if png else block
+            fig = diagram(code) if info.split(' ')[0] == 'mermaid' else None
+            if fig:  # (ruta, ancho, alto): tamaño lógico contra el salto de maquetación; el enlace, para ampliarlo en móvil
+                src, w, h = fig
+                out.append(f'<a href="{src}"><img src="{src}" alt="{html.escape(_alt(state))}" width="{w}" height="{h}"></a>')
+            else:
+                out += block
             i = j + 1
             continue
         adm = _ADMON.match(line)
@@ -220,25 +225,29 @@ def render_post(meta, body):
 # ---------- diagramas ----------
 
 class Diagrams:
-    """mermaid -> PNG en public/diagrams/ con el tema del blog (mermaid-blog.json). El nombre sale del sha1 del tema
-    y del código: los ya generados se reutilizan, y cambiar el tema los regenera todos."""
+    """mermaid -> PNG en public/diagrams/ con el tema del blog (mermaid-blog.json), a escala SCALE para pantallas densas.
+    El nombre sale del sha1 de escala, tema y código: los ya generados se reutilizan, y cambiar la escala o el tema
+    los regenera todos (`prune` borra luego los que ya no enlaza nadie)."""
 
     THEME = DOCS_ROOT / 'mermaid-blog.json'
+    SCALE = 2
 
     def __init__(self, astro, render=True):
         self.dir, self.astro, self.render, self.missing = astro / 'public' / 'diagrams', astro, render, []
         self.theme = self.THEME.read_text(encoding='utf-8')
 
     def __call__(self, code):
+        """(ruta, ancho, alto) con el tamaño lógico (píxeles / SCALE), o None si no hay imagen."""
         code = code.strip()
-        name = f'mermaid-{hashlib.sha1((self.theme + code).encode("utf-8")).hexdigest()[:12]}.png'
+        key = f'scale={self.SCALE}\n' + self.theme + code
+        name = f'mermaid-{hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]}.png'
         target = self.dir / name
         if not target.exists():
             self.dir.mkdir(parents=True, exist_ok=True)
             if self.render:
                 src = target.with_suffix('.mmd')
                 src.write_text(code, encoding='utf-8')
-                cmd = ['mmdc', '-i', str(src), '-o', str(target), '-b', 'transparent', '-c', str(self.THEME)]
+                cmd = ['mmdc', '-i', str(src), '-o', str(target), '-b', 'transparent', '-c', str(self.THEME), '-s', str(self.SCALE)]
                 if (DOCS_ROOT / 'puppeteer-config.json').exists():
                     cmd += ['-p', str(DOCS_ROOT / 'puppeteer-config.json')]
                 try:
@@ -250,7 +259,26 @@ class Diagrams:
                     src.unlink(missing_ok=True)
             else:
                 self.missing.append(name)
-        return f'/diagrams/{name}' if target.exists() else None  # sin imagen, el bloque mermaid queda como está
+        if not target.exists():
+            return None  # sin imagen, el bloque mermaid queda como está
+        w, h = png_size(target)
+        return f'/diagrams/{name}', round(w / self.SCALE), round(h / self.SCALE)
+
+    def prune(self):
+        """Borra los PNG que ya no enlaza ningún artículo (los de otra escala u otro tema). Devuelve cuántos."""
+        refs = ''.join(p.read_text(encoding='utf-8') for p in (self.astro / 'src' / 'content').rglob('*.md'))
+        old = [p for p in self.dir.glob('mermaid-*.png') if p.name not in refs]
+        for p in old:
+            p.unlink()
+        return len(old)
+
+
+def png_size(path):
+    """Ancho y alto de un PNG, de su cabecera IHDR."""
+    with open(path, 'rb') as f:
+        head = f.read(24)
+    assert head[:8] == b'\x89PNG\r\n\x1a\n' and head[12:16] == b'IHDR', f'{path} no es un PNG'
+    return struct.unpack('>II', head[16:24])
 
 
 class Images:
@@ -411,7 +439,11 @@ def main():
     for slug, m, b in en:
         body = convert_body(b, m['title'], diagrams, Images(a.astro, slug, m['source']), lang='en')
         (en_dir / f'{slug}.md').write_text(render_post(m, body), encoding='utf-8')
-    print(f'escritos {len(upd) + len(new)} artículos ES y {len(en)} EN; diagramas sin imagen: {len(diagrams.missing)}')
+    # con --out los artículos de Astro no cambian; si falló algún render (mmdc sin Chrome, --no-render), podar borraría PNG buenos
+    pruned = 0 if a.out or diagrams.missing else diagrams.prune()
+    if diagrams.missing:
+        print(f'AVISO: {len(diagrams.missing)} diagramas sin imagen; no se borra ningún PNG. ¿mmdc encuentra Chrome? (PUPPETEER_EXECUTABLE_PATH)')
+    print(f'escritos {len(upd) + len(new)} artículos ES y {len(en)} EN; diagramas sin imagen: {len(diagrams.missing)}; PNG sin uso borrados: {pruned}')
 
 
 if __name__ == '__main__':

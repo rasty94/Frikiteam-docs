@@ -2,7 +2,7 @@
 import sys
 
 sys.path.insert(0, 'scripts')
-from publish_to_astro import at_nine, convert_body, wp_slug, _inline_html, reading_min  # noqa: E402
+from publish_to_astro import Diagrams, at_nine, convert_body, png_size, wp_slug, _inline_html, reading_min  # noqa: E402
 
 no_diagram = lambda code: None
 
@@ -56,11 +56,37 @@ def test_raw_de_jinja():
 def test_mermaid_con_y_sin_imagen():
     fence = '```mermaid\ngraph TD\n  A-->B\n```\n'
     assert body(fence) == fence  # sin imagen disponible el bloque queda como estaba
-    assert convert_body(fence, 'T', lambda code: '/diagrams/x.png') == '![Diagrama: T](/diagrams/x.png)\n'
+    fig = lambda code: ('/d.png', 392, 150)
+    # tamaño lógico (contra el salto de maquetación) y enlace al PNG para ampliarlo en móvil
+    assert convert_body(fence, 'T', fig) == '<a href="/d.png"><img src="/d.png" alt="Diagrama: T" width="392" height="150"></a>\n'
     # el texto alternativo es la sección en la que está el diagrama, también dentro de una admonición
-    out = convert_body('## Arquitectura de Ceph\n\n' + fence + '\n!!! note "N"\n    ' + fence.replace('\n', '\n    ').rstrip() + '\n', 'T', lambda c: '/d.png')
-    assert out.count('![Diagrama: Arquitectura de Ceph](/d.png)') == 2
-    assert '![Diagrama de flujo](/d.png)' in convert_body('## Diagrama de flujo\n\n' + fence, 'T', lambda c: '/d.png')  # sin repetir la palabra
+    out = convert_body('## Arquitectura de Ceph\n\n' + fence + '\n!!! note "N"\n    ' + fence.replace('\n', '\n    ').rstrip() + '\n', 'T', fig)
+    assert out.count('alt="Diagrama: Arquitectura de Ceph"') == 2
+    assert 'alt="Diagrama de flujo"' in convert_body('## Diagrama de flujo\n\n' + fence, 'T', fig)  # sin repetir la palabra
+    assert 'alt="Diagrama: &quot;A&quot; &amp; B"' in convert_body('## "A" & B\n\n' + fence, 'T', fig)
+
+
+def test_diagramas_a_escala():
+    import shutil, struct, tempfile, zlib
+    from pathlib import Path
+    tmp = Path(tempfile.mkdtemp())
+    (tmp / 'src' / 'content' / 'posts').mkdir(parents=True)
+    d = Diagrams(tmp, render=False)
+    assert d('graph TD') is None and len(d.missing) == 1  # sin mmdc ni PNG previo, no hay imagen
+    name = d.missing[0]
+    chunk = lambda t, b: struct.pack('>I', len(b)) + t + b + struct.pack('>I', zlib.crc32(t + b))
+    png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 1568, 601, 8, 6, 0, 0, 0))
+    (d.dir / name).write_bytes(png)
+    assert png_size(d.dir / name) == (1568, 601)
+    assert d('graph TD') == (f'/diagrams/{name}', 784, 300)  # la mitad: el PNG va a escala 2 (601/2 redondea a 300)
+    # la escala es parte de la clave: cambiarla da otro nombre, y el PNG anterior se regenera
+    d.SCALE = 3
+    assert d('graph TD') is None and d.missing[-1] != name
+    # prune borra el PNG que ya no enlaza ningún artículo y deja el que sí
+    (d.dir / 'mermaid-otro.png').write_bytes(png)
+    (tmp / 'src' / 'content' / 'posts' / 'a.md').write_text(f'<img src="/diagrams/{name}">')
+    assert d.prune() == 1 and (d.dir / name).exists() and not (d.dir / 'mermaid-otro.png').exists()
+    shutil.rmtree(tmp)
 
 
 def test_valla_larga_con_otra_dentro():
@@ -96,8 +122,8 @@ def test_titulos_sin_emoji_y_sin_indice_a_mano():
     out = body('## 📋 Tabla de Contenidos\n\n- [Uso](#uso)\n\n## 🎯 Uso\n\nTexto\n\n### ⚠️ Ojo\n')
     assert 'Tabla' not in out and '- [Uso]' not in out
     assert '<h2 id="uso">Uso</h2>' in out and '<h3 id="ojo">Ojo</h3>' in out
-    en = convert_body('## Table of Contents\n\n- [Use](#use)\n\n## Use\n\n```mermaid\ngraph LR\n```\n', 'T', lambda code: '/d.png', lang='en')
-    assert 'Table' not in en and '![Diagram: Use](/d.png)' in en
+    en = convert_body('## Table of Contents\n\n- [Use](#use)\n\n## Use\n\n```mermaid\ngraph LR\n```\n', 'T', lambda code: ('/d.png', 1, 1), lang='en')
+    assert 'Table' not in en and 'alt="Diagram: Use"' in en
 
 
 if __name__ == '__main__':
