@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Seguridad de la cadena de suministro de software: generación de SBOMs con Syft, escaneo, firma con Cosign/Rekor y niveles SLSA.">
+        <meta name="description" content="Cuatro preguntas sobre cada imagen que despliegas (qué lleva, qué fallos tiene, quién la construyó y si el clúster lo comprueba) y la herramienta que responde a cada una: Syft, Grype, Cosign y Kyverno.">
       
       
       
@@ -74,7 +74,7 @@
   
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Supply Chain Security: SBOM, SLSA y Firma de Imágenes - Frikiteam Docs" />
-<meta property="og:description" content="Seguridad de la cadena de suministro de software: generación de SBOMs con Syft, escaneo, firma con Cosign/Rekor y niveles SLSA." />
+<meta property="og:description" content="Cuatro preguntas sobre cada imagen que despliegas (qué lleva, qué fallos tiene, quién la construyó y si el clúster lo comprueba) y la herramienta que responde a cada una: Syft, Grype, Cosign y Kyverno." />
 <meta property="og:image" content="https://docs.frikiteam.es/assets/images/social/doc/cybersecurity/supply_chain_security.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
@@ -82,7 +82,7 @@
 <meta property="og:url" content="https://docs.frikiteam.es/doc/cybersecurity/supply_chain_security/" />
 <meta property="twitter:card" content="summary_large_image" />
 <meta property="twitter:title" content="Supply Chain Security: SBOM, SLSA y Firma de Imágenes - Frikiteam Docs" />
-<meta property="twitter:description" content="Seguridad de la cadena de suministro de software: generación de SBOMs con Syft, escaneo, firma con Cosign/Rekor y niveles SLSA." />
+<meta property="twitter:description" content="Cuatro preguntas sobre cada imagen que despliegas (qué lleva, qué fallos tiene, quién la construyó y si el clúster lo comprueba) y la herramienta que responde a cada una: Syft, Grype, Cosign y Kyverno." />
 <meta property="twitter:image" content="https://docs.frikiteam.es/assets/images/social/doc/cybersecurity/supply_chain_security.png" />
 </head>
   
@@ -103,7 +103,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#seguridad-de-la-cadena-de-suministro-supply-chain" class="md-skip">
+        <a href="#seguridad-de-la-cadena-de-suministro" class="md-skip">
           Saltar a contenido
         </a>
       
@@ -9448,10 +9448,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#objetivos" class="md-nav__link">
+  <a href="#el-problema" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Objetivos
+        El problema
       
     </span>
   </a>
@@ -9459,10 +9459,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#sboms-con-syft" class="md-nav__link">
+  <a href="#1-que-lleva-la-imagen-sbom-con-syft" class="md-nav__link">
     <span class="md-ellipsis">
       
-        SBOMs con Syft
+        1. Qué lleva la imagen: SBOM con Syft
       
     </span>
   </a>
@@ -9470,10 +9470,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#escaneo-de-vulnerabilidades" class="md-nav__link">
+  <a href="#2-que-fallos-conocidos-tiene-escaneo" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Escaneo de Vulnerabilidades
+        2. Qué fallos conocidos tiene: escaneo
       
     </span>
   </a>
@@ -9481,10 +9481,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#firma-y-verificacion-con-cosign-sigstore" class="md-nav__link">
+  <a href="#3-quien-la-construyo-firma-con-cosign" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Firma y Verificación con Cosign (Sigstore)
+        3. Quién la construyó: firma con Cosign
       
     </span>
   </a>
@@ -9492,10 +9492,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#registro-en-rekor" class="md-nav__link">
+  <a href="#4-que-el-cluster-lo-compruebe-kyverno" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Registro en Rekor
+        4. Que el clúster lo compruebe: Kyverno
       
     </span>
   </a>
@@ -9503,10 +9503,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#slsa-niveles-de-garantia" class="md-nav__link">
+  <a href="#slsa-en-pocas-palabras" class="md-nav__link">
     <span class="md-ellipsis">
       
-        SLSA: Niveles de Garantía
+        SLSA, en pocas palabras
       
     </span>
   </a>
@@ -9514,21 +9514,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#politicas-de-admision-kubernetes" class="md-nav__link">
+  <a href="#por-donde-empezar" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Políticas de Admisión (Kubernetes)
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#checklist-rapido" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Checklist Rápido
+        Por dónde empezar
       
     </span>
   </a>
@@ -10145,7 +10134,7 @@
 
               
               <article class="md-content__inner md-typeset">
-                <div class="document-metadata"><span class="md-badge md-badge--yellow">Intermedio</span><span class="md-badge md-badge--secondary">Tiempo estimado: 6 min</span><span class="md-badge md-badge--primary">Categoría: Ciberseguridad</span><span class="md-badge md-badge--green">Publicado</span></div>
+                <div class="document-metadata"><span class="md-badge md-badge--yellow">Intermedio</span><span class="md-badge md-badge--secondary">Tiempo estimado: 10 min</span><span class="md-badge md-badge--primary">Categoría: Ciberseguridad</span><span class="md-badge md-badge--green">Publicado</span></div>
                   
 
   <nav class="md-tags" >
@@ -10176,114 +10165,162 @@
   
 
 
-<h1 id="seguridad-de-la-cadena-de-suministro-supply-chain">Seguridad de la Cadena de Suministro (Supply Chain)<a class="headerlink" href="#seguridad-de-la-cadena-de-suministro-supply-chain" title="Permanent link">&para;</a></h1>
-<p>Puedes endurecer el servidor al milímetro y seguir desplegando código comprometido si alguien manipula una imagen base, una dependencia o el propio <em>runner</em> de CI. Asegurar la cadena de suministro consiste en poder demostrar qué lleva exactamente cada artefacto y quién lo construyó: SBOMs con Syft, escaneo con Grype/Trivy, firma verificable con Cosign/Rekor y niveles SLSA.</p>
-<h2 id="objetivos">Objetivos<a class="headerlink" href="#objetivos" title="Permanent link">&para;</a></h2>
-<ul>
-<li>Generar SBOMs reproducibles (Syft)</li>
-<li>Escanear vulnerabilidades (Grype/Trivy)</li>
-<li>Firmar y verificar imágenes (Sigstore/Cosign)</li>
-<li>Registrar evidencia de verificación (Rekor)</li>
-<li>Elevar garantías con SLSA (nivel 3 recomendado)</li>
-</ul>
-<h2 id="sboms-con-syft">SBOMs con Syft<a class="headerlink" href="#sboms-con-syft" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="c1"># Generar SBOM (CycloneDX o SPDX)</span>
-syft<span class="w"> </span>scan<span class="w"> </span>myapp:latest<span class="w"> </span>-o<span class="w"> </span>cyclonedx-json<span class="w"> </span>&gt;<span class="w"> </span>sbom.json
-
-<span class="c1"># Para repositorios</span>
-syft<span class="w"> </span>dir:./<span class="w"> </span>-o<span class="w"> </span>spdx-json<span class="w"> </span>&gt;<span class="w"> </span>repo-sbom.json
+<h1 id="seguridad-de-la-cadena-de-suministro">Seguridad de la cadena de suministro<a class="headerlink" href="#seguridad-de-la-cadena-de-suministro" title="Permanent link">&para;</a></h1>
+<h2 id="el-problema">El problema<a class="headerlink" href="#el-problema" title="Permanent link">&para;</a></h2>
+<p>Puedes endurecer el servidor al milímetro y aun así desplegar código comprometido: basta con que alguien manipule una imagen base, una dependencia o el <em>runner</em> de CI que construye tus imágenes. El servidor hará exactamente lo que le pidas, con una imagen que no es la que crees.</p>
+<p>Asegurar la cadena de suministro es poder responder a cuatro preguntas sobre cada imagen que despliegas:</p>
+<table>
+<thead>
+<tr>
+<th>Pregunta</th>
+<th>Respuesta</th>
+<th>Herramienta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>¿Qué lleva dentro?</td>
+<td>Un inventario de paquetes (SBOM)</td>
+<td>Syft</td>
+</tr>
+<tr>
+<td>¿Qué fallos conocidos tiene?</td>
+<td>Un escaneo contra bases de vulnerabilidades</td>
+<td>Grype o Trivy</td>
+</tr>
+<tr>
+<td>¿Quién la construyó?</td>
+<td>Una firma ligada a tu CI, en un registro público</td>
+<td>Cosign (Sigstore)</td>
+</tr>
+<tr>
+<td>¿Lo comprueba alguien al desplegar?</td>
+<td>Una política que rechaza lo que no está firmado</td>
+<td>Kyverno</td>
+</tr>
+</tbody>
+</table>
+<p>Esta página recorre las cuatro en ese orden. Puedes quedarte en la segunda y ya habrás ganado mucho; la tercera y la cuarta son las que cierran la puerta.</p>
+<div class="admonition note">
+<p class="admonition-title">Qué se ha probado</p>
+<p>Los comandos y la política siguen la documentación de Syft, Grype, Cosign 3.1 y Kyverno 1.20 (diciembre de 2026). No se han probado de principio a fin en un clúster para esta página: revisa las versiones que uses.</p>
+</div>
+<h2 id="1-que-lleva-la-imagen-sbom-con-syft">1. Qué lleva la imagen: SBOM con Syft<a class="headerlink" href="#1-que-lleva-la-imagen-sbom-con-syft" title="Permanent link">&para;</a></h2>
+<p>Un SBOM (<em>Software Bill of Materials</em>) es la lista de todo lo que hay en la imagen: paquetes del sistema, librerías, versiones. Sin él, cuando sale una vulnerabilidad grave, la pregunta «¿nos afecta?» se responde a mano, imagen por imagen.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Formato CycloneDX; Syft también saca SPDX (-o spdx-json)</span>
+syft<span class="w"> </span>scan<span class="w"> </span>myregistry.example.com/myapp:1.2.3<span class="w"> </span>-o<span class="w"> </span>cyclonedx-json<span class="w"> </span>&gt;<span class="w"> </span>sbom.json
 </code></pre></div>
-<p>Buenas prácticas:
-- Incluir SBOM en artefactos de release
-- Versionar SBOMs y publicarlos junto a la imagen
-- Validar formato con herramientas CycloneDX/SPDX</p>
-<h2 id="escaneo-de-vulnerabilidades">Escaneo de Vulnerabilidades<a class="headerlink" href="#escaneo-de-vulnerabilidades" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="c1"># Grype contra imagen</span>
-grype<span class="w"> </span>myregistry/myapp:1.2.3<span class="w"> </span>--fail-on<span class="w"> </span>high
-
-<span class="c1"># Trivy contra Dockerfile y FS</span>
-trivy<span class="w"> </span>image<span class="w"> </span>myregistry/myapp:1.2.3<span class="w"> </span>--severity<span class="w"> </span>HIGH,CRITICAL
-trivy<span class="w"> </span>fs<span class="w"> </span>.<span class="w"> </span>--scanners<span class="w"> </span>vuln,secret,misconfig
+<p>Genéralo en el mismo <em>pipeline</em> que construye la imagen y guárdalo con ella (en el paso 3 lo adjuntamos firmado).</p>
+<h2 id="2-que-fallos-conocidos-tiene-escaneo">2. Qué fallos conocidos tiene: escaneo<a class="headerlink" href="#2-que-fallos-conocidos-tiene-escaneo" title="Permanent link">&para;</a></h2>
+<p>Con el SBOM en la mano, Grype lo cruza con las bases de vulnerabilidades sin volver a descargar la imagen:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Falla (código de salida distinto de 0) si hay algo de gravedad alta o crítica</span>
+grype<span class="w"> </span>sbom:./sbom.json<span class="w"> </span>--fail-on<span class="w"> </span>high
 </code></pre></div>
-<p>Integración CI:
-- Fail temprano con <code>--fail-on</code> en niveles altos
-- Exportar reportes SARIF para GitHub Security</p>
-<h2 id="firma-y-verificacion-con-cosign-sigstore">Firma y Verificación con Cosign (Sigstore)<a class="headerlink" href="#firma-y-verificacion-con-cosign-sigstore" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="c1"># Autenticación contra el registro (no es el login OIDC: la firma keyless lo pide sola)</span>
-cosign<span class="w"> </span>login<span class="w"> </span>myregistry.example.com
+<p>Trivy hace lo mismo y además revisa el repositorio en busca de secretos y configuraciones peligrosas:</p>
+<div class="highlight"><pre><span></span><code>trivy<span class="w"> </span>image<span class="w"> </span>--severity<span class="w"> </span>HIGH,CRITICAL<span class="w"> </span>myregistry.example.com/myapp:1.2.3
+trivy<span class="w"> </span>fs<span class="w"> </span>--scanners<span class="w"> </span>vuln,secret,misconfig<span class="w"> </span>.
+</code></pre></div>
+<p>Pon uno de los dos en la CI con el umbral en «alta»: si lo pones en «media» desde el primer día, la CI estará en rojo siempre y acabarás ignorándola. Cómo integrarlo con detalle está en <a href="../ci_security_scanning/">CI Security Scanning</a>.</p>
+<h2 id="3-quien-la-construyo-firma-con-cosign">3. Quién la construyó: firma con Cosign<a class="headerlink" href="#3-quien-la-construyo-firma-con-cosign" title="Permanent link">&para;</a></h2>
+<p>Firmar una imagen permite comprobar después que la construyó tu CI y no otra persona. Con Cosign no hace falta gestionar claves: en modo <em>keyless</em>, la CI se identifica con su token OIDC, Sigstore emite un certificado de unos minutos ligado a esa identidad y la firma queda anotada en Rekor, un registro público que no se puede reescribir.</p>
+<p>En GitHub Actions, el <em>job</em> necesita permiso para pedir ese token:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">permissions</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">contents</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">read</span>
+<span class="w">  </span><span class="nt">packages</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">write</span>
+<span class="w">  </span><span class="nt">id-token</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">write</span><span class="w">   </span><span class="c1"># el token OIDC con el que firma Cosign</span>
+</code></pre></div>
+<p>Firma siempre por <em>digest</em>, nunca por etiqueta: una etiqueta se puede mover a otra imagen, un <em>digest</em> no.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Cosign usa las credenciales del registro que ya tengas (docker login)</span>
+cosign<span class="w"> </span>sign<span class="w"> </span>--yes<span class="w"> </span>myregistry.example.com/myapp@sha256:&lt;digest&gt;
 
-<span class="c1"># Firma keyless con OIDC (GitHub/GitLab/Workload Identity)</span>
-cosign<span class="w"> </span>sign<span class="w"> </span>--yes<span class="w"> </span>myregistry/myapp@sha256:&lt;digest&gt;
-
-<span class="c1"># Verificación (incluye identidad y provisión)</span>
-cosign<span class="w"> </span>verify<span class="w"> </span>myregistry/myapp@sha256:&lt;digest&gt;<span class="w"> </span><span class="se">\</span>
+<span class="c1"># Adjunta el SBOM a la imagen, firmado igual que ella</span>
+cosign<span class="w"> </span>attest<span class="w"> </span>--yes<span class="w"> </span>--type<span class="w"> </span>cyclonedx<span class="w"> </span>--predicate<span class="w"> </span>sbom.json<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>myregistry.example.com/myapp@sha256:&lt;digest&gt;
+</code></pre></div>
+<p>Para verificar hay que decir <strong>quién</strong> debe haber firmado: el <em>workflow</em> exacto y el emisor del token. Verificar solo «que hay una firma» no sirve, porque cualquiera puede firmar con su propia cuenta.</p>
+<div class="highlight"><pre><span></span><code>cosign<span class="w"> </span>verify<span class="w"> </span>myregistry.example.com/myapp@sha256:&lt;digest&gt;<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--certificate-identity<span class="w"> </span><span class="s2">"https://github.com/org/repo/.github/workflows/release.yml@refs/heads/main"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--certificate-oidc-issuer<span class="w"> </span><span class="s2">"https://token.actions.githubusercontent.com"</span>
 </code></pre></div>
-<p>Recomendaciones:
-- Usar keyless con OIDC (menos gestión de claves)
-- Requerir verificación en el clúster (Admission Controller)</p>
-<h2 id="registro-en-rekor">Registro en Rekor<a class="headerlink" href="#registro-en-rekor" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="c1"># Firmar un artefacto suelto: la firma keyless queda registrada en Rekor</span>
-cosign<span class="w"> </span>sign-blob<span class="w"> </span>--yes<span class="w"> </span>--bundle<span class="w"> </span>release.tar.gz.bundle<span class="w"> </span>release.tar.gz
-
-<span class="c1"># Buscar evidencia</span>
-rekor-cli<span class="w"> </span>search<span class="w"> </span>--artifact<span class="w"> </span>release.tar.gz
-</code></pre></div>
-<h2 id="slsa-niveles-de-garantia">SLSA: Niveles de Garantía<a class="headerlink" href="#slsa-niveles-de-garantia" title="Permanent link">&para;</a></h2>
-<ul>
-<li>Build L0: sin garantías (la escala de SLSA 1.0 sustituyó a los antiguos niveles 1-4)</li>
-<li>Build L1: existe provenance que describe cómo se construyó el artefacto</li>
-<li>Build L2: build en una plataforma alojada que firma la provenance</li>
-<li>Build L3: plataforma endurecida que aísla los builds entre sí y protege la clave de firma</li>
-</ul>
-<p>Guía práctica:
-- Build en entornos aislados (ephemeral runners)
-- Generar provenance (<code>attestations</code>) y asociarlas a la imagen
-- Validar provenance en deployment (policy-as-code)</p>
-<h2 id="politicas-de-admision-kubernetes">Políticas de Admisión (Kubernetes)<a class="headerlink" href="#politicas-de-admision-kubernetes" title="Permanent link">&para;</a></h2>
-<p>Ejemplo OPA Gatekeeper que exige firma verificada:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">templates.gatekeeper.sh/v1</span>
-<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ConstraintTemplate</span>
+<h2 id="4-que-el-cluster-lo-compruebe-kyverno">4. Que el clúster lo compruebe: Kyverno<a class="headerlink" href="#4-que-el-cluster-lo-compruebe-kyverno" title="Permanent link">&para;</a></h2>
+<p>Firmar no sirve de nada si nadie mira la firma antes de arrancar el contenedor. En Kubernetes eso lo hace un controlador de admisión. Esta política de Kyverno, adaptada del ejemplo oficial, exige que las imágenes de <code>myapp</code> estén firmadas por el <em>workflow</em> de release:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">policies.kyverno.io/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ImageValidatingPolicy</span>
 <span class="nt">metadata</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">k8sverifiedimages</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">imagenes-firmadas</span>
 <span class="nt">spec</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">crd</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">names</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">K8sVerifiedImages</span>
-<span class="w">  </span><span class="nt">targets</span><span class="p">:</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">admission.k8s.gatekeeper.sh</span>
-<span class="w">      </span><span class="nt">rego</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
-<span class="w">        </span><span class="no">package k8sverifiedimages</span>
-
-<span class="w">        </span><span class="no">violation[{</span>
-<span class="w">          </span><span class="no">"msg": msg,</span>
-<span class="w">          </span><span class="no">"details": {}}] {</span>
-<span class="w">          </span><span class="no">input.review.kind.kind == "Pod"</span>
-<span class="w">          </span><span class="no">some i</span>
-<span class="w">          </span><span class="no">img := input.review.object.spec.containers[i].image</span>
-<span class="w">          </span><span class="no">not startswith(img, "myregistry.example.com/")</span>
-<span class="w">          </span><span class="no">msg := sprintf("Imagen no permitida o sin firma verificada: %s", [img])</span>
-<span class="w">        </span><span class="no">}</span>
+<span class="w">  </span><span class="c1"># Primero solo avisa; cuando el informe salga limpio, cámbialo a [Deny]</span>
+<span class="w">  </span><span class="nt">validationActions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Audit</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">webhookConfiguration</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">timeoutSeconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
+<span class="w">  </span><span class="nt">matchConstraints</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">resourceRules</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">apiGroups</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">""</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">apiVersions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"v1"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">operations</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"CREATE"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"UPDATE"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"pods"</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">matchImageReferences</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">glob</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myregistry.example.com/myapp:*</span>
+<span class="w">  </span><span class="nt">attestors</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">release</span>
+<span class="w">    </span><span class="nt">cosign</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">keyless</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">identities</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">issuer</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://token.actions.githubusercontent.com</span>
+<span class="w">          </span><span class="nt">subject</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://github.com/org/repo/.github/workflows/release.yml@refs/heads/main</span>
+<span class="w">      </span><span class="nt">ctlog</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://rekor.sigstore.dev</span>
+<span class="w">  </span><span class="nt">variables</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">allImages</span>
+<span class="w">    </span><span class="nt">expression</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;-</span>
+<span class="w">      </span><span class="no">images.?containers.orValue([]) + images.?initContainers.orValue([]) +</span>
+<span class="w">      </span><span class="no">images.?ephemeralContainers.orValue([])</span>
+<span class="w">  </span><span class="nt">validations</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">expression</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;-</span>
+<span class="w">      </span><span class="no">variables.allImages.map(image, verifyImageSignatures(image, [attestors.release])).all(count, count &gt; 0)</span>
+<span class="w">    </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">La imagen tiene que estar firmada por el workflow de release.</span>
 </code></pre></div>
-<h2 id="checklist-rapido">Checklist Rápido<a class="headerlink" href="#checklist-rapido" title="Permanent link">&para;</a></h2>
-<ul>
-<li>SBOM generado y publicado</li>
-<li>Escaneo automático en CI/CD</li>
-<li>Firma/verificación de imágenes habilitada</li>
-<li>Políticas de admisión que bloquean imágenes no verificadas</li>
-<li>Evidencias registradas en Rekor</li>
-<li>Objetivo SLSA ≥ 3 documentado</li>
-</ul>
+<p>Empieza en <code>Audit</code>: así ves qué se habría rechazado (imágenes de terceros, despliegues antiguos sin firmar) sin tirar nada. Cuando el informe salga limpio, pasa a <code>Deny</code>.</p>
+<h2 id="slsa-en-pocas-palabras">SLSA, en pocas palabras<a class="headerlink" href="#slsa-en-pocas-palabras" title="Permanent link">&para;</a></h2>
+<p>SLSA es una escala para medir cuánto te puedes fiar de cómo se construyó un artefacto. En su versión 1.0, los niveles de <em>build</em> son:</p>
+<table>
+<thead>
+<tr>
+<th>Nivel</th>
+<th>Qué exige</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1</td>
+<td>Existe una procedencia (<em>provenance</em>) que describe cómo se construyó</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>El build corre en una plataforma alojada que firma esa procedencia</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>La plataforma aísla cada build y protege la clave de firma</td>
+</tr>
+</tbody>
+</table>
+<p>Ojo: firmar la imagen (paso 3) no es lo mismo que la procedencia. La firma dice quién la construyó; la procedencia, cómo y a partir de qué código, y para L2 la tiene que generar y firmar la propia plataforma de CI. Los niveles altos dependen sobre todo de esa plataforma, no de tu <em>pipeline</em>: no te obsesiones con el número antes de tener los cuatro pasos funcionando.</p>
+<h2 id="por-donde-empezar">Por dónde empezar<a class="headerlink" href="#por-donde-empezar" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Escaneo en la CI con umbral alto (paso 2). Es lo que más evita por lo que cuesta.</li>
+<li>SBOM en cada release (paso 1).</li>
+<li>Firma <em>keyless</em> y verificación a mano (paso 3).</li>
+<li>Kyverno en <code>Audit</code> y, cuando no dé avisos, en <code>Deny</code> (paso 4).</li>
+</ol>
 <h2 id="referencias">Referencias<a class="headerlink" href="#referencias" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="https://slsa.dev/spec/v1.0/levels">SLSA 1.0: niveles</a></li>
-<li><a href="https://docs.sigstore.dev/cosign/signing/overview/">Sigstore: firmar con cosign</a></li>
 <li><a href="https://github.com/anchore/syft">Syft</a></li>
 <li><a href="https://github.com/anchore/grype">Grype</a></li>
 <li><a href="https://trivy.dev/latest/docs/">Trivy: documentación</a></li>
-<li><a href="https://open-policy-agent.github.io/gatekeeper/website/docs/">OPA Gatekeeper</a></li>
+<li><a href="https://docs.sigstore.dev/cosign/signing/overview/">Sigstore: firmar con cosign</a></li>
+<li><a href="https://kyverno.io/docs/policy-types/image-validating-policy/">Kyverno: ImageValidatingPolicy</a></li>
+<li><a href="https://slsa.dev/spec/v1.0/levels">SLSA 1.0: niveles</a></li>
 <li><a href="../ci_security_scanning/">CI Security Scanning: SAST, DAST y Contenedores</a></li>
 <li><a href="../trivy_operator/">Trivy Operator: Escaneo Continuo en Kubernetes</a></li>
 <li><a href="../../docker/docker_security/">Docker — Seguridad: hardening, secretos y escaneo</a></li>
