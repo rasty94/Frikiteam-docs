@@ -1,147 +1,169 @@
 ---
 title: "Supply Chain Security: SBOM, SLSA and Image Signing"
-description: "Software supply chain security: generating SBOMs with Syft, scanning, signing with Cosign/Rekor and SLSA levels."
-updated: 2026-10-11
+description: "Four questions about every image you deploy (what is inside, which known flaws it has, who built it and whether the cluster checks it) and the tool that answers each one: Syft, Grype, Cosign and Kyverno."
+updated: 2026-12-14
 tags: ['cybersecurity', 'supply-chain']
 difficulty: intermediate
-estimated_time: 6 min
+estimated_time: 10 min
 category: Cybersecurity
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-14
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
 ---
 
-# Software Supply Chain Security
+# Software supply chain security
 
-You can harden a server down to the kernel and still ship compromised code if someone tampers with a base image, a dependency or the CI runner itself. Supply chain security is about proving what is inside every artifact and who built it: SBOMs with Syft, scanning with Grype/Trivy, verifiable signing with Cosign/Rekor and SLSA levels.
+## The problem
 
-## Goals
+You can harden a server down to the last setting and still deploy compromised code: all it takes is someone tampering with a base image, a dependency or the CI *runner* that builds your images. The server will do exactly what you ask, with an image that is not the one you think.
 
-- Generate reproducible SBOMs (Syft)
-- Scan for vulnerabilities (Grype/Trivy)
-- Sign and verify images (Sigstore/Cosign)
-- Record verification evidence (Rekor)
-- Raise assurance with SLSA (level 3 recommended)
+Securing the supply chain means being able to answer four questions about every image you deploy:
 
-## SBOMs with Syft
+| Question | Answer | Tool |
+|---|---|---|
+| What is inside? | An inventory of packages (SBOM) | Syft |
+| Which known flaws does it have? | A scan against vulnerability databases | Grype or Trivy |
+| Who built it? | A signature tied to your CI, in a public log | Cosign (Sigstore) |
+| Does anyone check it at deploy time? | A policy that rejects what is not signed | Kyverno |
+
+This page goes through the four in that order. You can stop after the second and you will already have gained a lot; the third and fourth are the ones that close the door.
+
+!!! note "What has been tested"
+    The commands and the policy follow the documentation of Syft, Grype, Cosign 3.1 and Kyverno 1.20 (December 2026). They have not been tested end to end on a cluster for this page: check the versions you use.
+
+## 1. What is inside the image: SBOM with Syft
+
+An SBOM (*Software Bill of Materials*) is the list of everything in the image: system packages, libraries, versions. Without one, when a serious vulnerability comes out, the question "are we affected?" gets answered by hand, image by image.
 
 ```bash
-# Generate an SBOM (CycloneDX or SPDX)
-syft scan myapp:latest -o cyclonedx-json > sbom.json
-
-# For repositories
-syft dir:./ -o spdx-json > repo-sbom.json
+# CycloneDX format; Syft can also output SPDX (-o spdx-json)
+syft scan myregistry.example.com/myapp:1.2.3 -o cyclonedx-json > sbom.json
 ```
 
-Best practices:
-- Ship the SBOM as part of your release artifacts
-- Version SBOMs and publish them alongside the image
-- Validate the format with CycloneDX/SPDX tooling
+Generate it in the same *pipeline* that builds the image and keep it with the image (in step 3 we attach it, signed).
 
-## Vulnerability Scanning
+## 2. Which known flaws it has: scanning
+
+With the SBOM in hand, Grype matches it against vulnerability databases without pulling the image again:
 
 ```bash
-# Grype against an image
-grype myregistry/myapp:1.2.3 --fail-on high
-
-# Trivy against a Dockerfile and the filesystem
-trivy image myregistry/myapp:1.2.3 --severity HIGH,CRITICAL
-trivy fs . --scanners vuln,secret,misconfig
+# Fails (non-zero exit code) if anything is high or critical
+grype sbom:./sbom.json --fail-on high
 ```
 
-CI integration:
-- Fail fast with `--fail-on` at high severities
-- Export SARIF reports for GitHub Security
-
-## Signing and Verification with Cosign (Sigstore)
+Trivy does the same and also checks the repository for secrets and dangerous configuration:
 
 ```bash
-# Authenticate against the registry (not the OIDC login: keyless signing asks for it itself)
-cosign login myregistry.example.com
+trivy image --severity HIGH,CRITICAL myregistry.example.com/myapp:1.2.3
+trivy fs --scanners vuln,secret,misconfig .
+```
 
-# Keyless signing with OIDC (GitHub/GitLab/Workload Identity)
-cosign sign --yes myregistry/myapp@sha256:<digest>
+Put one of them in CI with the threshold at "high": if you set it to "medium" from day one, CI will be red all the time and you will end up ignoring it. How to integrate it in detail is in [CI Security Scanning](ci_security_scanning.md).
 
-# Verification (checks identity and provenance)
-cosign verify myregistry/myapp@sha256:<digest> \
+## 3. Who built it: signing with Cosign
+
+Signing an image lets you check later that your CI built it and nobody else. With Cosign you do not need to manage keys: in *keyless* mode, CI identifies itself with its OIDC token, Sigstore issues a certificate valid for a few minutes tied to that identity, and the signature is recorded in Rekor, a public log that cannot be rewritten.
+
+In GitHub Actions, the *job* needs permission to request that token:
+
+```yaml
+permissions:
+  contents: read
+  packages: write
+  id-token: write   # the OIDC token Cosign signs with
+```
+
+Always sign by *digest*, never by tag: a tag can be moved to another image, a *digest* cannot.
+
+```bash
+# Cosign uses the registry credentials you already have (docker login)
+cosign sign --yes myregistry.example.com/myapp@sha256:<digest>
+
+# Attach the SBOM to the image, signed just like it
+cosign attest --yes --type cyclonedx --predicate sbom.json \
+  myregistry.example.com/myapp@sha256:<digest>
+```
+
+To verify, you have to say **who** must have signed: the exact *workflow* and the token issuer. Checking only "that there is a signature" is useless, because anyone can sign with their own account.
+
+```bash
+cosign verify myregistry.example.com/myapp@sha256:<digest> \
   --certificate-identity "https://github.com/org/repo/.github/workflows/release.yml@refs/heads/main" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 ```
 
-Recommendations:
-- Prefer keyless with OIDC (far less key management)
-- Enforce verification inside the cluster (Admission Controller)
+## 4. Making the cluster check it: Kyverno
 
-## Recording in Rekor
-
-```bash
-# Sign a standalone artifact: the keyless signature is recorded in Rekor
-cosign sign-blob --yes --bundle release.tar.gz.bundle release.tar.gz
-
-# Look up the evidence
-rekor-cli search --artifact release.tar.gz
-```
-
-## SLSA: Assurance Levels
-
-- Build L0: no guarantees (SLSA 1.0 replaced the old levels 1-4 with this track)
-- Build L1: provenance exists describing how the artifact was built
-- Build L2: build on a hosted platform that signs the provenance
-- Build L3: hardened platform that isolates builds from each other and protects the signing key
-
-Practical guidance:
-- Build in isolated environments (ephemeral runners)
-- Generate provenance (`attestations`) and attach it to the image
-- Validate provenance at deploy time (policy-as-code)
-
-## Admission Policies (Kubernetes)
-
-An OPA Gatekeeper example that requires a verified signature:
+Signing is pointless if nobody looks at the signature before the container starts. In Kubernetes that is the job of an admission controller. This Kyverno policy, adapted from the official example, requires `myapp` images to be signed by the release *workflow*:
 
 ```yaml
-apiVersion: templates.gatekeeper.sh/v1
-kind: ConstraintTemplate
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
 metadata:
-  name: k8sverifiedimages
+  name: signed-images
 spec:
-  crd:
-    spec:
-      names:
-        kind: K8sVerifiedImages
-  targets:
-    - target: admission.k8s.gatekeeper.sh
-      rego: |
-        package k8sverifiedimages
-
-        violation[{
-          "msg": msg,
-          "details": {}}] {
-          input.review.kind.kind == "Pod"
-          some i
-          img := input.review.object.spec.containers[i].image
-          not startswith(img, "myregistry.example.com/")
-          msg := sprintf("Image not allowed or signature not verified: %s", [img])
-        }
+  # Only report at first; when the report comes out clean, change it to [Deny]
+  validationActions: [Audit]
+  webhookConfiguration:
+    timeoutSeconds: 30
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [""]
+      apiVersions: ["v1"]
+      operations: ["CREATE", "UPDATE"]
+      resources: ["pods"]
+  matchImageReferences:
+  - glob: myregistry.example.com/myapp:*
+  attestors:
+  - name: release
+    cosign:
+      keyless:
+        identities:
+        - issuer: https://token.actions.githubusercontent.com
+          subject: https://github.com/org/repo/.github/workflows/release.yml@refs/heads/main
+      ctlog:
+        url: https://rekor.sigstore.dev
+  variables:
+  - name: allImages
+    expression: >-
+      images.?containers.orValue([]) + images.?initContainers.orValue([]) +
+      images.?ephemeralContainers.orValue([])
+  validations:
+  - expression: >-
+      variables.allImages.map(image, verifyImageSignatures(image, [attestors.release])).all(count, count > 0)
+    message: The image must be signed by the release workflow.
 ```
 
-## Quick Checklist
+Start in `Audit`: that way you see what would have been rejected (third-party images, old unsigned deployments) without breaking anything. When the report comes out clean, switch to `Deny`.
 
-- SBOM generated and published
-- Automated scanning in CI/CD
-- Image signing/verification enabled
-- Admission policies blocking unverified images
-- Evidence recorded in Rekor
-- A documented SLSA ≥ 3 target
+## SLSA, in a few words
+
+SLSA is a scale for how much you can trust the way an artifact was built. In version 1.0, the *build* levels are:
+
+| Level | What it requires |
+|---|---|
+| L1 | Provenance exists that describes how it was built |
+| L2 | The build runs on a hosted platform that signs that provenance |
+| L3 | The platform isolates each build and protects the signing key |
+
+Note: signing the image (step 3) is not the same as provenance. The signature says who built it; provenance says how and from which code, and for L2 the CI platform itself has to generate and sign it. The higher levels depend mostly on that platform, not on your *pipeline*: do not obsess over the number before you have the four steps working.
+
+## Where to start
+
+1. Scanning in CI with a high threshold (step 2). It prevents the most for what it costs.
+2. An SBOM for every release (step 1).
+3. *Keyless* signing and manual verification (step 3).
+4. Kyverno in `Audit` and, when it stops reporting, in `Deny` (step 4).
 
 ## References
 
-- [SLSA 1.0: levels](https://slsa.dev/spec/v1.0/levels)
-- [Sigstore: signing with cosign](https://docs.sigstore.dev/cosign/signing/overview/)
 - [Syft](https://github.com/anchore/syft)
 - [Grype](https://github.com/anchore/grype)
 - [Trivy: documentation](https://trivy.dev/latest/docs/)
-- [OPA Gatekeeper](https://open-policy-agent.github.io/gatekeeper/website/docs/)
+- [Sigstore: signing with cosign](https://docs.sigstore.dev/cosign/signing/overview/)
+- [Kyverno: ImageValidatingPolicy](https://kyverno.io/docs/policy-types/image-validating-policy/)
+- [SLSA 1.0: levels](https://slsa.dev/spec/v1.0/levels)
 - [CI Security Scanning: SAST, DAST and Containers](ci_security_scanning.md)
 - [Trivy Operator: Continuous Scanning in Kubernetes](trivy_operator.md)
 - [Docker — Security: hardening, secrets and scanning](../docker/docker_security.md)
