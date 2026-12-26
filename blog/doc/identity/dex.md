@@ -17,7 +17,7 @@ Un contenedor, un fichero de configuración y un volumen:
 ```yaml
 services:
   dex:
-    image: ghcr.io/dexidp/dex:v2.46.1
+    image: ghcr.io/rasty94/dex:fork-v2.4.0
     restart: unless-stopped
     command: ["dex", "serve", "/etc/dex/config.yaml"]
     ports:
@@ -32,6 +32,8 @@ services:
 volumes:
   dex-data:
 ```
+
+La imagen es la de [mi fork de Dex](https://github.com/rasty94/dex). Con las políticas por defecto de Keystone 2026.2, la sesión se caía en cuanto caducaba el token de acceso, y [esa versión lo corrige](https://github.com/rasty94/dex/releases/tag/fork-v2.4.0). Si no usas Keystone, te sirve la [oficial](https://github.com/dexidp/dex/pkgs/container/dex).
 
 El volumen importa: ahí va la base de datos SQLite con las claves de firma y las sesiones. Sin él, al recrear el contenedor todo el mundo tiene que volver a entrar.
 

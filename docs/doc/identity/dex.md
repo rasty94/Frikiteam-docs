@@ -19,7 +19,7 @@ Dex es un **Identity Provider (IdP) OIDC** orientado a entornos cloud-native y s
 En Frikiteam podemos usarlo como capa de federación para centralizar autenticación de múltiples backends (LDAP, OIDC, SAML, Keystone, etc.) y exponer un flujo OIDC uniforme a nuestras aplicaciones.
 
 - Repositorio de referencia (fork): [rasty94/dex](https://github.com/rasty94/dex)
-- Imagen usada en despliegues: `ghcr.io/rasty94/dex:latest`. No se puede descargar sin autenticación (comprobado el 26/12/2026): el ejemplo de abajo usa la [imagen oficial](https://github.com/dexidp/dex/pkgs/container/dex).
+- Imagen usada en despliegues: `ghcr.io/rasty94/dex`, pública. El ejemplo de abajo fija la etiqueta `fork-v2.4.0`, que [corrige el refresh de sesión con Keystone 2026.2](https://github.com/rasty94/dex/releases/tag/fork-v2.4.0). Si no usas Keystone, sirve igual la [imagen oficial](https://github.com/dexidp/dex/pkgs/container/dex).
 
 ## Cuándo usar Dex
 
@@ -65,7 +65,7 @@ sequenceDiagram
 ```yaml
 services:
   dex:
-    image: ghcr.io/dexidp/dex:v2.46.1
+    image: ghcr.io/rasty94/dex:fork-v2.4.0
     container_name: dex
     restart: unless-stopped
     command: ["dex", "serve", "/etc/dex/config.yaml"]

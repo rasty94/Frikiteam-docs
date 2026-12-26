@@ -17,7 +17,7 @@ One container, one config file and one volume:
 ```yaml
 services:
   dex:
-    image: ghcr.io/dexidp/dex:v2.46.1
+    image: ghcr.io/rasty94/dex:fork-v2.4.0
     restart: unless-stopped
     command: ["dex", "serve", "/etc/dex/config.yaml"]
     ports:
@@ -32,6 +32,8 @@ services:
 volumes:
   dex-data:
 ```
+
+The image is the one from [my Dex fork](https://github.com/rasty94/dex). With Keystone 2026.2's default policies, the session dropped as soon as the access token expired, and [that version fixes it](https://github.com/rasty94/dex/releases/tag/fork-v2.4.0). If you don't use Keystone, the [official one](https://github.com/dexidp/dex/pkgs/container/dex) will do.
 
 The volume matters: that's where the SQLite database with the signing keys and sessions lives. Without it, recreating the container means everyone has to log in again.
 
