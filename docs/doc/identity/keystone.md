@@ -3,12 +3,12 @@ title: "OpenStack Keystone — Identidad, catálogo y tokens"
 description: "El servicio de identidad de OpenStack en profundidad: dominios, proyectos, roles y asignaciones, catálogo de servicios y endpoints, tokens Fernet y rotación de claves, autenticación desde el CLI, políticas RBAC, federación y alta disponibilidad."
 keywords: "openstack, keystone, identidad, fernet, tokens, rbac, policy.yaml, catalog, endpoint, dominio, proyecto, rol, federación, clouds.yaml, openrc"
 tags: ['identity', 'openstack']
-updated: 2026-09-02
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 26 min
 category: Gestión de Identidad
 status: published
-last_reviewed: 2026-09-02
+last_reviewed: 2026-12-26
 prerequisites:
   - "[OpenStack — conceptos básicos](../openstack/openstack_base.md)"
   - "Cliente `openstack` instalado"
@@ -62,7 +62,7 @@ sequenceDiagram
 Dos consecuencias prácticas:
 
 - **El cliente elige la URL a partir del catálogo**, no de tu configuración. Puedes tener `OS_AUTH_URL` perfecto y aun así fallar contra Nova porque el endpoint de Nova está mal registrado.
-- **Un token lleva sus permisos dentro.** Cambiar un rol no afecta a los tokens ya emitidos hasta que caducan. Por eso "le he quitado el rol y sigue pudiendo" no es un bug.
+- **Un token lleva dentro su ámbito, no sus roles.** Keystone los recalcula en cada validación, así que quitar un rol afecta también a los tokens ya emitidos. Si durante unos minutos "le he quitado el rol y sigue pudiendo", es la caché de validación de cada servicio (`token_cache_time`, 300 segundos por defecto).
 
 La API es **Identity v3**. La v2.0 está retirada desde hace varios ciclos; si un cliente antiguo la pide, la respuesta es actualizar el cliente.
 
@@ -119,7 +119,7 @@ El ámbito de sistema existe para separar "administro mi proyecto" de "administr
 !!! warning "El soporte de ámbito de sistema depende del release y del servicio"
     Keystone lo soporta desde hace tiempo, pero **cada servicio lo adopta a su ritmo**. Un token de sistema puede funcionar contra Keystone y ser rechazado por otro servicio del mismo cloud. Comprueba las *release notes* de tu versión antes de rediseñar los permisos de administración alrededor de él.
 
-Los roles que crea el bootstrap son `admin`, `member` y `reader`, con **implicación** entre ellos: `admin` implica `member`, y `member` implica `reader`. Asignar `admin` concede los tres.
+Los roles que crea el bootstrap en las versiones actuales son `admin`, `manager`, `member` y `reader`, con **implicación** entre ellos: `admin` implica `manager`, `manager` implica `member`, y `member` implica `reader`. Asignar `admin` concede los cuatro. Aparte crea `service`, para la comunicación entre servicios.
 
 ```bash
 openstack role list
@@ -160,7 +160,7 @@ openstack endpoint list --service glance --interface internal
 openstack endpoint set --url https://10.0.20.100:9292 <ENDPOINT_ID>
 ```
 
-Diferencia clave para diagnosticar: `openstack endpoint list` muestra **lo registrado**; `openstack catalog list` muestra **lo que tu token recibe**, ya filtrado por región y visibilidad. Si difieren, el problema está en el ámbito de tu token o en la región, no en el registro.
+Diferencia clave para diagnosticar: `openstack endpoint list` muestra **lo registrado**; `openstack catalog list` muestra **lo que tu token recibe**, ya filtrado: solo los endpoints habilitados y visibles para su ámbito. Si difieren, mira el ámbito de tu token y si el endpoint está deshabilitado.
 
 En despliegues con Kolla-Ansible los endpoints se generan a partir de las variables de VIP y FQDN de `globals.yml`: corregirlos a mano y luego reconfigurar el servicio te los sobrescribe.
 
@@ -193,7 +193,7 @@ Rotar promociona la *staged* a primaria, degrada la primaria a secundaria y desc
     max_active_keys = (caducidad_del_token / frecuencia_de_rotación) + 2
     ```
 
-    Los dos extras son la *staged* y la primaria. Rota más despacio de lo que ese cálculo permite, nunca más rápido.
+    Los dos extras son la *staged* y la primaria. Si tus servicios validan tokens ya caducados en operaciones largas, suma a la caducidad `allow_expired_window` (dos días por defecto). Rota más despacio de lo que ese cálculo permite, nunca más rápido.
 
     **Rotar en un nodo y no en los demás.** Cada controlador cifra con su propia primaria y no puede descifrar las de los otros. El síntoma es peor que una caída: fallos **intermitentes**, según qué nodo atienda cada petición. Si ves `401` en una de cada tres llamadas, compara los repositorios de claves antes de mirar nada más.
 
@@ -255,7 +255,7 @@ Para automatización, **no uses tu contraseña**: usa una credencial de aplicaci
 openstack application credential create ci-deploy \
   --description "Pipeline de despliegue" \
   --role member \
-  --expiration 2027-01-01T00:00:00
+  --expiration 2027-12-31T00:00:00
 ```
 
 El secreto se muestra **una sola vez**. En `clouds.yaml` se declara con `auth_type: v3applicationcredential` más `application_credential_id` y `application_credential_secret`.
@@ -288,11 +288,11 @@ La dirección del proyecto es la conocida como **secure RBAC**: `admin`/`member`
 !!! warning "Punto que depende por completo de tu release"
     El valor por defecto de esas dos opciones, y qué servicios las respetan de verdad, **ha ido cambiando ciclo a ciclo**. Activarlas en un cloud existente puede romper automatizaciones que funcionaban con `admin` en un proyecto cualquiera. No copies valores de una guía: mira las *release notes* de tu versión y prueba en preproducción.
 
-Una sobrescritura mínima — permitir que un rol de solo lectura liste usuarios:
+Una sobrescritura mínima — permitir que un rol propio, `auditor`, liste usuarios. No uses `role:reader` a secas: `member` lo implica, y cualquier miembro de cualquier proyecto podría listarlos:
 
 ```yaml
 # /etc/keystone/policy.yaml
-"identity:list_users": "role:reader"
+"identity:list_users": "rule:admin_required or role:auditor"
 ```
 
 Regla práctica: **antes de escribir una política, comprueba si el problema es una asignación de rol**. Casi siempre lo es. Modificar `policy.yaml` para arreglar lo que era un `openstack role add` deja una divergencia respecto a los defaults que nadie recordará dentro de un año.
@@ -311,7 +311,7 @@ openstack mapping create --rules /etc/keystone/mapping-corp.json corp-mapping
 openstack federation protocol create openid --identity-provider corp-idp --mapping corp-mapping
 ```
 
-Lo que realmente importa es el *mapping*: los usuarios federados **no existen como filas** en Keystone, se materializan al autenticarse. Sus permisos salen exclusivamente de los grupos que el mapping les asigne, y esos grupos deben tener roles asignados **de antemano**. Un mapping correcto sobre grupos sin roles produce un login que funciona y un usuario que no puede hacer absolutamente nada — síntoma desconcertante la primera vez.
+Lo que realmente importa es el *mapping*: los usuarios federados **no se dan de alta de antemano** en Keystone, se materializan al autenticarse. Sus permisos salen de los grupos que el mapping les asigne (o de los proyectos, si usa el aprovisionamiento automático), y esos grupos deben tener roles asignados **de antemano**. Un mapping correcto sobre grupos sin roles produce un login que funciona y un usuario que no puede hacer absolutamente nada — síntoma desconcertante la primera vez.
 
 !!! note "La capa web no es opcional"
     Keystone no habla OIDC ni SAML por sí mismo: delega en el servidor web que lo aloja (típicamente Apache con `mod_auth_openidc` para OIDC o `mod_shib` para SAML). Esa configuración es específica del módulo y del IdP, y es donde se va la mayor parte del tiempo. Si el IdP es propio, ver [Keycloak](keycloak.md), [Authentik](authentik.md) o [Dex IdP](dex.md).
@@ -343,7 +343,7 @@ Un `GET` a la raíz de la API v3 responde sin autenticación y sirve como *healt
 | Un servicio no habla con otro, pero la API responde | Endpoint `internal` mal apuntado | `openstack endpoint list --interface internal` |
 | `Unable to establish connection` a `:5000` | Keystone caído o VIP sin propietario | Ver [Troubleshooting OpenStack](../openstack/troubleshooting_openstack.md) |
 | El usuario federado entra pero no puede nada | Grupos del mapping sin roles asignados | `openstack role assignment list --names --group <grupo>` |
-| Quité un rol y el usuario sigue operando | Token previo aún vigente | Esperar a la caducidad: la revocación no es instantánea por diseño |
+| Quité un rol y el usuario sigue operando | El servicio tiene el token validado en caché | Esperar a que expire (`token_cache_time`, 300 s por defecto); si persiste, buscar otra asignación por grupo o heredada |
 | Scripts que confunden dos proyectos | Resolución por nombre sin `--domain` | Usar IDs en automatización |
 
 La secuencia de diagnóstico que ordena la mayoría de los casos, en este orden:

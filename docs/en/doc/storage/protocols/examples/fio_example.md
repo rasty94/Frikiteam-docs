@@ -3,12 +3,12 @@ title: "fio — measuring IOPS, latency and bandwidth without fooling yourself"
 description: "How to measure storage with fio instead of dd: the anatomy of a job, the four canonical profiles, reading latency percentiles, mistakes that invalidate a test, and comparing NFS with iSCSI."
 keywords: "fio, iops, latency, p99, percentiles, benchmark, storage, nfs, iscsi, direct io, iodepth, numjobs, libaio"
 tags: ['storage', 'benchmarks', 'performance']
-updated: 2026-09-02
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 18 min
 category: Storage
 status: published
-last_reviewed: 2026-09-02
+last_reviewed: 2026-12-26
 prerequisites:
   - "A test device or mount point where you can destroy data"
   - "[Storage protocols and metrics](../protocols.md)"
@@ -32,7 +32,7 @@ That number does not describe the disk. It describes how fast the kernel copied 
 `fio` (Flexible I/O Tester) exists for precisely the opposite: describing the access pattern you care about and measuring it with statistics you can defend in front of someone who knows the subject.
 
 !!! warning "fio really does write"
-    Pointing `filename=` at a block device **destroys its contents**. Use an empty device, a file inside a test filesystem, or `readonly=1` if you are only going to read. Double-check the path before hitting Enter.
+    Pointing `filename=` at a block device **destroys its contents**. Use an empty device, a file inside a test filesystem, or run fio with `--readonly` if you are only going to read (it is a command-line option, not a job file one). Double-check the path before hitting Enter.
 
 ## 📋 Table of Contents
 
@@ -219,7 +219,7 @@ sync && echo 3 | sudo tee /proc/sys/vm/drop_caches
 
 **Thin provisioning and sparse files.** A block that has never been written is nowhere: the storage layer returns zeros without touching the medium, so measuring random read on a freshly created volume measures the speed at which zeros are generated. Fill it first with a sequential write pass and measure afterwards.
 
-**Compressible data.** fio writes patterns that compress extremely well. On an array with inline compression or deduplication that yields figures you will never see with real data:
+**Compressible data.** By default fio fills its buffers with random data, which barely compresses; with `zero_buffers` or a fixed pattern the opposite happens. On an array with inline compression or deduplication, neither extreme looks like your real data, so set the ratio yourself:
 
 ```ini
 [global]
@@ -247,6 +247,7 @@ Context on protocols and metrics in [Storage protocols and metrics](../protocols
 Text output is good for looking at once. To compare across runs, save JSON from the start.
 
 ```bash
+mkdir -p results
 for s in seqread-1M seqwrite-1M randread-4k randwrite-4k; do
   fio --section="$s" profiles.fio \
     --output-format=json --output="results/$(date +%F)-$s.json"

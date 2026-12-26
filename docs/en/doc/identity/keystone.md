@@ -3,12 +3,12 @@ title: "OpenStack Keystone — Identity, catalog and tokens"
 description: "The OpenStack identity service in depth: domains, projects, roles and assignments, service catalog and endpoints, Fernet tokens and key rotation, authenticating from the CLI, RBAC policies, federation and high availability."
 keywords: "openstack, keystone, identity, fernet, tokens, rbac, policy.yaml, catalog, endpoint, domain, project, role, federation, clouds.yaml, openrc"
 tags: ['identity', 'openstack']
-updated: 2026-09-02
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 26 min
 category: Identity Management
 status: published
-last_reviewed: 2026-09-02
+last_reviewed: 2026-12-26
 prerequisites:
   - "[OpenStack — basic concepts](../openstack/openstack_base.md)"
   - "The `openstack` client installed"
@@ -62,7 +62,7 @@ sequenceDiagram
 Two practical consequences:
 
 - **The client picks the URL from the catalog**, not from your configuration. You can have a perfect `OS_AUTH_URL` and still fail against Nova because Nova's endpoint is registered wrong.
-- **A token carries its permissions inside.** Changing a role doesn't affect already-issued tokens until they expire. That's why "I removed the role and they can still do it" is not a bug.
+- **A token carries its scope inside, not its roles.** Keystone recalculates them on every validation, so removing a role also affects already-issued tokens. If for a few minutes "I removed the role and they can still do it", that is each service's validation cache (`token_cache_time`, 300 seconds by default).
 
 The API is **Identity v3**. v2.0 has been retired for several cycles; if an old client asks for it, the answer is to upgrade the client.
 
@@ -119,7 +119,7 @@ System scope exists to separate "I administer my project" from "I administer the
 !!! warning "System scope support depends on the release and the service"
     Keystone has supported it for a while, but **each service adopts it at its own pace**. A system token may work against Keystone and be rejected by another service in the same cloud. Check the *release notes* for your version before redesigning your admin permissions around it.
 
-The roles created by bootstrap are `admin`, `member` and `reader`, with **implication** between them: `admin` implies `member`, and `member` implies `reader`. Assigning `admin` grants all three.
+The roles created by bootstrap in current versions are `admin`, `manager`, `member` and `reader`, with **implication** between them: `admin` implies `manager`, `manager` implies `member`, and `member` implies `reader`. Assigning `admin` grants all four. It also creates `service`, for service-to-service communication.
 
 ```bash
 openstack role list
@@ -160,7 +160,7 @@ openstack endpoint list --service glance --interface internal
 openstack endpoint set --url https://10.0.20.100:9292 <ENDPOINT_ID>
 ```
 
-A key distinction when diagnosing: `openstack endpoint list` shows **what is registered**; `openstack catalog list` shows **what your token receives**, already filtered by region and visibility. If they differ, the problem is in your token's scope or in the region, not in the registry.
+A key distinction when diagnosing: `openstack endpoint list` shows **what is registered**; `openstack catalog list` shows **what your token receives**, already filtered: only the endpoints that are enabled and visible to its scope. If they differ, check your token's scope and whether the endpoint is disabled.
 
 In Kolla-Ansible deployments the endpoints are generated from the VIP and FQDN variables in `globals.yml`: fixing them by hand and then reconfiguring the service will overwrite your changes.
 
@@ -193,7 +193,7 @@ Rotating promotes the staged key to primary, demotes the primary to secondary, a
     max_active_keys = (token_expiration / rotation_frequency) + 2
     ```
 
-    The two extras are the staged and the primary key. Rotate more slowly than that formula allows, never faster.
+    The two extras are the staged and the primary key. If your services validate already-expired tokens in long-running operations, add `allow_expired_window` (two days by default) to the expiration. Rotate more slowly than that formula allows, never faster.
 
     **Rotating on one node and not the others.** Each controller encrypts with its own primary key and can't decrypt the others'. The symptom is worse than an outage: **intermittent** failures, depending on which node handles each request. If you see `401` on one call out of three, compare the key repositories before looking at anything else.
 
@@ -255,7 +255,7 @@ For automation, **don't use your password**: use an application credential. It c
 openstack application credential create ci-deploy \
   --description "Deployment pipeline" \
   --role member \
-  --expiration 2027-01-01T00:00:00
+  --expiration 2027-12-31T00:00:00
 ```
 
 The secret is shown **only once**. In `clouds.yaml` you declare it with `auth_type: v3applicationcredential` plus `application_credential_id` and `application_credential_secret`.
@@ -288,11 +288,11 @@ The project's direction is what's known as **secure RBAC**: `admin`/`member`/`re
 !!! warning "A point that depends entirely on your release"
     The default value of those two options, and which services genuinely honour them, **has kept changing cycle by cycle**. Enabling them on an existing cloud can break automation that used to work with `admin` in some arbitrary project. Don't copy values from a guide: read the *release notes* for your version and test in staging.
 
-A minimal override — letting a read-only role list users:
+A minimal override — letting a custom role, `auditor`, list users. Do not use a bare `role:reader`: `member` implies it, and any member of any project could list them:
 
 ```yaml
 # /etc/keystone/policy.yaml
-"identity:list_users": "role:reader"
+"identity:list_users": "rule:admin_required or role:auditor"
 ```
 
 Rule of thumb: **before writing a policy, check whether the problem is a role assignment**. It almost always is. Editing `policy.yaml` to fix what was really an `openstack role add` leaves a divergence from the defaults that nobody will remember a year from now.
@@ -311,7 +311,7 @@ openstack mapping create --rules /etc/keystone/mapping-corp.json corp-mapping
 openstack federation protocol create openid --identity-provider corp-idp --mapping corp-mapping
 ```
 
-What really matters is the mapping: federated users **don't exist as rows** in Keystone, they materialise when they authenticate. Their permissions come exclusively from the groups the mapping assigns them, and those groups must have roles assigned **beforehand**. A correct mapping over groups without roles produces a login that works and a user who can do absolutely nothing — a baffling symptom the first time you hit it.
+What really matters is the mapping: federated users **aren't created beforehand** in Keystone, they materialise when they authenticate. Their permissions come from the groups the mapping assigns them (or from projects, if it uses auto-provisioning), and those groups must have roles assigned **beforehand**. A correct mapping over groups without roles produces a login that works and a user who can do absolutely nothing — a baffling symptom the first time you hit it.
 
 !!! note "The web layer is not optional"
     Keystone doesn't speak OIDC or SAML by itself: it delegates to the web server hosting it (typically Apache with `mod_auth_openidc` for OIDC or `mod_shib` for SAML). That configuration is specific to the module and the IdP, and it's where most of the time goes. If the IdP is your own, see [Keycloak](keycloak.md), [Authentik](authentik.md) or [Dex IdP](dex.md).
@@ -343,7 +343,7 @@ A `GET` to the root of the v3 API responds without authentication and works as a
 | One service can't talk to another, but the API responds | `internal` endpoint pointing at the wrong place | `openstack endpoint list --interface internal` |
 | `Unable to establish connection` to `:5000` | Keystone down or VIP with no owner | See [Troubleshooting OpenStack](../openstack/troubleshooting_openstack.md) |
 | The federated user logs in but can't do anything | Mapping groups with no roles assigned | `openstack role assignment list --names --group <group>` |
-| I removed a role and the user keeps operating | Previous token still valid | Wait for expiry: revocation is not instant by design |
+| I removed a role and the user keeps operating | The service has the validated token cached | Wait for it to expire (`token_cache_time`, 300 s by default); if it persists, look for another assignment, via group or inherited |
 | Scripts mixing up two projects | Name resolution without `--domain` | Use IDs in automation |
 
 The diagnostic sequence that sorts out most cases, in this order:

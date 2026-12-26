@@ -3,12 +3,12 @@ title: "Authentik — SSO, flows and forward auth"
 description: "Authentik data model (flows, stages, policies, providers, applications), container deployment, OIDC and SAML providers, proxy provider with forward auth, federated sources, MFA and backup."
 keywords: "authentik, sso, oidc, saml, forward auth, proxy provider, outpost, flows, mfa, ldap, keycloak"
 tags: ['identity', 'cybersecurity']
-updated: 2026-09-02
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 30 min
 category: Identity Management
 status: published
-last_reviewed: 2026-09-02
+last_reviewed: 2026-12-26
 prerequisites:
   - "OAuth2/OIDC at a conceptual level"
   - "Docker Compose or [Quadlet](../docker/quadlets.md)"
@@ -91,20 +91,19 @@ There are also **property mappings**, expressions that compute the value of an O
 
 ## Deployment
 
-Authentik is four pieces, and all four are required:
+Authentik is three pieces, and all three are required:
 
 | Piece | Role | If missing |
 |---|---|---|
 | **server** | Web interface and API; serves HTTP traffic | No service at all |
 | **worker** | Background tasks: migrations, email, source synchronisation, certificates | It starts, but LDAP never syncs and no email goes out |
-| **PostgreSQL** | All state: users, flows, providers, tokens, certificates | It does not start |
-| **Redis** | Cache, sessions and task queue | It does not start |
+| **PostgreSQL** | All state: users, flows, providers, tokens, certificates, cache, sessions and task queue | It does not start |
 
 Compose skeleton — the official files include more settings; this is here to show what talks to what:
 
 ```yaml
 x-authentik: &authentik
-  image: ghcr.io/goauthentik/server
+  image: ghcr.io/goauthentik/server:2026.11.1
   restart: unless-stopped
   environment:
     AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY}
@@ -112,10 +111,9 @@ x-authentik: &authentik
     AUTHENTIK_POSTGRESQL__USER: authentik
     AUTHENTIK_POSTGRESQL__NAME: authentik
     AUTHENTIK_POSTGRESQL__PASSWORD: ${PG_PASS}
-    AUTHENTIK_REDIS__HOST: redis
   volumes:
-    - ./media:/media
-  depends_on: [postgresql, redis]
+    - ./data:/data
+  depends_on: [postgresql]
 
 services:
   postgresql:
@@ -131,12 +129,6 @@ services:
       test: ["CMD-SHELL", "pg_isready -U authentik"]
       interval: 30s
 
-  redis:
-    image: docker.io/library/redis:alpine
-    restart: unless-stopped
-    volumes:
-      - redis:/data
-
   server:
     <<: *authentik
     command: server
@@ -148,15 +140,16 @@ services:
 
 volumes:
   database:
-  redis:
 ```
+
+If you come from an old version: Redis is no longer used since 2025.10, and since 2025.12 files live in `/data` (the contents of `./media` move to `./data/media`). The image does not publish a `latest` tag: you have to pin a version.
 
 The double underscore in `AUTHENTIK_POSTGRESQL__HOST` is not a typo: it represents the nesting of the configuration file. Any option documented as `postgresql.host` can be passed as an environment variable with that convention.
 
 !!! danger "`AUTHENTIK_SECRET_KEY` is not just another password"
-    It signs sessions and protects sensitive stored data. Changing it invalidates every active session; **losing it along with the backup leaves the database partially unusable**. Keep it with the same care as the PostgreSQL password — see [secrets management](../cybersecurity/gestion_secretos.md).
+    It signs session cookies: changing it invalidates every active session. On installations older than 2023.6 it also generated the unique user IDs, and it **must not be changed**. Keep it with the same care as the PostgreSQL password — see [secrets management](../cybersecurity/gestion_secretos.md).
 
-Behind the reverse proxy, the server needs to know how traffic reaches it: without a correct `X-Forwarded-Proto`, Authentik builds return URLs on `http://` and the browser rejects the secure cookies. With [Traefik](../traefik/traefik_base.md) those headers come by default; with Nginx you have to add them by hand. The first boot exposes an initial setup route to create the administrator account: it is single-use and expires, so **use it as soon as the service is up**.
+Behind the reverse proxy, the server needs to know how traffic reaches it: without a correct `X-Forwarded-Proto`, Authentik builds return URLs on `http://` and the browser rejects the secure cookies. With [Traefik](../traefik/traefik_base.md) those headers come by default; with Nginx you have to add them by hand. Since 2026.8 they are only accepted if the connection comes from a network listed in `AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS` (private ranges by default). The first boot exposes an initial setup route to create the administrator account: it is single-use and expires, so **use it as soon as the service is up**.
 
 ## Anatomy of a flow
 
@@ -277,19 +270,18 @@ The pattern you almost always want — **MFA mandatory for administrators, optio
 
 ```python
 # Policy expression: require MFA from anyone with administrative access
-return request.user.is_superuser
+return request.context["pending_user"].is_superuser
 ```
 
 The expressions are Python evaluated on the server, with access to the user, the request and the flow context. They also work for restricting by time of day, by attributes or by source network:
 
 ```python
-from ipaddress import ip_address, ip_network
-client_ip = ip_address(request.http_request.META.get("REMOTE_ADDR", "0.0.0.0"))
-return client_ip in ip_network("10.0.0.0/8")
+from ipaddress import ip_network
+return ak_client_ip in ip_network("10.0.0.0/8")
 ```
 
 !!! note "Verify the exact shape of the context object"
-    The attributes available in `request` and in `context` depend on the version and on where the policy is bound. Authentik includes a test evaluator in the policy interface itself: use it with a real user before enabling the policy. A policy that raises an exception behaves like a denial and locks out people it should not.
+    The attributes available in `request` and in `context` depend on the version and on where the policy is bound. Authentik includes a test evaluator in the policy interface itself: use it with a real user before enabling the policy. If a policy raises an exception, the *Failure Result* option of its binding decides, and by default that is a denial: on an application it locks out people it should not; in front of an MFA stage, it **skips the second factor**.
 
 To authorise access to an application the usual approach requires no code: you bind group membership policies to the application. One group per application is more maintenance work, but it leaves a clear answer to "who can get into this".
 
@@ -297,7 +289,7 @@ Forbid yourself a single scenario: **losing administrative access**. Before enab
 
 ## Backup and recovery
 
-All state lives in PostgreSQL; the `media` directory only holds uploaded icons and backgrounds.
+All state lives in PostgreSQL; the `data` directory holds icons, backgrounds and other uploaded files.
 
 ```bash
 # Consistent dump
@@ -307,7 +299,7 @@ docker compose exec -T postgresql pg_dump -U authentik -Fc authentik > authentik
 docker compose exec -T postgresql pg_restore -U authentik -d authentik --clean < authentik-2026-09-02.dump
 ```
 
-A useful backup is **three things** and all three have to travel together: the PostgreSQL dump, the value of `AUTHENTIK_SECRET_KEY` and the `media` directory.
+A useful backup is **three things** and all three have to travel together: the PostgreSQL dump, the value of `AUTHENTIK_SECRET_KEY` and the `data` directory.
 
 What you lose if you only have the dump: the database restores, but sessions and data signed with the previous key stop validating. What you lose if you have nothing: users and groups (recreatable), but also every modified flow, every hand-written policy, every property mapping and every provider **with its client secret** — and that last point is the expensive one, because regenerating the secrets means going application by application reconfiguring all of them.
 
@@ -324,7 +316,7 @@ It fits with the rest: retention and verification in [3-2-1 strategy](../backups
 | The outpost shows as unhealthy | It cannot reach the server URL from its network, or the token is wrong | `curl` the server from inside the outpost container; check its logs |
 | Login succeeds, but the app says "no permissions" | The groups claim does not arrive in the token | Decode the ID token; review the provider's scopes and property mappings |
 | CSRF or invalid host error | The proxy does not pass `X-Forwarded-Proto`/`Host`, or the public URL is misconfigured | Fix the headers in the reverse proxy |
-| LDAP does not sync and there is no error | The worker is not running or cannot reach Redis | `docker compose logs worker`; check connectivity to Redis |
+| LDAP does not sync and there is no error | The worker is not running or cannot reach PostgreSQL | `docker compose logs worker`; check connectivity to PostgreSQL |
 | No email goes out (recovery, invitations) | SMTP not configured, or worker stopped | Set the `AUTHENTIK_EMAIL__*` variables and check the worker logs |
 | Changes to a flow that go unnoticed | Session already established | Log out or test in a private window |
 | Locked out of the panel after editing a flow | The active authentication flow is broken | Restore the default flow in the database, or use the recovery key generated via CLI |
@@ -340,7 +332,7 @@ Baseline diagnosis, in order: `docker compose logs -f server`, then `docker comp
 - **The application protected by forward auth must not be reachable directly.** Without this, the identity headers are decorative.
 - **Secrets out of the Compose file**: `AUTHENTIK_SECRET_KEY` and the PostgreSQL password in a manager. See [secrets management](../cybersecurity/gestion_secretos.md).
 - **Automated PostgreSQL backup that has been restored at least once**, with the secret key stored alongside it.
-- **Upgrade after reading the release notes.** Schema changes are applied at startup; a blind upgrade with no prior backup has no way back.
+- **Upgrade after reading the release notes.** Schema changes are applied at startup; a blind upgrade with no prior backup has no way back. Do not skip major versions, and upgrade the outposts at the same time.
 - **One single IdP.** If you already run [Keycloak](keycloak.md) or [Dex](dex.md) in production, adding Authentik multiplies the session surfaces instead of simplifying.
 
 ## References

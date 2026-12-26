@@ -3,12 +3,12 @@ title: "HAProxy Avanzado — Balanceo, TLS y Alta Disponibilidad"
 description: "Algoritmos de balanceo, health checks activos y pasivos, persistencia con cookies y stick tables, ACLs, terminación TLS, rate limiting, maxconn y colas, recarga sin cortes y HA con keepalived."
 keywords: "haproxy, balanceo de carga, leastconn, stick table, httpchk, tls, rate limiting, maxconn, seamless reload, keepalived, vrrp"
 tags: ['networking', 'high-availability', 'performance']
-updated: 2026-09-02
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 25 min
 category: Redes
 status: published
-last_reviewed: 2026-09-02
+last_reviewed: 2026-12-26
 prerequisites:
   - "[HAProxy — guía base](haproxy_base.md)"
   - "HTTP y TLS a nivel de conceptos"
@@ -165,7 +165,7 @@ frontend web
 ```
 
 - **`crt` acepta un fichero o un directorio.** Con directorio, HAProxy carga todos los `.pem` y selecciona por SNI. Cada `.pem` debe contener la cadena completa **y** la clave privada concatenadas.
-- **`alpn h2,http/1.1`** es lo que habilita HTTP/2 hacia el cliente. Sin ese parámetro no hay HTTP/2 por mucho que el navegador lo soporte.
+- **`alpn h2,http/1.1`** es lo que habilita HTTP/2 hacia el cliente. Desde HAProxy 2.8 es el valor por defecto en un `bind` HTTPS; en ramas anteriores, sin ese parámetro no hay HTTP/2 por mucho que el navegador lo soporte.
 - **La redirección va la primera** en el frontend, con `unless { ssl_fc }` para no redirigir en bucle lo que ya llega cifrado. Y **HSTS solo cuando estés seguro**: un año de `max-age` con un certificado caducado es un sitio inaccesible que el usuario no puede saltarse; añade `preload` solo si vas a inscribir el dominio en la lista de precarga.
 - **Re-cifrado hacia el backend** si la red interna no es de confianza: `server app1 10.0.0.11:8443 ssl verify required ca-file /etc/ssl/certs/ca.pem check check-ssl`. `verify required` es lo que hace que esto sirva de algo; `verify none` cifra sin autenticar nada.
 
@@ -234,7 +234,7 @@ Qué la rompe: **no validar antes** (una configuración inválida hace fallar la
 !!! warning "El detalle que depende de la versión"
     Que sobrevivan las conexiones **existentes** es comportamiento estándar. Que no se pierda ninguna conexión **nueva** durante la ventana de recarga depende de que el proceso nuevo herede los sockets de escucha del antiguo, algo que HAProxy soporta desde la rama 1.8 mediante el socket de administración (`expose-fd listeners` y la opción `-x`) y que en las ramas 2.x con master-worker gestiona el unit de systemd de la distribución. Si necesitas garantía de cero pérdidas, comprueba cómo está montado **tu** unit: los paquetes no lo configuran todos igual.
 
-Para sacar un servidor de rotación antes de un despliegue no hace falta recargar. `drain` deja de mandar conexiones nuevas pero respeta las existentes; `maint` corta en seco.
+Para sacar un servidor de rotación antes de un despliegue no hace falta recargar. `drain` lo saca del balanceo, pero respeta las conexiones existentes y sigue aceptando a los clientes con persistencia; `maint` deja de enviarle tráfico y detiene los checks. Las sesiones que sigan abiertas se cortan aparte, con `shutdown sessions server app/app1`.
 
 ```bash
 echo "set server app/app1 state drain" | socat stdio /run/haproxy/admin.sock
@@ -299,7 +299,7 @@ Este esquema es activo/pasivo: el BACKUP no atiende tráfico. Para activo/activo
 | 503 tras unos segundos, `sQ--` | Cola llena y `timeout queue` vencido | Subir el `maxconn` del servidor si el backend aguanta; si no, es capacidad real |
 | 504 o estado `sH--` | El backend tarda más que `timeout server` | Medir el tiempo real antes de subir el timeout: puede ser una consulta sin índice |
 | Sesiones perdidas al azar | Persistencia incompleta o backend inestable | Comprobar que hay `cookie` en **cada** línea `server`; buscar flaps en `show stat` |
-| Todos los usuarios en un servidor | `balance source` con clientes tras NAT | Pasar a `roundrobin` con cookie, o al menos `hash-type consistent` |
+| Todos los usuarios en un servidor | `balance source` con clientes tras NAT | Pasar a `roundrobin` con cookie; `hash-type consistent` no lo arregla, porque la IP sigue siendo una |
 | El rate limiting nunca dispara | Falta `http-request track-sc0 src` | `show table <nombre>`: si está vacía, no se rastrea nada |
 | `bind` falla en el nodo BACKUP | La VIP no está en ese nodo | `sysctl -w net.ipv4.ip_nonlocal_bind=1` |
 | La recarga corta conexiones largas | `hard-stop-after` menor que la vida de la conexión | Ajustarlo a la duración real de WebSocket o descargas |

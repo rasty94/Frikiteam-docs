@@ -3,12 +3,12 @@ title: "Flutter in production — build, signing and distribution"
 description: "What each Flutter build target produces and how it is operated: web build behind a reverse proxy, mobile artifact signing with credentials injected in CI, dependency caching, per-environment configuration, client-side error observability and artifact size."
 keywords: "flutter, dart, web build, flutter build apk, appbundle, keystore, android signing, ci/cd, dart-define, obfuscate, split-debug-info, traefik, docker, internal distribution"
 tags: ['programming', 'ci-cd', 'docker', 'secrets', 'performance']
-updated: 2026-09-03
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 30 min
 category: Development
 status: published
-last_reviewed: 2026-09-03
+last_reviewed: 2026-12-26
 prerequisites:
   - "Flutter SDK installed and a project that builds locally"
   - "[Docker — Basics](../docker/docker_base.md)"
@@ -80,9 +80,8 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
-    location = /index.html {
-        add_header Cache-Control "no-cache" always;
-    }
+    add_header Cache-Control "no-cache" always;   # no hash in the names, revalidate everything
+
     location / {
         try_files $uri $uri/ /index.html;
     }
@@ -91,10 +90,10 @@ server {
 
 The function that enables that path strategy has changed package and name between Flutter versions: look it up in the documentation for yours before copying a line from a blog. If startup fails with an import error, that is almost always it.
 
-**The service worker and caching.** The web build includes a service worker that caches the application in the browser. It is a startup advantage and the number one cause of "I deployed and users still see yesterday's version": if `index.html` and the service worker itself are served cached, the browser never finds out there is something new. The rule is the same as for any SPA — the index and the service worker with `no-cache`, versioned filenames with long caching — and it is worth checking with `curl -I` against the real environment rather than reading it off the configuration file.
+**The service worker and caching.** Flutter no longer generates a service worker that caches the application: recent versions only write one that removes itself and clears out the old ones. The number one cause of "I deployed and users still see yesterday's version" is something else: by default, `index.html`, `flutter_bootstrap.js`, `main.dart.js` and the assets keep the same name in every version, and if they are served cached the browser never finds out there is something new. The rule is to serve them with `no-cache`; long caching is for files with a hash in the name, which only exist if you build with `--web-content-hash` (Flutter 3.50 or later). It is worth checking with `curl -I` against the real environment rather than reading it off the configuration file.
 
 !!! warning "The renderer may pull resources from an external origin"
-    Depending on the version and the renderer, the web build downloads part of its runtime from a third-party CDN the first time. That breaks two things: a strict **CSP** (the origin is not allowed) and any deployment without Internet access. It can be served from your own domain, but the exact mechanism — a build environment variable whose name has changed — depends on the version: **check it in the documentation for yours**. Spot the case by opening the application with the browser's network tab and looking for traffic to a domain that is not yours.
+    Depending on the version and the renderer, the web build downloads part of its runtime from a third-party CDN the first time. That breaks two things: a strict **CSP** (the origin is not allowed) and any deployment without Internet access. It can be served from your own domain, by building with `flutter build web --no-web-resources-cdn`; older versions used a different mechanism: **check it in the documentation for yours**. Spot the case by opening the application with the browser's network tab and looking for traffic to a domain that is not yours.
 
 Packaged into an image, with the same multi-stage as any static site:
 
@@ -201,7 +200,7 @@ The cache key derives from the lock files, not from the repository content: if i
 
 
 ```yaml
-- uses: actions/cache@v4
+- uses: actions/cache@v6
   with:
     path: |
       ~/.pub-cache
@@ -313,7 +312,7 @@ fi
 |---|---|---|
 | 404 on reload of a web build route | Path strategy with no fallback on the server | `try_files $uri $uri/ /index.html` |
 | Blank page and 404s on assets on the web | Served under a subpath without the right base | Rebuild with `--base-href /sub/` |
-| You deploy and users see the previous version | `index.html` or the service worker cached | `Cache-Control: no-cache` on both |
+| You deploy and users see the previous version | `index.html`, `flutter_bootstrap.js` or `main.dart.js` cached | `Cache-Control: no-cache` on everything without a hash in its name |
 | The web build does not start under a strict CSP | The renderer loads resources from an external origin | Serve them from your domain or allow the origin |
 | The CI build fails while signing | Keystore or properties file missing on the runner | Inject them from secrets before building |
 | The store rejects the upload over signing | A debug artifact was uploaded, or one signed with another key | Verify the release build uses the right signing config |
@@ -336,7 +335,7 @@ curl -sI https://app.example.com/ | grep -i cache-control
 
 ## Best practices
 
-- **Signing material never in the repository**, always injected from secrets, written outside the workspace and backed up outside CI. Losing a keystore is an incident with no technical fix.
+- **Signing material never in the repository**, always injected from secrets, written outside the workspace and backed up outside CI. With Play App Signing you can ask Google to reset the upload key; if you manage the signing key yourself, losing it has no technical fix.
 - **Nothing sensitive compiled into the binary.** An installed artifact is public and permanent: if a secret gets in there, rotate it.
 - **SDK version pinned** in the pipeline and shared with the local environment. Most Flutter "works on my machine" cases are exactly that.
 - **Cache downloads, never compilation output.** And know how to run the job without the cache when something smells off.

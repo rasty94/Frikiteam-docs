@@ -3,12 +3,12 @@ title: "LLM Monitoring and Observability"
 description: "What actually gets measured in an LLM inference service: TTFT, TPOT, KV cache, throughput and cost per token, with vLLM metrics, Ollama instrumentation, Grafana dashboards and useful alerts"
 keywords: "llm monitoring, observability, prometheus, grafana, ttft, tpot, tokens per second, kv cache, vllm metrics, inference cost"
 tags: ['ai', 'llm', 'monitoring', 'observability', 'prometheus', 'grafana', 'vllm', 'cost']
-updated: 2026-09-03
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 48 min
 category: Artificial Intelligence
 status: published
-last_reviewed: 2026-09-03
+last_reviewed: 2026-12-26
 prerequisites:
   - "Observability stack with Prometheus and Grafana"
   - "LLM serving fundamentals (vLLM or Ollama)"
@@ -179,7 +179,7 @@ vllm:request_decode_time_seconds        # time in the DECODE phase
 
     vLLM also exposes additional metrics about KV cache blocks, speculative decoding, LoRA adapters and multi-modal cache whose availability depends on startup flags and version. Discover them with the `curl`, do not assume them.
 
-    *The 17 names on this page were checked on 2026-09-03 against `vllm/v1/metrics/loggers.py` on vLLM's main branch, including each metric's type: counters carry the `_total` suffix that `prometheus_client` appends, gauges and histograms do not. That does not excuse you from running the `curl`: your version may not be that one.*
+    *The 17 names on this page were checked on 2026-12-26 against `vllm/v1/metrics/loggers.py` on vLLM's main branch, including each metric's type: counters carry the `_total` suffix that `prometheus_client` appends, gauges and histograms do not. That does not excuse you from running the `curl`: your version may not be that one.*
 
 ### Configuring the scrape
 
@@ -230,8 +230,8 @@ What each field means:
 | Field | Meaning |
 |---|---|
 | `load_duration` | Model load time (high only when cold) |
-| `prompt_eval_count` | Input tokens processed during prefill |
-| `prompt_eval_duration` | Prefill duration, in nanoseconds |
+| `prompt_eval_count` | Input tokens in the prompt, including those read from cache (`prompt_eval_cached_count`) |
+| `prompt_eval_duration` | Prefill duration for the tokens that were not cached, in nanoseconds |
 | `eval_count` | Tokens generated |
 | `eval_duration` | Generation duration, in nanoseconds |
 | `total_duration` | Total request time, in nanoseconds |
@@ -239,7 +239,7 @@ What each field means:
 From those you derive your metrics:
 
 - **generation tokens/s** = `eval_count / (eval_duration / 1e9)`
-- **prefill tokens/s** = `prompt_eval_count / (prompt_eval_duration / 1e9)`
+- **prefill tokens/s** = `(prompt_eval_count - prompt_eval_cached_count) / (prompt_eval_duration / 1e9)`
 - **TTFT approximation** = `(load_duration + prompt_eval_duration) / 1e9`
 
 !!! note "That TTFT is an approximation, not the real metric"
@@ -410,7 +410,7 @@ sum(rate(vllm:prompt_tokens_total[5m])) by (model_name)
 
 # Prefix cache hit ratio: a drop explains TTFT increases
 sum(rate(vllm:prefix_cache_hits_total[5m]))
-  / clamp_min(sum(rate(vllm:prefix_cache_queries_total[5m])), 1)
+  / sum(rate(vllm:prefix_cache_queries_total[5m]))
 ```
 
 **Row 3b — Generation health.** The panel almost nobody adds and that almost always finds something: the ratio of responses cut off by the length limit.
@@ -418,7 +418,7 @@ sum(rate(vllm:prefix_cache_hits_total[5m]))
 ```promql
 # Fraction of requests truncated by max_tokens instead of finishing on their own
 sum(rate(vllm:request_success_total{finished_reason="length"}[15m]))
-  / clamp_min(sum(rate(vllm:request_success_total[15m])), 1)
+  / sum(rate(vllm:request_success_total[15m]))
 ```
 
 **Row 4 — Cost.** Stat panels with cumulative tokens over the dashboard range and cost per million derived from the recording rules. The small boring value here is a stat with the number of powered-on GPUs: multiplied by cost/hour, that is your minimum bill regardless of traffic.
@@ -478,7 +478,7 @@ groups:
       - alert: ExcessiveTruncations
         expr: |
           sum(rate(vllm:request_success_total{finished_reason="length"}[30m]))
-            / clamp_min(sum(rate(vllm:request_success_total[30m])), 1) > 0.25
+            / sum(rate(vllm:request_success_total[30m])) > 0.25
         for: 30m
         labels: { severity: warning }
         annotations:
@@ -569,7 +569,7 @@ def quality_record(request_id, prompt, response, meta):
     if not should_sample(meta["finish_reason"], meta["e2e"], meta.get("feedback")):
         return base  # metadata only: no content, no risk
 
-    # ponytail: the PII regex covers the frequent cases; if you handle health or
+    # The PII regex covers the frequent cases; if you handle health or
     # financial data, swap it for a specialized detector before production.
     return base | {
         "prompt": redact(prompt)[:4000],

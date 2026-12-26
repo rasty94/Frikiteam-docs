@@ -3,12 +3,12 @@ title: "Monitoreo y Observabilidad de LLMs"
 description: "Qué se mide realmente en un servicio de inferencia LLM: TTFT, TPOT, KV cache, throughput y coste por token, con métricas de vLLM, instrumentación de Ollama, dashboards Grafana y alertas útiles"
 keywords: "llm monitoring, observability, prometheus, grafana, ttft, tpot, tokens per second, kv cache, vllm metrics, inference cost"
 tags: ['ai', 'llm', 'monitoring', 'observability', 'prometheus', 'grafana', 'vllm', 'cost']
-updated: 2026-09-03
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 48 min
 category: Inteligencia Artificial
 status: published
-last_reviewed: 2026-09-03
+last_reviewed: 2026-12-26
 prerequisites:
   - "Stack de observabilidad con Prometheus y Grafana"
   - "Fundamentos de servido de LLMs (vLLM u Ollama)"
@@ -179,7 +179,7 @@ vllm:request_decode_time_seconds        # tiempo en fase DECODE
 
     Además, vLLM expone métricas adicionales sobre bloques de KV cache, decodificación especulativa, adaptadores LoRA y caché multimodal cuya disponibilidad depende de flags de arranque y de la versión. Descúbrelas con el `curl`, no las asumas.
 
-    *Los 17 nombres de esta página se contrastaron el 2026-09-03 contra `vllm/v1/metrics/loggers.py` en la rama principal de vLLM, comprobando además el tipo de cada métrica: los contadores llevan el sufijo `_total` que añade `prometheus_client`, y los gauges e histogramas no. Eso no te libra de ejecutar el `curl`: tu versión puede no ser esa.*
+    *Los 17 nombres de esta página se contrastaron el 2026-12-26 contra `vllm/v1/metrics/loggers.py` en la rama principal de vLLM, comprobando además el tipo de cada métrica: los contadores llevan el sufijo `_total` que añade `prometheus_client`, y los gauges e histogramas no. Eso no te libra de ejecutar el `curl`: tu versión puede no ser esa.*
 
 ### Configurar el scrape
 
@@ -230,8 +230,8 @@ Interpretación de cada campo:
 | Campo | Significado |
 |---|---|
 | `load_duration` | Tiempo de carga del modelo (alto solo en frío) |
-| `prompt_eval_count` | Tokens de entrada procesados en prefill |
-| `prompt_eval_duration` | Duración del prefill, en nanosegundos |
+| `prompt_eval_count` | Tokens de entrada del prompt, incluidos los leídos de caché (`prompt_eval_cached_count`) |
+| `prompt_eval_duration` | Duración del prefill de los tokens que no estaban en caché, en nanosegundos |
 | `eval_count` | Tokens generados |
 | `eval_duration` | Duración de la generación, en nanosegundos |
 | `total_duration` | Total de la petición, en nanosegundos |
@@ -239,7 +239,7 @@ Interpretación de cada campo:
 De ahí salen tus métricas derivadas:
 
 - **tokens/s de generación** = `eval_count / (eval_duration / 1e9)`
-- **tokens/s de prefill** = `prompt_eval_count / (prompt_eval_duration / 1e9)`
+- **tokens/s de prefill** = `(prompt_eval_count - prompt_eval_cached_count) / (prompt_eval_duration / 1e9)`
 - **aproximación de TTFT** = `(load_duration + prompt_eval_duration) / 1e9`
 
 !!! note "Ese TTFT es una aproximación, no la métrica real"
@@ -410,7 +410,7 @@ sum(rate(vllm:prompt_tokens_total[5m])) by (model_name)
 
 # Ratio de aciertos del prefix cache: una caída explica subidas de TTFT
 sum(rate(vllm:prefix_cache_hits_total[5m]))
-  / clamp_min(sum(rate(vllm:prefix_cache_queries_total[5m])), 1)
+  / sum(rate(vllm:prefix_cache_queries_total[5m]))
 ```
 
 **Fila 3b — Salud de la generación.** El panel que casi nadie pone y que casi siempre encuentra algo: la proporción de respuestas cortadas por límite de longitud.
@@ -418,7 +418,7 @@ sum(rate(vllm:prefix_cache_hits_total[5m]))
 ```promql
 # Fracción de peticiones truncadas por max_tokens en lugar de terminadas por sí solas
 sum(rate(vllm:request_success_total{finished_reason="length"}[15m]))
-  / clamp_min(sum(rate(vllm:request_success_total[15m])), 1)
+  / sum(rate(vllm:request_success_total[15m]))
 ```
 
 **Fila 4 — Coste.** Stat panels con tokens acumulados en el rango del dashboard y coste por millón derivado de las recording rules. Aquí el valor pequeño y aburrido es un stat con el número de GPUs encendidas: multiplicado por el coste/hora, es tu factura mínima independientemente del tráfico.
@@ -478,7 +478,7 @@ groups:
       - alert: TruncamientosExcesivos
         expr: |
           sum(rate(vllm:request_success_total{finished_reason="length"}[30m]))
-            / clamp_min(sum(rate(vllm:request_success_total[30m])), 1) > 0.25
+            / sum(rate(vllm:request_success_total[30m])) > 0.25
         for: 30m
         labels: { severity: warning }
         annotations:
@@ -569,7 +569,7 @@ def registro_calidad(request_id, prompt, respuesta, meta):
     if not debe_muestrear(meta["finish_reason"], meta["e2e"], meta.get("feedback")):
         return base  # solo metadatos: sin contenido, sin riesgo
 
-    # ponytail: regex de PII cubre los casos frecuentes; si manejas datos de salud
+    # La regex de PII cubre los casos frecuentes; si manejas datos de salud
     # o financieros, sustituye por un detector especializado antes de producción.
     return base | {
         "prompt": redactar(prompt)[:4000],

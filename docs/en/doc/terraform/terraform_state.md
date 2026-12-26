@@ -3,12 +3,12 @@ title: "Terraform — State Backend and Migration"
 description: "Managing Terraform state as a team: remote S3 backend with locking, backend migration, workspaces, state operations, import, drift and OIDC credentials in CI."
 keywords: "terraform, state, backend, s3, dynamodb, locking, force-unlock, migrate-state, reconfigure, workspaces, terraform import, drift, refresh-only, oidc, opentofu"
 tags: ['terraform', 'devops', 'best-practices']
-updated: 2026-09-02
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 20 min
 category: DevOps
 status: published
-last_reviewed: 2026-09-02
+last_reviewed: 2026-12-26
 prerequisites:
   - "[Terraform & OpenTofu — Infrastructure as Code](terraform_base.md)"
   - "Cloud concepts (IAM, object storage)"
@@ -54,7 +54,7 @@ The uncomfortable consequence is that it **stores the full attributes, sensitive
     - **Never** in Git: add `*.tfstate`, `*.tfstate.*` and `.terraform/` to `.gitignore` from the first commit.
     - Encrypted at rest and restricted to whoever can run `apply`: reading the state is equivalent to reading every secret that code touches.
     - If a secret has passed through the state, consider it exposed to anyone who had access to the bucket. Rotate it.
-    - Referencing secrets from a manager (Vault, Secrets Manager) reduces the surface, even though the value read still ends up in the state. See [secrets management](../cybersecurity/gestion_secretos.md).
+    - Referencing secrets from a manager (Vault, Secrets Manager) reduces the surface, even though the value read still ends up in the state (except with `ephemeral` resources and *write-only* arguments, available in Terraform 1.11 and OpenTofu 1.11). See [secrets management](../cybersecurity/gestion_secretos.md).
 
 ## Local vs remote
 
@@ -74,20 +74,22 @@ The `backend` block lives inside `terraform { }` and **accepts no variables or i
 
 ```hcl
 terraform {
-  required_version = ">= 1.5"
+  required_version = ">= 1.11"
 
   backend "s3" {
-    bucket         = "acme-tfstate-prod"
-    key            = "platform/network/terraform.tfstate"
-    region         = "eu-west-1"
-    encrypt        = true
-    kms_key_id     = "arn:aws:kms:eu-west-1:123456789012:key/abcd-1234"
-    dynamodb_table = "acme-tfstate-locks"
+    bucket       = "acme-tfstate-prod"
+    key          = "platform/network/terraform.tfstate"
+    region       = "eu-west-1"
+    encrypt      = true
+    kms_key_id   = "arn:aws:kms:eu-west-1:123456789012:key/abcd-1234"
+    use_lockfile = true
   }
 }
 ```
 
-`key` is the path inside the bucket: **a different `key` per component and per environment**, which is what actually separates states. `encrypt = true` forces encryption at rest and `kms_key_id` adds access control over the key, auditable in CloudTrail. The lock table is created **once**, in a separate bootstrap configuration — the bucket and the table cannot live in the state they themselves store:
+`key` is the path inside the bucket: **a different `key` per component and per environment**, which is what actually separates states. `encrypt = true` forces encryption at rest and `kms_key_id` adds access control over the key, auditable in CloudTrail. `use_lockfile = true` enables native S3 locking: a `<key>.tflock` object next to the state. The bucket is created **once**, in a separate bootstrap configuration: it cannot live in the state it stores.
+
+On versions before 1.10, locking goes through DynamoDB: `dynamodb_table = "acme-tfstate-locks"` in the `backend` block, instead of `use_lockfile`, plus this table, also created in the bootstrap:
 
 ```hcl
 resource "aws_dynamodb_table" "locks" {
@@ -104,8 +106,8 @@ resource "aws_dynamodb_table" "locks" {
 
 The attribute **must** be named `LockID` and be the partition key; with any other name lock acquisition fails. A single table serves every state in the account: the row is identified by the state path.
 
-!!! warning "Native S3 locking: version-dependent — not verified here"
-    Recent versions of the S3 backend support locking without DynamoDB, through a `.tflock` object next to the state (the `use_lockfile` argument), leaving `dynamodb_table` as a legacy option. Do not assume which one applies to your installation: check the S3 backend documentation for the exact version you run — and for OpenTofu, if that is your case — and confirm it with a `terraform init`. What is non-negotiable is not ending up with **no** locking mechanism at all.
+!!! warning "DynamoDB is deprecated in Terraform"
+    `use_lockfile` arrived as experimental in Terraform 1.10 and is stable since 1.11, which deprecated the DynamoDB arguments: they will be removed in a future minor version. OpenTofu supports it since 1.10 and keeps both mechanisms. To migrate, you can configure both at once and drop `dynamodb_table` later. `use_lockfile` defaults to `false`: what is non-negotiable is not ending up with **no** locking mechanism at all.
 
 ## Minimum IAM policy
 
@@ -128,16 +130,16 @@ Just enough permissions to operate on **one** state, with no access to the rest 
     },
     {
       "Effect": "Allow",
-      "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"],
+      "Action": ["dynamodb:DescribeTable", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"],
       "Resource": "arn:aws:dynamodb:eu-west-1:123456789012:table/acme-tfstate-locks"
     }
   ]
 }
 ```
 
-- The DynamoDB statement is unnecessary with file-based locking: the lock is then just another object under the same prefix.
+- The DynamoDB statement is unnecessary with `use_lockfile`: the lock is then just another object under the same prefix.
 - With `kms_key_id` you must add `kms:Encrypt`, `kms:Decrypt` and `kms:GenerateDataKey` on the key ARN, or everything fails with an `AccessDenied` that never mentions KMS.
-- A **read-only** role (`s3:GetObject` and `s3:ListBucket`) for reviewing plans is the best privilege separation on this page: many people need to see the `plan`, very few need to apply it.
+- A **read-only** role (`s3:GetObject` and `s3:ListBucket`) for reviewing plans is the best privilege separation on this page: many people need to see the `plan`, very few need to apply it. Since it cannot write the lock, its `plan` needs `-lock=false`.
 
 ## Locking and orphaned locks
 
@@ -258,17 +260,18 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::123456789012:role/terraform-ci-plan
           aws-region: eu-west-1
+      - uses: hashicorp/setup-terraform@v4
       - run: terraform init
-      - run: terraform plan -out=tfplan
+      - run: terraform plan -lock=false -out=tfplan
 ```
 
 
-The critical piece is on the cloud side: the role's *trust policy* must restrict who can assume it — repository, and ideally a specific branch or environment. A role that trusts any repository in the organisation puts the production `apply` within reach of anyone with workflow permissions. Use **two roles**: `terraform-ci-plan` with read access to the state, assumable from any PR, and `terraform-ci-apply` with write access, assumable only from the main branch and with approval. That way an external PR produces a reviewable `plan` without being able to write the state. Details in [IaC security](../cybersecurity/seguridad_iac.md) and [secrets in GitOps](../cybersecurity/secrets_gitops.md).
+The critical piece is on the cloud side: the role's *trust policy* must restrict who can assume it — repository, and ideally a specific branch or environment. A role that trusts any repository in the organisation puts the production `apply` within reach of anyone with workflow permissions. Use **two roles**: `terraform-ci-plan` with read access to the state, assumable from any PR, and `terraform-ci-apply` with write access, assumable only from the main branch and with approval. That way a PR produces a reviewable `plan` without being able to write the state (PRs from a fork do not get `id-token: write` by default, so they cannot assume the role). Details in [IaC security](../cybersecurity/seguridad_iac.md) and [secrets in GitOps](../cybersecurity/secrets_gitops.md).
 
 !!! warning "The plan file is sensitive too"
     A plan file (`-out=tfplan`) contains the values about to be written, secrets included. Do not publish it as a downloadable artifact and do not paste its full output into a public PR comment.

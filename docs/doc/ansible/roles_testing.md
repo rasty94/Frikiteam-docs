@@ -3,12 +3,12 @@ title: "Ansible — Roles y testing con Molecule"
 description: "Estructura de un rol, los cuatro niveles de comprobación (sintaxis, lint, idempotencia y verificación funcional), ansible-lint sin ruido, escenarios y drivers de Molecule, el test de idempotencia explicado y la integración en CI."
 keywords: "ansible, molecule, testing, ansible-lint, idempotencia, testinfra, roles, assert, github actions, ci"
 tags: ['ansible', 'testing', 'automation', 'ci-cd']
-updated: 2026-09-02
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 25 min
 category: DevOps
 status: published
-last_reviewed: 2026-09-02
+last_reviewed: 2026-12-26
 prerequisites:
   - "[Ansible — Automatización de Infraestructura](ansible_base.md)"
   - "Python y pip"
@@ -59,7 +59,7 @@ roles/nginx/
 └── molecule/default/    # escenario de prueba
 ```
 
-La distinción que más problemas causa es `defaults/` frente a `vars/`. `defaults/` tiene la precedencia más baja de todas: cualquiera la sobrescribe desde el inventario, `group_vars` o el play. `vars/` está por encima de casi todo, incluidos los `vars` del propio play. Si dudas, va en `defaults/`: una variable en `vars/` deja al usuario del rol convencido de que su configuración se ignora — porque se ignora. Y las dependencias declaradas en `meta/main.yml` se ejecutan **antes** que el rol y en cada invocación; para lógica condicional casi siempre es preferible `include_role` dentro de `tasks/`.
+La distinción que más problemas causa es `defaults/` frente a `vars/`. `defaults/` tiene la precedencia más baja de todas: cualquiera la sobrescribe desde el inventario, `group_vars` o el play. `vars/` está por encima de casi todo, incluidos los `vars` del propio play. Si dudas, va en `defaults/`: una variable en `vars/` deja al usuario del rol convencido de que su configuración se ignora — porque se ignora. Y las dependencias declaradas en `meta/main.yml` se ejecutan **antes** que el rol, y una sola vez por play salvo que cambien sus parámetros o declares `allow_duplicates: true`; para lógica condicional casi siempre es preferible `include_role` dentro de `tasks/`.
 
 ## Por qué un playbook que funciona no está probado
 
@@ -114,7 +114,7 @@ Ojo con `ansible-lint --fix`: además de corregir reglas reformatea el YAML. Eje
 Molecule automatiza el bucle "levanta, aplica, comprueba, destruye". Un **escenario** es un directorio bajo `molecule/` con su configuración (`molecule.yml`), el playbook que aplica el rol (`converge.yml`) y las comprobaciones (`verify.yml`). El llamado `default` es el que se ejecuta si no dices otra cosa.
 
 ```bash
-molecule init scenario -s proxy   # añadir escenario a un rol existente
+molecule init scenario proxy   # añadir escenario a un rol existente
 molecule test                     # escenario default; -s proxy para otro, --all para todos
 ```
 
@@ -161,6 +161,7 @@ No es un tecnicismo: un rol no idempotente reescribe ficheros y reinicia servici
   ansible.builtin.command: /opt/app/bin/migrate --status
   register: migracion
   changed_when: false
+  failed_when: migracion.rc not in [0, 2]   # 2 = hay migraciones pendientes
 
 - name: Apply the migrations
   ansible.builtin.command: /opt/app/bin/migrate --apply
@@ -181,7 +182,7 @@ No es un tecnicismo: un rol no idempotente reescribe ficheros y reinicia servici
 
 Si vas a tocar más de dos líneas del mismo fichero, abandona `lineinfile` y usa `template`: el fichero entero pasa a ser tuyo y la idempotencia sale gratis.
 
-**3. Plantillas con contenido volátil.** Una plantilla que renderiza `{{ ansible_date_time.iso8601 }}` o un valor aleatorio produce un fichero distinto en cada pasada, y por tanto `changed` eterno. La cabecera de "generado por Ansible" va sin fecha.
+**3. Plantillas con contenido volátil.** Una plantilla que renderiza `{{ ansible_facts.date_time.iso8601 }}` o un valor aleatorio produce un fichero distinto en cada pasada, y por tanto `changed` eterno. La cabecera de "generado por Ansible" va sin fecha.
 
 **4. `state: latest` y descargas sin condición.** `package: state=latest` reporta `changed` cada vez que el repositorio publica una actualización: correcto, pero no idempotente por definición. En cualquier cosa que deba ser reproducible, `state: present` con la versión fijada. Cuando `idempotence` falla, la salida señala la tarea pero no siempre el motivo: el diagnóstico directo es repetir la pasada mostrando el diff con `molecule converge -- --diff -v`, que sobre `template`, `copy` y `lineinfile` enseña el diff del fichero — ahí suele aparecer el espacio en blanco, el salto de línea final o el permiso que baila.
 
@@ -203,7 +204,7 @@ Tras `converge` toca comprobar que el sistema quedó como dices. Dos caminos, am
         that: "'nginx' in ansible_facts.packages"
 
     - name: The site must answer
-      ansible.builtin.uri: { url: "http://localhost/", status_code: 200 }
+      ansible.builtin.uri: { url: "http://localhost:8080/", status_code: 200 }
 ```
 
 **Con Testinfra** (ficheros `test_*.py` dentro del escenario): pytest con una API de introspección del sistema; compensa cuando las comprobaciones tienen lógica, parametrización o mucho volumen.
@@ -214,7 +215,7 @@ def test_service(host):
     svc = host.service("nginx")
     assert host.package("nginx").is_installed
     assert svc.is_running and svc.is_enabled
-    assert host.socket("tcp://0.0.0.0:80").is_listening
+    assert host.socket("tcp://0.0.0.0:8080").is_listening
 
 
 def test_config(host):
@@ -267,9 +268,9 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.11' }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
       - run: pip install ansible-lint && ansible-lint
 
   molecule:
@@ -279,14 +280,14 @@ jobs:
       fail-fast: false                       # ver todas las plataformas, no la primera
       matrix: { scenario: [default, proxy] }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.11', cache: pip }
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13', cache: pip, cache-dependency-path: requirements-test.txt }
       - run: pip install -r requirements-test.txt   # versiones fijadas
       - run: molecule test -s ${{ matrix.scenario }}
 ```
 
-Las tres decisiones que importan ahí: `fail-fast: false`, porque quieres saber si falla en Debian *y* en Rocky; versiones fijadas en `requirements-test.txt`, porque Molecule y sus plugins rompen compatibilidad entre mayores y un `pip install molecule` sin fijar convierte el CI en una bomba de relojería; y el lint antes que Molecule, porque tarda segundos y evita levantar contenedores para descubrir un error de estilo. Los runners `ubuntu-latest` traen Docker preinstalado, así que el driver de contenedor funciona sin preparativos; el de VM no, porque necesita virtualización anidada y runner propio. Más contexto de workflows en [Introducción a GitHub Actions](../cicd/github_actions.md).
+Las tres decisiones que importan ahí: `fail-fast: false`, porque quieres saber si falla en Debian *y* en Rocky; versiones fijadas en `requirements-test.txt`, porque Molecule y sus plugins rompen compatibilidad entre mayores y un `pip install molecule` sin fijar convierte el CI en una bomba de relojería; y el lint antes que Molecule, porque tarda segundos y evita levantar contenedores para descubrir un error de estilo. Los runners `ubuntu-latest` traen Docker preinstalado, así que el driver de contenedor funciona sin preparativos; el de VM necesita virtualización anidada, que GitHub no soporta oficialmente en sus runners: cuenta con uno propio. Más contexto de workflows en [Introducción a GitHub Actions](../cicd/github_actions.md).
 
 ## Qué no merece la pena probar
 

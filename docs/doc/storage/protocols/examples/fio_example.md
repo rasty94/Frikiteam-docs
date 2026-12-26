@@ -3,12 +3,12 @@ title: "fio — medir IOPS, latencia y ancho de banda sin engañarte"
 description: "Cómo medir almacenamiento con fio en lugar de dd: anatomía de un job, los cuatro perfiles canónicos, lectura de percentiles de latencia, errores que invalidan una prueba y comparación entre NFS e iSCSI."
 keywords: "fio, iops, latencia, p99, percentiles, benchmark, almacenamiento, nfs, iscsi, direct io, iodepth, numjobs, libaio"
 tags: ['storage', 'benchmarks', 'performance']
-updated: 2026-09-02
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 18 min
 category: Almacenamiento
 status: published
-last_reviewed: 2026-09-02
+last_reviewed: 2026-12-26
 prerequisites:
   - "Un dispositivo o punto de montaje de pruebas donde puedas destruir datos"
   - "[Protocolos y métricas de almacenamiento](../protocols.md)"
@@ -32,7 +32,7 @@ Ese número no describe el disco. Describe la velocidad a la que el kernel copi�
 `fio` (Flexible I/O Tester) existe precisamente para lo contrario: describir el patrón de acceso que te interesa y medirlo con estadísticas que se pueden defender ante alguien que sepa del tema.
 
 !!! warning "fio escribe de verdad"
-    Apuntar `filename=` a un dispositivo de bloque **destruye su contenido**. Usa un dispositivo vacío, un fichero dentro de un sistema de ficheros de pruebas, o `readonly=1` si solo vas a leer. Comprueba dos veces la ruta antes de pulsar Intro.
+    Apuntar `filename=` a un dispositivo de bloque **destruye su contenido**. Usa un dispositivo vacío, un fichero dentro de un sistema de ficheros de pruebas, o lanza fio con `--readonly` si solo vas a leer (es una opción de línea de comandos, no del fichero de job). Comprueba dos veces la ruta antes de pulsar Intro.
 
 ## 📋 Tabla de Contenidos
 
@@ -219,7 +219,7 @@ sync && echo 3 | sudo tee /proc/sys/vm/drop_caches
 
 **Thin provisioning y ficheros dispersos.** Un bloque que nunca se ha escrito no está en ningún sitio: la capa de almacenamiento devuelve ceros sin tocar el medio, así que medir lectura aleatoria sobre un volumen recién creado mide la velocidad a la que se generan ceros. Rellena primero con una pasada de escritura secuencial y mide después.
 
-**Datos comprimibles.** fio escribe patrones que se comprimen muy bien. En una cabina con compresión o deduplicación en línea eso da cifras que jamás verás con datos reales:
+**Datos comprimibles.** Por defecto fio rellena los búferes con datos aleatorios, que apenas se comprimen; con `zero_buffers` o un patrón fijo ocurre lo contrario. En una cabina con compresión o deduplicación en línea, ninguno de los dos extremos se parece a tus datos reales, así que fija tú la proporción:
 
 ```ini
 [global]
@@ -247,6 +247,7 @@ Contexto de protocolos y métricas en [Protocolos y métricas de almacenamiento]
 La salida de texto sirve para mirarla una vez. Para comparar entre ejecuciones, guarda JSON desde el principio.
 
 ```bash
+mkdir -p resultados
 for s in seqread-1M seqwrite-1M randread-4k randwrite-4k; do
   fio --section="$s" perfiles.fio \
     --output-format=json --output="resultados/$(date +%F)-$s.json"

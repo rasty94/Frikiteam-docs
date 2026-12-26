@@ -3,12 +3,12 @@ title: "Flutter en producción — build, firma y distribución"
 description: "Qué produce cada objetivo de compilación de Flutter y cómo se opera: build web detrás de un proxy inverso, firma de artefactos móviles con credenciales inyectadas en CI, caché de dependencias, configuración por entorno, observabilidad de errores en cliente y tamaño del artefacto."
 keywords: "flutter, dart, build web, flutter build apk, appbundle, keystore, firma android, ci/cd, dart-define, obfuscate, split-debug-info, traefik, docker, distribucion interna"
 tags: ['programming', 'ci-cd', 'docker', 'secrets', 'performance']
-updated: 2026-09-03
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 30 min
 category: Desarrollo
 status: published
-last_reviewed: 2026-09-03
+last_reviewed: 2026-12-26
 prerequisites:
   - "SDK de Flutter instalado y un proyecto que compile en local"
   - "[Docker base](../docker/docker_base.md)"
@@ -80,9 +80,8 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
-    location = /index.html {
-        add_header Cache-Control "no-cache" always;
-    }
+    add_header Cache-Control "no-cache" always;   # sin hash en los nombres, revalidar todo
+
     location / {
         try_files $uri $uri/ /index.html;
     }
@@ -91,10 +90,10 @@ server {
 
 La función que activa esa estrategia de ruta ha cambiado de paquete y de nombre entre versiones de Flutter: búscala en la documentación de la tuya antes de copiar una línea de un blog. Si el arranque falla con un error de importación, casi siempre es eso.
 
-**El service worker y la caché.** El build web incluye un service worker que cachea la aplicación en el navegador. Es una ventaja de arranque y la causa número uno de "he desplegado y los usuarios siguen viendo lo de ayer": si `index.html` y el propio service worker se sirven cacheados, el navegador no llega a enterarse de que hay algo nuevo. La regla es la misma que en cualquier SPA — el índice y el service worker con `no-cache`, los ficheros con nombre versionado con caché larga — y conviene comprobarla con `curl -I` contra el entorno real, no leerla del fichero de configuración.
+**El service worker y la caché.** Flutter ya no genera un service worker que cachee la aplicación: las versiones recientes solo escriben uno que se elimina a sí mismo y retira los antiguos. La causa número uno de "he desplegado y los usuarios siguen viendo lo de ayer" es otra: por defecto, `index.html`, `flutter_bootstrap.js`, `main.dart.js` y los assets se llaman igual en cada versión, y si se sirven cacheados el navegador no llega a enterarse de que hay algo nuevo. La regla es servirlos con `no-cache`; la caché larga queda para los ficheros con hash en el nombre, que solo existen si compilas con `--web-content-hash` (Flutter 3.50 o posterior). Conviene comprobarla con `curl -I` contra el entorno real, no leerla del fichero de configuración.
 
 !!! warning "El renderizador puede traerse recursos de un origen externo"
-    Según la versión y el renderizador, el build web descarga parte de su runtime desde un CDN de terceros la primera vez. Eso rompe dos cosas: una **CSP** estricta (el origen no está permitido) y cualquier despliegue sin salida a Internet. Se puede servir desde tu propio dominio, pero el mecanismo exacto —una variable de entorno de build cuyo nombre ha cambiado— depende de la versión: **compruébalo en la documentación de la tuya**. Detecta el caso abriendo la aplicación con la pestaña de red del navegador y mirando si sale tráfico a un dominio que no es el tuyo.
+    Según la versión y el renderizador, el build web descarga parte de su runtime desde un CDN de terceros la primera vez. Eso rompe dos cosas: una **CSP** estricta (el origen no está permitido) y cualquier despliegue sin salida a Internet. Se puede servir desde tu propio dominio, compilando con `flutter build web --no-web-resources-cdn`; en versiones antiguas el mecanismo era otro: **compruébalo en la documentación de la tuya**. Detecta el caso abriendo la aplicación con la pestaña de red del navegador y mirando si sale tráfico a un dominio que no es el tuyo.
 
 Empaquetado en una imagen, con el mismo multi-stage que cualquier estático:
 
@@ -201,7 +200,7 @@ La clave del caché se deriva de los ficheros de bloqueo, no del contenido del r
 
 
 ```yaml
-- uses: actions/cache@v4
+- uses: actions/cache@v6
   with:
     path: |
       ~/.pub-cache
@@ -313,7 +312,7 @@ fi
 |---|---|---|
 | 404 al recargar una ruta del build web | Estrategia de ruta sin fallback en el servidor | `try_files $uri $uri/ /index.html` |
 | Página en blanco y 404 de assets en web | Se sirve en una subruta sin base correcta | Reconstruir con `--base-href /sub/` |
-| Se despliega y los usuarios ven la versión anterior | `index.html` o el service worker cacheados | `Cache-Control: no-cache` en ambos |
+| Se despliega y los usuarios ven la versión anterior | `index.html`, `flutter_bootstrap.js` o `main.dart.js` cacheados | `Cache-Control: no-cache` en todo lo que no lleve hash en el nombre |
 | El build web no arranca con CSP estricta | El renderizador carga recursos de un origen externo | Servirlos desde tu dominio o permitir el origen |
 | El build de CI falla al firmar | Falta el keystore o el fichero de propiedades en el runner | Inyectarlos desde secretos antes de compilar |
 | La tienda rechaza la subida por la firma | Se subió un artefacto de depuración o firmado con otra clave | Verificar que el build de release usa la firma correcta |
@@ -336,7 +335,7 @@ curl -sI https://app.example.com/ | grep -i cache-control
 
 ## Buenas prácticas
 
-- **El material de firma nunca en el repositorio**, siempre inyectado desde secretos, escrito fuera del workspace y con una copia de seguridad fuera de CI. Perder un keystore es un incidente sin arreglo técnico.
+- **El material de firma nunca en el repositorio**, siempre inyectado desde secretos, escrito fuera del workspace y con una copia de seguridad fuera de CI. Con Play App Signing puedes pedir a Google que restablezca la clave de subida; si la clave de firma la gestionas tú, perderla no tiene arreglo técnico.
 - **Nada sensible compilado en el binario.** Un artefacto instalado es público y permanente: si un secreto entra ahí, rótalo.
 - **Versión del SDK fijada** en el pipeline y compartida con el entorno local. La mayoría de los "en mi máquina funciona" de Flutter son eso.
 - **Cachear descargas, nunca resultados de compilación.** Y saber lanzar el job sin caché cuando algo huele raro.
