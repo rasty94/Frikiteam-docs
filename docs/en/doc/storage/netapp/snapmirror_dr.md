@@ -3,12 +3,12 @@ title: "NetApp ONTAP: SnapMirror, SnapVault and Disaster Recovery"
 description: "How to set up cross-cluster replication in ONTAP with SnapMirror and SnapVault: peering, XDP policies, failover with break, failback with resync and DR drills."
 keywords: "netapp, ontap, snapmirror, snapvault, xdp, disaster recovery, failover, failback, resync, cluster peer, svm peer"
 tags: ['storage', 'netapp', 'backups']
-updated: 2026-11-23
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 14 min
 category: Storage
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "[NetApp ONTAP — Base Guide](netapp_base.md)"
   - "[3-2-1 Backup Strategy](../../backups/strategy_321.md)"
@@ -150,7 +150,10 @@ snapmirror show
 ```
 
 3. **Cutover window back to primary:** stop applications on the destination, run one final `snapmirror update` toward the source, run `snapmirror quiesce` and `snapmirror break` on `svm_prod:vol_datos`, and resume service from primary.
-4. **Restore the original direction** from the destination cluster by running `snapmirror resync -destination-path svm_dr:vol_datos_dr`, and delete the temporary reverse relationship (`snapmirror delete`) once the original returns to `Snapmirrored`.
+4. **Restore the original direction.** First remove the temporary reverse relationship: `snapmirror delete -destination-path svm_prod:vol_datos` on the source cluster and `snapmirror release -destination-path svm_prod:vol_datos` on the destination cluster. Then, from the destination cluster, run `snapmirror resync -destination-path svm_dr:vol_datos_dr`, and confirm the original relationship is back to `Snapmirrored` ([official procedure](https://docs.netapp.com/us-en/ontap/data-protection/reactivate-original-source-volume-task.html)).
+
+!!! danger "The reverse resync discards data on the source"
+    `resync` rolls the receiving volume back to the latest common snapshot: anything written to `vol_datos` after that snapshot and never replicated is lost. If the source may hold data you need, copy it elsewhere first.
 
 !!! danger "Do not delete the common base snapshot"
     `snapmirror resync` avoids a full baseline re-copy by relying on the newest common snapshot shared between source and destination. If someone manually deletes that snapshot on both ends, you have no choice but to re-initialize from scratch.

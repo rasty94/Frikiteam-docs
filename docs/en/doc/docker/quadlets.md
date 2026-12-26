@@ -3,12 +3,12 @@ title: "Podman Quadlet — Containers as systemd services"
 description: "Declaring containers as systemd units: .container, .volume, .network and .pod files, healthchecks, startup dependencies, auto-update and migrating from Compose."
 keywords: "podman, quadlet, systemd, containers, .container, healthcheck, auto-update, rootless, compose"
 tags: ['containers', 'podman', 'systemd']
-updated: 2026-08-03
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 20 min
 category: Containers
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Podman installed"
   - "Basic systemd (units, targets, journalctl)"
@@ -164,7 +164,10 @@ HealthInterval=30s
 HealthTimeout=5s
 HealthRetries=3
 HealthStartPeriod=10s
-HealthOnFailure=restart
+HealthOnFailure=kill
+
+[Service]
+Restart=always
 ```
 
 | Key | What for |
@@ -175,7 +178,7 @@ HealthOnFailure=restart
 | `HealthStartPeriod` | Startup grace period: failures here don't count |
 | `HealthOnFailure` | What to do on failure: `none`, `kill`, `restart`, `stop` |
 
-`HealthOnFailure=restart` is the key that turns the healthcheck into more than decoration in `podman ps`. Without it, the container stays flagged unhealthy indefinitely and nobody finds out.
+`HealthOnFailure=kill` is the key that turns the healthcheck into more than decoration in `podman ps`: it kills the sick container and `Restart=` brings it back. Inside systemd, [Podman recommends `kill` or `stop` rather than `restart`](https://docs.podman.io/en/latest/markdown/podman-run.1.html). Without it, the container stays flagged unhealthy indefinitely and nobody finds out.
 
 `HealthStartPeriod` matters more than it looks: a database taking 40 seconds to accept connections with a 10 s start period enters a restart loop and never comes up. Measure the real startup and add margin.
 
@@ -218,11 +221,13 @@ Network=internal.network
 Controlled restarts, without hammering the service:
 
 ```ini
+[Unit]
+StartLimitBurst=5
+StartLimitIntervalSec=300
+
 [Service]
 Restart=on-failure
 RestartSec=10
-StartLimitBurst=5
-StartLimitIntervalSec=300
 ```
 
 After 5 failures in 5 minutes systemd stops retrying and leaves the unit `failed`, where your monitoring can see it. Far better than a container restart-looping for days without triggering a single alert.
@@ -240,7 +245,7 @@ systemctl --user enable --now podman-auto-update.timer
 podman auto-update --dry-run    # what would be updated, touching nothing
 ```
 
-With `registry`, Podman compares the local digest against the registry's and, if they differ, pulls the new image and restarts the unit. If the container fails to start, **it automatically rolls back to the previous image**: that is why this is usable in production and a bare `watchtower` is not.
+With `registry`, Podman compares the local digest against the registry's and, if they differ, pulls the new image and restarts the unit. If the container fails to start, **it automatically rolls back to the previous image**: that is why this is usable in production and a bare `watchtower` is not. For it to catch a service that starts but does not work, add a healthcheck and `Notify=healthy`: by default systemd considers the unit started as soon as the container runs.
 
 Alternative `Label=io.containers.autoupdate=local`: only updates if you build the image locally yourself; it queries no registry.
 
@@ -293,10 +298,7 @@ Decision rule: **Compose for local development** (bring the whole stack up and t
 See the exact `podman run` Quadlet generated — the tool that solves most cases:
 
 ```bash
-# Podman 5.x
-podman quadlet print myapp.container
-
-# Any version: run the generator by hand
+# Run the generator by hand, without writing anything
 /usr/lib/systemd/system-generators/podman-system-generator --user --dryrun
 ```
 
@@ -310,7 +312,7 @@ journalctl --user -u myapp.service -f
 
 - **One file per resource**, versioned in Git and deployed with [Ansible](../ansible/ansible_base.md). `.container` files are plain text: infrastructure as code with no extra tooling.
 - **`loginctl enable-linger` on every rootless server.** Without it, nothing starts by itself.
-- **Healthcheck on anything serving traffic**, with `HealthOnFailure=restart` and a `HealthStartPeriod` that was measured, not guessed.
+- **Healthcheck on anything serving traffic**, with `HealthOnFailure=kill` and a `HealthStartPeriod` that was measured, not guessed.
 - **Always set `StartLimitBurst`.** A silent restart loop is worse than a service that is down and visible.
 - **Reference `.volume` and `.network` by file**, not by resource name: startup dependencies come for free.
 - **Secrets via `Secret=`**, not `Environment=`: environment variables are readable in `podman inspect` and in the journal. See [secrets management](../cybersecurity/gestion_secretos.md).

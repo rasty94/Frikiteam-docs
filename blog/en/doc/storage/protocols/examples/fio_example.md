@@ -74,6 +74,8 @@ Be suspicious of two cases. The first is a freshly created thin-provisioned volu
 
 Repeat each measurement three times and note the spread. Keep the `disco.fio` file next to the results, with the fio and kernel versions. In six months you will want to repeat exactly the same test, and that is the only comparison that means anything. Vendor figures are measured with a different queue and a different method.
 
+The commands come from the documentation and have not been tested end to end: run them on a test machine first.
+
 ## To go further
 
 The four full profiles, JSON output and the NFS versus iSCSI comparison are in the [full documentation page](https://docs.frikiteam.es/en/doc/storage/protocols/examples/fio_example/). If the disk reaches you over the network, review [storage protocols and metrics](../protocols.md) first.

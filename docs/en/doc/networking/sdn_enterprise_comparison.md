@@ -3,11 +3,11 @@ title: "Enterprise SDN: OpenStack Neutron vs VMware NSX vs Cisco ACI"
 description: "Enterprise SDN comparison: OpenStack Neutron, VMware NSX and Cisco ACI across architecture, micro-segmentation, licensing and use cases."
 tags: ['networking', 'openstack', 'virtualization']
 category: Networking
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: advanced
 status: published
-estimated_time: 15 min
+estimated_time: 11 min
 prerequisites:
   - "Basic DevOps knowledge"
   - "Networking fundamentals"
@@ -21,17 +21,14 @@ Once a data center grows beyond a handful of static VLANs into dozens of isolate
 
 ### **OpenStack Neutron - For Private Cloud**
 - **Use case**: Multi-tenant private cloud with OpenStack integration
-- **Scenario**: University with 5000 users, multiple departments
-- **Benefit**: Free, native OpenStack integration, open API
+- **Benefit**: No licence fee, native OpenStack integration, open API
 
 ### **VMware NSX - For VMware Virtualization**
 - **Use case**: Virtualized data center with vSphere/vCenter
-- **Scenario**: Financial company with 1000+ VMs, high security
 - **Benefit**: Perfect VMware stack integration, micro-segmentation
 
 ### **Cisco ACI - For Enterprise Networks**
 - **Use case**: Corporate network with existing Cisco equipment
-- **Scenario**: Multinational corporation with global branches
 - **Benefit**: Integration with Cisco infrastructure, advanced automation
 
 ## 🏗️ Technical Architecture
@@ -41,13 +38,11 @@ Once a data center grows beyond a handful of static VLANs into dozens of isolate
 ```mermaid
 graph TD
     A[OpenStack Neutron] --> B[ML2 Plugin]
-    B --> C[OVS Agent]
-    B --> D[Linux Bridge]
-    B --> E[VPP/DPDK]
+    B --> C[OVN]
+    B --> D[Open vSwitch]
 
     F[VMware NSX] --> G[NSX Manager]
-    G --> H[NSX Controllers]
-    H --> I[Transport Nodes]
+    G --> I[Transport Nodes]
     I --> J[Edge Nodes]
 
     K[Cisco ACI] --> L[APIC Controller]
@@ -58,20 +53,20 @@ graph TD
 
 ### **OpenStack Neutron - Open SDN**
 - **Architecture**: Plugin-based with ML2 (Modular Layer 2)
-- **Agents**: OVS, Linux Bridge, OVN, VPP
+- **ML2 mechanisms**: OVN, Open vSwitch, SR-IOV, MacVTap (the Linux Bridge one [was removed in 2025.1](https://docs.openstack.org/releasenotes/neutron/2025.1.html))
 - **Control plane**: RESTful API, integration with Keystone/Nova
 - **Data plane**: Open vSwitch, DPDK for high performance
 
 ### **VMware NSX - Virtualized SDN**
 - **Architecture**: SDN overlay with VXLAN/GENEVE
-- **Components**: NSX Manager, Controllers, Edge nodes
-- **Integration**: Native with vSphere, vCenter, vRealize
-- **Security**: Distributed Firewall, Service Composer
+- **Components**: NSX Manager (including the control plane), transport nodes, Edge nodes
+- **Integration**: Native with vSphere, vCenter
+- **Security**: Distributed Firewall
 
 ### **Cisco ACI - Hardware SDN**
 - **Architecture**: Spine-Leaf with Application Centric Infrastructure
 - **Components**: APIC controller, spine/leaf switches
-- **Integration**: Cisco DNA Center, UCS, HyperFlex
+- **Integration**: Cisco UCS, ISE
 - **Automation**: REST API, Python SDK, Ansible modules
 
 ## 📊 Detailed Comparison
@@ -80,133 +75,47 @@ graph TD
 |--------|-------------------|------------|-----------|
 | **License** | Apache 2.0 | Proprietary | Proprietary |
 | **Hardware** | Commodity | Commodity | Cisco Nexus |
-| **Scalability** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| **Ease of use** | ⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐ |
-| **Cost** | $0 | $$$$ | $$$$$ |
-| **Ecosystem** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐ |
-| **Security** | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
+| **How you pay** | No licence; you pay for operations (or your distro support) | Subscription, within [VCF or VMware Firewall](https://blogs.vmware.com/cloud-foundation/2024/01/22/vmware-end-of-availability-of-perpetual-licensing-and-saas-services/) | Nexus switches, APIC and licences |
 
-### **Performance by Scale**
+### **Performance**
 
-```mermaid
-graph LR
-    subgraph "Neutron (OVN)"
-        A[1K VMs: 10Gbps] --> B[10K VMs: 5Gbps]
-        B --> C[100K VMs: 1Gbps]
-    end
-
-    subgraph "NSX-V"
-        D[1K VMs: 20Gbps] --> E[10K VMs: 15Gbps]
-        E --> F[100K VMs: 10Gbps]
-    end
-
-    subgraph "ACI"
-        G[1K Endpoints: 40Gbps] --> H[10K Endpoints: 30Gbps]
-        H --> I[100K Endpoints: 20Gbps]
-    end
-```
-
-**Real benchmarks (RFC 2544):**
-- **Neutron OVN**: 9.8 Mpps, 50μs latency
-- **NSX-T**: 15.2 Mpps, 35μs latency
-- **Cisco ACI**: 23.4 Mpps, 25μs latency
+There are no comparative figures here: performance depends on hardware, NICs, offload and version. Measure the options you are evaluating in your own environment with the same method.
 
 ## 🚀 Implementation Guides
 
-### **OpenStack Neutron - Basic Deploy**
+### **OpenStack Neutron - ML2 with OVN**
 
-```yaml
-# ML2 plugin configuration (ml2_conf.ini)
+```ini
+# ml2_conf.ini
 [ml2]
-type_drivers = flat,vlan,vxlan,gre
-tenant_network_types = vxlan
-mechanism_drivers = openvswitch
+mechanism_drivers = ovn
+type_drivers = local,flat,vlan,geneve
+project_network_types = geneve
+extension_drivers = port_security
+overlay_ip_version = 4
+```
 
-[ml2_type_vxlan]
-vni_ranges = 1:1000
+The rest (OVN databases, `ovn-controller` on the nodes, your distro's packages) is in the [OVN manual installation guide](https://docs.openstack.org/neutron/latest/install/ovn/manual_install.html).
 
-# Create tenant network
-openstack network create --share --external \
+```bash
+# Example external network
+openstack network create --external \
   --provider-physical-network physnet1 \
   --provider-network-type flat external-net
 
 openstack subnet create --network external-net \
   --allocation-pool start=192.168.1.100,end=192.168.1.200 \
-  --dns-nameserver 8.8.8.8 --gateway 192.168.1.1 \
+  --gateway 192.168.1.1 --no-dhcp \
   --subnet-range 192.168.1.0/24 external-subnet
 ```
 
-**OVN Configuration (recommended for production):**
-```bash
-# On controller nodes
-yum install -y openvswitch-ovn-central
-systemctl enable ovn-northd
-systemctl start ovn-northd
+### **VMware NSX**
 
-# On compute nodes
-yum install -y openvswitch-ovn-host
-systemctl enable ovn-controller
-systemctl start ovn-controller
-```
+Installation and configuration (transport zones, segments, Distributed Firewall) change between versions: follow the [official Broadcom documentation](https://techdocs.broadcom.com/us/en/vmware-cis/nsx.html) for yours.
 
-### **VMware NSX - Enterprise Configuration**
+### **Cisco ACI**
 
-```powershell
-# Connect to NSX Manager
-Connect-NSXServer -Server nsx-manager.company.com -User admin
-
-# Create transport zone
-$tzSpec = New-Object VMware.VimAutomation.Nsx.Model.TransportZoneSpec
-$tzSpec.Name = "Overlay-TZ"
-$tzSpec.Description = "VXLAN Overlay Transport Zone"
-$tzSpec.TransportType = "OVERLAY"
-New-NsxTransportZone -TransportZoneSpec $tzSpec
-
-# Configure logical switch
-$lsSpec = New-Object VMware.VimAutomation.Nsx.Model.LogicalSwitchSpec
-$lsSpec.Name = "Web-Tier-LS"
-$lsSpec.Description = "Logical Switch for Web Tier"
-$lsSpec.TransportZoneId = $tz.Id
-New-NsxLogicalSwitch -LogicalSwitchSpec $lsSpec
-```
-
-**Micro-segmentation with Distributed Firewall:**
-```json
-{
-  "rules": [
-    {
-      "name": "Allow-Web-to-App",
-      "source": {"group": "Web-VMs"},
-      "destination": {"group": "App-VMs"},
-      "service": {"protocol": "TCP", "port": "8080"},
-      "action": "ALLOW"
-    }
-  ]
-}
-```
-
-### **Cisco ACI - Fabric Setup**
-
-```bash
-# Initial APIC configuration
-apic# configure
-apic(config)# fabric-setup
-apic(config-fabric)# controller 1 ip 10.0.0.1
-apic(config-fabric)# pod-setup
-apic(config-pod)# tep-pool 10.0.0.0/16
-
-# Configure switches
-leaf-101# configure
-leaf-101(config)# leaf-setup
-leaf-101(config-leaf)# id 101
-leaf-101(config-leaf)# controller 1 ip 10.0.0.1
-
-# Create tenant and VRF
-apic# tenant MyCompany
-apic-tenant-MyCompany# vrf context Production-VRF
-apic-tenant-MyCompany# bridge-domain Web-BD
-apic-tenant-MyCompany# application-profile Web-App
-```
+The fabric is bootstrapped from the APIC setup wizard, following Cisco documentation for your version. Policy is expressed as objects:
 
 **Application Profile for web application:**
 ```xml
@@ -226,29 +135,24 @@ apic-tenant-MyCompany# application-profile Web-App
 
 ### **OpenStack Neutron**
 - ✅ **Basic security**: Security groups, anti-spoofing
-- ✅ **Extensions**: FWaaS, VPNaaS, LBaaS
+- ✅ **Extensions**: FWaaS, VPNaaS (load balancing is Octavia)
 - ⚠️ **Limitation**: Security is not the main focus
-- ✅ **Compliance**: Open source allows audits
 
 ### **VMware NSX**
-- ✅ **Micro-segmentation**: Distributed Firewall with 64000 rules
+- ✅ **Micro-segmentation**: Per-VM Distributed Firewall
 - ✅ **Zero Trust**: Identity-based policies
-- ✅ **Integration**: With vRealize Network Insight
-- ✅ **Compliance**: FIPS 140-2, Common Criteria
 
 ### **Cisco ACI**
 - ✅ **Contract-based security**: Policies between EPGs
 - ✅ **Visibility**: Advanced analytics and telemetry
 - ✅ **Integration**: With ISE, Stealthwatch
-- ✅ **Compliance**: FIPS, DoD IL, PCI DSS
 
 ## 📈 Industry Use Cases
 
 ### **Public Sector/Education**
 **Recommendation**: OpenStack Neutron
-- Zero cost
+- No licence fee
 - Multi-tenancy for departments
-- Integration with public clouds
 
 ### **Financial Sector**
 **Recommendation**: VMware NSX
@@ -273,9 +177,9 @@ openstack network agent list
 ovs-vsctl show
 ovs-ofctl dump-flows br-int
 
-# View neutron ports
-neutron port-list
-neutron net-list
+# View ports and networks
+openstack port list
+openstack network list
 ```
 
 ### **NSX - Health Check**

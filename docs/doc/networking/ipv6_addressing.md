@@ -2,12 +2,12 @@
 title: IPv6 Addressing
 tags: ['networking']
 description: Estructura de direcciones IPv6, tipos (Link-Local, Global Unicast, Multicast) y reglas de abreviación.
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 8 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -49,7 +49,7 @@ Un grupo de ceros consecutivos puede reemplazarse por `::` (solo una vez por dir
 
 | Dirección Completa | Abreviada | Notas |
 |-------------------|-----------|-------|
-| 2001:0db8:0000:0000:0000:0000:0000:0001 | 2001:db8::1 | Loopback |
+| 2001:0db8:0000:0000:0000:0000:0000:0001 | 2001:db8::1 | Prefijo de documentación |
 | 0000:0000:0000:0000:0000:0000:0000:0001 | ::1 | Loopback abreviado |
 | 0000:0000:0000:0000:0000:0000:0000:0000 | :: | Dirección no especificada |
 
@@ -66,8 +66,8 @@ Direcciones que identifican una única interfaz:
 
 Estructura de una dirección Global Unicast:
 ```
-| 3 bits | 13 bits | 32 bits | 16 bits | 64 bits |
-| Prefix | TLA ID | Reserved | SLA ID | Interface ID |
+| 48 bits                | 16 bits   | 64 bits      |
+| Global routing prefix  | Subnet ID | Interface ID |
 ```
 
 #### Link-Local Unicast
@@ -90,7 +90,7 @@ Direcciones que identifican múltiples interfaces:
 - **Grupos predefinidos:**
   - ff02::1 - Todos los nodos en el enlace
   - ff02::2 - Todos los routers en el enlace
-  - ff05::2 - Todos los routers OSPF
+  - ff02::5, ff02::6 - Routers OSPFv3
   - ff02::1:ffxx:xxxx - Solicitud de vecino (solicited-node)
 
 ### 3. Anycast
@@ -108,7 +108,7 @@ En IPv6, los 64 bits menos significativos identifican la interfaz. Se pueden gen
 
 #### EUI-64 (Extended Unique Identifier)
 1. Tomar dirección MAC (48 bits)
-2. Insertar ffff en el medio: `aa:bb:cc:ff:ff:dd:ee:ff`
+2. Insertar fffe en el medio: `aa:bb:cc:ff:fe:dd:ee:ff`
 3. Invertir el bit U/L del primer octeto
 
 ```python
@@ -116,12 +116,12 @@ def eui64_from_mac(mac):
     # Ejemplo: 00:1B:44:11:3A:B7
     mac_parts = mac.split(':')
     # Insertar ffff
-    eui64 = mac_parts[:3] + ['ff', 'ff'] + mac_parts[3:]
+    eui64 = mac_parts[:3] + ['ff', 'fe'] + mac_parts[3:]
     # Invertir bit 7 del primer byte
     first_byte = int(eui64[0], 16)
     first_byte ^= 0x02  # Invertir bit 1 (U/L bit)
     eui64[0] = f"{first_byte:02x}"
-    return ':'.join(eui64)
+    return ':'.join(eui64[i] + eui64[i + 1] for i in range(0, 8, 2)).lower()
 
 print(eui64_from_mac("00:1B:44:11:3A:B7"))  # 021b:44ff:fe11:3ab7
 ```
@@ -142,7 +142,7 @@ ip addr show dev eth0
 
 #### Configurar dirección estática
 ```bash
-ip addr add 2001:db8::1/64 dev eth0
+ip addr add 2001:db8::10/64 dev eth0
 ```
 
 #### Configurar gateway
@@ -174,7 +174,7 @@ radvdump
 - Aplicaciones eligen protocolo
 
 #### Tunneling
-- 6to4: `2002:ipv4_addr::/48`
+- 6to4: `2002:ipv4_addr::/48` (su relé anycast está retirado, [RFC 7526](https://www.rfc-editor.org/rfc/rfc7526))
 - Teredo: Para hosts detrás de NAT IPv4
 - ISATAP: Tunneling intra-site
 
@@ -197,8 +197,7 @@ services:
   web:
     image: nginx
     ports:
-      - "80:80"
-      - "[::]:80:80"  # IPv6
+      - "80:80"   # publica en 0.0.0.0 y en [::]
 ```
 
 ## Seguridad IPv6
@@ -236,7 +235,7 @@ ip -6 neigh show
 
 - [RFC 4291: IP Version 6 Addressing Architecture](https://www.rfc-editor.org/rfc/rfc4291)
 - [RFC 4862: IPv6 Stateless Address Autoconfiguration](https://www.rfc-editor.org/rfc/rfc4862)
-- [RFC 4941: Privacy Extensions for Stateless Address Autoconfiguration](https://www.rfc-editor.org/rfc/rfc4941)
+- [RFC 8981: Privacy Extensions for Stateless Address Autoconfiguration](https://www.rfc-editor.org/rfc/rfc8981)
 - [RFC 7343: An IPv6 Prefix for Overlay Routable Cryptographic Hash Identifiers (ORCHIDv2)](https://www.rfc-editor.org/rfc/rfc7343)
 - [RFC 4193: Direcciones locales únicas (ULA)](https://www.rfc-editor.org/rfc/rfc4193)
 - [RFC 8200: IPv6](https://www.rfc-editor.org/rfc/rfc8200)

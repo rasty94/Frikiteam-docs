@@ -3,12 +3,12 @@ title: "Operaciones día 2 en OpenStack: mantenimiento y gestión en producción
 tags: ['openstack', 'monitoring', 'backups']
 description: "Operación diaria de un clúster OpenStack en producción: actualizaciones, copias de seguridad, monitorización, planificación de capacidad y respuesta a incidentes."
 keywords: OpenStack, Day-2, operations, maintenance, upgrades, backups, monitoring, capacity planning, production, ops
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 41 min
 category: Cloud Computing
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Conocimientos básicos de DevOps"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -49,9 +49,9 @@ docker logs --since 24h neutron_openvswitch_agent | grep -i error
 ### Tareas Semanales
 
 ```bash
-# Limpiar instancias ERROR antiguas (>7 días)
-openstack server list --all-projects --status ERROR \
-  --long | awk '{print $1}' | xargs -I {} openstack server delete {}
+# Revisar instancias en ERROR antes de borrar nada
+openstack server list --all-projects --status ERROR --long
+# Borra una a una, tras mirar la causa: openstack server delete <ID>
 
 # Limpiar snapshots antiguos (>30 días)
 # Script personalizado según política
@@ -134,13 +134,16 @@ kolla-ansible -i /etc/kolla/multinode prechecks
 
 ```bash
 # 1. Actualizar Kolla-Ansible
-pip install --upgrade kolla-ansible==<versión de la release destino>
+pip install --upgrade git+https://opendev.org/openstack/kolla-ansible@stable/<release destino>
 
 # 2. Actualizar dependencias Ansible
 kolla-ansible install-deps
 
-# 3. Regenerar passwords (para nuevos servicios)
-kolla-genpwd
+# 3. Añadir las contraseñas de los servicios nuevos sin perder las actuales
+cp /etc/kolla/passwords.yml passwords.yml.old
+cp ~/kolla-venv/share/kolla-ansible/etc_examples/kolla/passwords.yml passwords.yml.new
+kolla-genpwd -p passwords.yml.new
+kolla-mergepwd --old passwords.yml.old --new passwords.yml.new --final /etc/kolla/passwords.yml
 
 # 4. Merge configuración
 # Comparar /etc/kolla/globals.yml con nuevo template
@@ -171,7 +174,7 @@ openstack server create --flavor m1.small --image cirros test-upgrade
 # Si el upgrade falla:
 
 # 1. Detener servicios nuevos
-kolla-ansible -i /etc/kolla/multinode stop
+kolla-ansible -i /etc/kolla/multinode stop --yes-i-really-really-mean-it
 
 # 2. Restaurar imágenes anteriores
 # Editar /etc/kolla/globals.yml:
@@ -189,7 +192,7 @@ openstack server list
 
 ## 💾 Backups
 
-### ¿Qué BackupGear?
+### Qué respaldar
 
 | Componente | Qué Respaldar | Frecuencia | Retención |
 |------------|---------------|------------|-----------|
@@ -198,6 +201,9 @@ openstack server list
 | **Glance Images** | Images pool (Ceph) o /var/lib/glance | Semanal | 60 días |
 | **Cinder Volumes** | Volúmenes críticos | Según SLA | Según SLA |
 | **Keystone** | Dump de usuarios/roles | Semanal | 90 días |
+
+!!! tip "Lo que trae Kolla-Ansible"
+    La vía integrada es [Mariabackup](https://docs.openstack.org/kolla-ansible/latest/admin/mariadb-backup-and-restore.html): `enable_mariabackup: true`, `reconfigure -t mariadb` y `kolla-ansible mariadb-backup -i <inventario>`. Deja la copia en el volumen `mariadb_backup` de un nodo: sácala de ahí. El script siguiente es una alternativa con volcados lógicos.
 
 ### Script de Backup de MariaDB
 
@@ -215,7 +221,7 @@ mkdir -p $BACKUP_DIR
 DB_PASSWORD=$(grep database_password /etc/kolla/passwords.yml | awk '{print $2}')
 
 # Backup de cada base de datos
-for db in keystone glance nova nova_api nova_cell0 neutron cinder heat; do
+for db in keystone placement glance nova nova_api nova_cell0 neutron cinder heat; do
   echo "Backing up $db..."
   docker exec mariadb mysqldump \
     -uroot -p$DB_PASSWORD \
@@ -251,7 +257,7 @@ DB_NAME="keystone"
 DB_PASSWORD=$(grep database_password /etc/kolla/passwords.yml | awk '{print $2}')
 
 # Detener servicios que usan esta DB
-kolla-ansible -i /etc/kolla/multinode stop --tags keystone
+kolla-ansible -i /etc/kolla/multinode stop --tags keystone --yes-i-really-really-mean-it
 
 # Restaurar
 zcat $BACKUP_FILE | docker exec -i mariadb mysql -uroot -p$DB_PASSWORD $DB_NAME
@@ -266,9 +272,9 @@ openstack user list
 ### Backup de Ceph (si se usa)
 
 ```bash
-# Snapshot de pool completo
-rbd snap create images@backup-$(date +%Y%m%d)
-rbd snap create volumes@backup-$(date +%Y%m%d)
+# Snapshot de cada imagen (vive en el mismo clúster: no es una copia)
+rbd snap create images/<image-name>@backup-$(date +%Y%m%d)
+rbd snap create volumes/<volume-name>@backup-$(date +%Y%m%d)
 
 # Export incremental (más eficiente)
 rbd export-diff images/<image-name> /backups/ceph/image-diff-$(date +%Y%m%d).diff
@@ -320,7 +326,7 @@ Grafana:  # Visualización
   - Dashboards pre-configurados por Kolla
   - Custom dashboards
 
-Elasticsearch + Kibana:  # Logs centralizados
+OpenSearch + OpenSearch Dashboards:  # Logs centralizados
   - Logs de todos los servicios OpenStack
   - Correlación de eventos
 
@@ -384,14 +390,6 @@ groups:
           severity: critical
         annotations:
           summary: "Ceph cluster is in HEALTH_ERR state"
-      
-      - alert: APIResponseTimeSlow
-        expr: histogram_quantile(0.99, http_request_duration_seconds) > 5
-        for: 10m
-        labels:
-          severity: warning
-        annotations:
-          summary: "API response time is high (p99 > 5s)"
 ```
 
 ## 📈 Capacity Planning
@@ -436,10 +434,10 @@ calculate_capacity(current_vms=500, growth_rate_monthly=5, months=12)
 ```bash
 # Query Prometheus para ver trends de uso
 # Growth de instancias (últimos 30 días)
-rate(openstack_nova_running_vms[30d])
+delta(openstack_nova_running_vms[30d])
 
 # Utilización promedio de hypervisors
-avg(openstack_nova_vcpus_used / openstack_nova_vcpus) * 100
+avg(openstack_nova_vcpus_used / openstack_nova_vcpus_available) * 100
 
 # Proyección de capacidad (ejemplo con Grafana)
 # Ver cuando se alcanzará 80% de utilización
@@ -464,14 +462,9 @@ avg(openstack_nova_vcpus_used / openstack_nova_vcpus) * 100
 # 1. Habilitar TLS para todas las APIs
 # Ver guía de deployment
 
-# 2. Rotar passwords periódicamente
-vim /etc/kolla/passwords.yml
-# Cambiar passwords críticas:
-# - keystone_admin_password
-# - database_password
-# - rabbitmq_password
-
-kolla-ansible -i /etc/kolla/multinode reconfigure
+# 2. Rotar contraseñas: no todas se cambian con un reconfigure
+# database_password y rabbitmq_password piden pasos manuales antes; sin ellos rompes el clúster
+# https://docs.openstack.org/kolla-ansible/latest/admin/password-rotation.html
 
 # 3. Auditar usuarios inactivos
 openstack user list --long
@@ -572,7 +565,7 @@ notification_format = cadf
 driver = messagingv2
 
 # Ver auditoría
-# En Kibana, filtrar por "audit" tag
+# En OpenSearch Dashboards, filtrar por "audit" tag
 
 # Ejemplo de eventos a auditar:
 # - Creación/eliminación de usuarios
@@ -593,6 +586,8 @@ vim /etc/kolla/multinode
 # Añadir compute03 en [compute]
 
 # 4. Deploy solo en nuevo nodo
+kolla-ansible bootstrap-servers -i /etc/kolla/multinode --limit compute03
+kolla-ansible pull -i /etc/kolla/multinode --limit compute03
 kolla-ansible -i /etc/kolla/multinode deploy --limit compute03
 
 # 5. Verificar
@@ -610,13 +605,13 @@ openstack compute service set --disable compute01 nova-compute \
 # Listar instancias en el host
 openstack server list --all-projects --host compute01
 
-# Migrar cada una (cold migration si no hay shared storage)
-for vm in $(openstack server list --host compute01 -f value -c ID); do
-  openstack server migrate $vm --wait
+# Migrar cada una en caliente (todas, no solo las de tu proyecto)
+for vm in $(openstack server list --all-projects --host compute01 -f value -c ID); do
+  openstack server migrate --live-migration $vm --wait
 done
 
-# 3. Verificar que no queden VMs
-openstack server list --host compute01
+# 3. Verificar que no queden VMs (las apagadas van con migración en frío y "openstack server migration confirm")
+openstack server list --all-projects --host compute01
 
 # 4. Proceder con mantenimiento
 # Reiniciar, patch, etc.
@@ -630,28 +625,17 @@ openstack compute service set --enable compute01 nova-compute
 ```bash
 #!/bin/bash
 # cleanup-orphaned-resources.sh
+# Solo lista. Un puerto suelto puede ser una VIP y una floating IP sin usar, una reservada.
 
-echo "Limpiando recursos huérfanos..."
+echo "1. Puertos:"
+openstack port list --long
 
-# Puertos sin dispositivo
-echo "1. Puertos sin dispositivo:"
-openstack port list --device-owner none -f value -c ID | while read port; do
-  echo "  Eliminando port $port"
-  openstack port delete $port
-done
+echo "2. Volúmenes en ERROR:"
+openstack volume list --all-projects --status error
 
-# Volúmenes error >7 días
-echo "2. Volúmenes en ERROR (antiguos):"
-# Requiere script Python para filtrar por fecha
-
-# Floating IPs sin asignar
-echo "3. Floating IPs sin uso:"
-openstack floating ip list --status DOWN -f value -c ID | while read fip; do
-  echo "  Liberando floating IP $fip"
-  openstack floating ip delete $fip
-done
-
-echo "Limpieza completada"
+echo "3. Floating IPs sin asignar:"
+openstack floating ip list --status DOWN
+# Borra a mano, una a una, lo que confirmes que sobra
 ```
 
 ## 📚 Referencias

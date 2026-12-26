@@ -3,12 +3,12 @@ title: "3-2-1 Backup Strategy"
 description: "Design a backup plan for self-hosted infrastructure with the 3-2-1 rule: what counts as a copy, what counts as a different medium, how to choose RPO, RTO and retention, and how to build it with PBS, restic and object storage."
 keywords: "backup, 3-2-1, 3-2-1-1-0, RPO, RTO, retention, offsite, restic, PBS, homelab, recovery"
 tags: ['backups', 'best-practices']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 18 min
 category: Backups
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Basic DevOps knowledge"
   - "Basic Linux administration (cron or systemd timers, SSH)"
@@ -140,7 +140,7 @@ A typical topology with a Proxmox hypervisor and services in containers:
 
 - **Copy 1 (Production):** live data on the server (NVMe, ZFS pool). Hourly ZFS snapshots as the first line for "I just deleted that", **without counting them as a copy**.
 - **Copy 2 (Local, different medium):** daily backup of VMs and containers to a [PBS](pbs.md) on another physical machine with HDDs. Files from hosts that are not VMs (the hypervisor itself, a Raspberry Pi) with [restic or borg](restic_borg.md) to the same destination.
-- **Copy 3 (Remote, off-site):** the PBS syncs its datastore to a remote PBS over [WireGuard](../linux/wireguard.md) (*sync job* in *pull* mode from the remote), or the restic repositories are uploaded to object storage with write-only credentials.
+- **Copy 3 (Remote, off-site):** the PBS syncs its datastore to a remote PBS over [WireGuard](../linux/wireguard.md) (*sync job* in *pull* mode from the remote), or the restic repositories go to an *append-only* destination (for example `rest-server --append-only`), where production can add but not delete.
 
 And to meet the extra **1**: the remote copy has immutability (*object lock*, or a remote PBS that the production server **cannot** connect to: it is the remote that pulls the data). For the **0**: weekly datastore verification and a monthly test restore of a VM to a different ID.
 
@@ -192,16 +192,18 @@ Persistent=true
 WantedBy=timers.target
 ```
 
+That `forget --prune` needs delete permission. Against an *append-only* destination, drop it from the unit and run it from another machine, [with `--keep-within`](https://restic.readthedocs.io/en/stable/060_forget.html).
+
 `Persistent=true` runs the backup at boot if the machine was off at the scheduled time, something classic `cron` does not do. `OnFailure=` triggers another unit when the service exits with an error; that unit is the one that sends the notice through whatever channel you use (email, ntfy, a webhook). The `%n` specifier passes it the name of the service that failed. How units and timers are written is in [Systemd](../linux/systemd.md).
 
 Periodic verification, with another weekly timer:
 
 ```bash
 restic check                          # integrity of the repository structure
-restic check --read-data-subset=10%   # additionally reads and verifies 10 % of the data
+restic check --read-data-subset=1/10  # also reads one tenth; next week, 2/10
 ```
 
-Full verification (`--read-data`) downloads the entire repository, which on object storage costs money and time. `--read-data-subset` spreads that check out: at 10 % per week, everything has been read in ten weeks.
+Full verification (`--read-data`) downloads the entire repository, which on object storage costs money and time. `--read-data-subset` spreads that check out: with the `n/t` form, raising `n` each week, everything has been read in ten weeks (with a percentage, restic [picks at random and does not guarantee it](https://restic.readthedocs.io/en/stable/045_working_with_repos.html)).
 
 And the test that really counts, at least once a month:
 

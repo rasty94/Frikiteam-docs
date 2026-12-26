@@ -3,12 +3,12 @@ title: "nftables + fail2ban — Muralla y portero"
 description: "Ruleset nftables persistente con sets y verdict maps, integración real con fail2ban (backend systemd, banaction nftables), jail recidive y filtros propios."
 keywords: "nftables, fail2ban, firewall, linux, banaction, recidive, journald, sets, hardening"
 tags: ['cybersecurity', 'firewall', 'linux']
-updated: 2026-08-03
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 22 min
 category: Ciberseguridad
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Linux intermedio (systemd, journalctl)"
   - "Redes básicas (TCP/IP, puertos)"
@@ -20,7 +20,7 @@ contributors: ["@rasty94"]
 
 ## El problema
 
-Abres el puerto 22 a Internet y en menos de una hora tienes miles de intentos de login en los logs. Un firewall bien configurado no ayuda: el 22 **tiene** que estar abierto para que puedas entrar tú. Y fail2ban por sí solo tampoco basta, porque solo reacciona a lo que ya ha llegado.
+Abres el puerto 22 a Internet y enseguida aparecen intentos de login en los logs. Un firewall bien configurado no ayuda: el 22 **tiene** que estar abierto para que puedas entrar tú. Y fail2ban por sí solo tampoco basta, porque solo reacciona a lo que ya ha llegado.
 
 Las dos piezas son complementarias y la mayoría de guías las tratan por separado: **nftables decide qué puede llegar** (política estática) y **fail2ban decide quién deja de poder** (reacción dinámica ante lo que sí llega). Esta página va sobre cómo encajan de verdad, que es donde fallan casi todas las configuraciones.
 
@@ -48,6 +48,7 @@ La diferencia práctica frente a iptables no es la sintaxis: es que **el ruleset
 #!/usr/sbin/nft -f
 # /etc/nftables.conf
 
+# Ojo: borra TODAS las tablas, también las de Docker y fail2ban
 flush ruleset
 
 table inet filter {
@@ -132,7 +133,7 @@ sudo nft add element inet filter blackhole '{ 203.0.113.7 timeout 24h }'
 sudo nft list set inet filter blackhole
 ```
 
-`flags timeout` hace que el kernel expire las entradas solo: no hay cron que limpiar ni fichero que crezca sin control. Es el mecanismo sobre el que fail2ban trabaja cuando usa el backend nativo.
+`flags timeout` hace que el kernel expire las entradas solo: no hay cron que limpiar ni fichero que crezca sin control.
 
 ## Aplicar sin quedarte fuera
 
@@ -143,16 +144,15 @@ El error que todo el mundo comete una vez: cargar un ruleset con `policy drop` q
 sudo nft -c -f /etc/nftables.conf
 
 # 2. Red de seguridad: restaura el ruleset anterior en 2 minutos
-sudo nft list ruleset > /root/nft-backup.conf
-sudo systemd-run --on-active=120 --timer-property=AccuracySec=1s \
+(echo 'flush ruleset'; sudo nft list ruleset) | sudo tee /root/nft-backup.conf >/dev/null
+sudo systemd-run --on-active=120 --timer-property=AccuracySec=1s --unit=nft-vuelta-atras \
     nft -f /root/nft-backup.conf
 
 # 3. Ahora sí, aplicar
 sudo nft -f /etc/nftables.conf
 
-# 4. Si sigues conectado y todo funciona, cancelar la restauración
-sudo systemctl list-timers --all | grep run-
-sudo systemctl stop run-rXXXX.timer
+# 4. Abre una SESIÓN SSH NUEVA; si entra, cancela la restauración
+sudo systemctl stop nft-vuelta-atras.timer
 ```
 
 Persistencia entre reinicios:
@@ -163,19 +163,19 @@ sudo systemctl enable --now nftables
 
 ## fail2ban: la parte que suele estar mal
 
-La configuración que circula por todas partes lleva años desactualizada en dos puntos que hacen que **la jail no funcione y no te enteres**.
+La configuración que circula por todas partes lleva años desactualizada en dos puntos que dejan **la jail rota o mal integrada**.
 
 ```ini
 # /etc/fail2ban/jail.local
 
 [DEFAULT]
-# 1. En Debian 12+, Ubuntu 24.04+ y RHEL 9+ no existe /var/log/auth.log:
-#    rsyslog ya no se instala por defecto y todo va al journal.
+# 1. En Debian 12+ rsyslog ya no se instala por defecto, no existe
+#    /var/log/auth.log y todo va al journal.
 backend  = systemd
 
 # 2. Si tu firewall es nftables, el banaction también debe serlo.
-banaction      = nftables-multiport
-banaction_allports = nftables-allports
+banaction          = nftables
+banaction_allports = nftables[type=allports]
 
 bantime  = 1h
 findtime = 10m
@@ -189,8 +189,8 @@ enabled = true
 mode    = aggressive
 ```
 
-- **`backend = systemd`**: con `logpath = /var/log/auth.log` sobre una distro moderna, fail2ban arranca, la jail no encuentra el fichero y queda inactiva. `systemctl status fail2ban` sigue en verde. Es un fallo silencioso, que es el peor tipo.
-- **`banaction = nftables-multiport`**: con el valor por defecto de iptables sobre un sistema nftables, los baneos se aplican en la capa de compatibilidad `iptables-nft` y conviven mal con tu ruleset. Que funcione a veces es peor que que no funcione nunca.
+- **`backend = systemd`**: si la jail de `sshd` busca un `/var/log/auth.log` que no existe, fail2ban no arranca y deja en su log `Have not found any log file for sshd jail`. Los paquetes recientes de Debian ya traen `backend = systemd` para `sshd`.
+- **`banaction = nftables`**: con una acción de iptables sobre un sistema nftables, los baneos acaban en la capa de compatibilidad `iptables-nft`, separados de tu ruleset. Las antiguas `nftables-multiport` y `nftables-allports` siguen existiendo, pero están marcadas como obsoletas.
 
 Comprueba que la jail está viva de verdad:
 
@@ -208,6 +208,7 @@ Un atacante serio no hace 5 intentos y se va: hace 4, espera, vuelve. Nunca disp
 ```ini
 [recidive]
 enabled  = true
+backend  = auto
 logpath  = /var/log/fail2ban.log
 banaction = %(banaction_allports)s
 bantime  = 1w
@@ -218,7 +219,7 @@ maxretry = 3
 Tres baneos en 24 horas → una semana fuera, y en **todos** los puertos, no solo en el que falló. Es la jail con mejor relación entre esfuerzo y efecto.
 
 !!! note "recidive lee un fichero, no el journal"
-    Aunque el resto use `backend = systemd`, `recidive` necesita `/var/log/fail2ban.log`. Verifica que exista y que `logtarget = /var/log/fail2ban.log` esté en `fail2ban.local`; si tu instalación loguea al journal, esta jail no detectará nada.
+    Si `[DEFAULT]` dice `backend = systemd`, `recidive` lo hereda e ignora `logpath`; por eso lleva `backend = auto`. Verifica que `/var/log/fail2ban.log` exista (`logtarget` en `fail2ban.local`).
 
 ## Filtros propios
 

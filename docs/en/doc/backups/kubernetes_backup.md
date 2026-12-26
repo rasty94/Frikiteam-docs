@@ -3,12 +3,12 @@ title: "Kubernetes Backup: Velero and etcd Snapshots"
 description: "Protect a self-hosted Kubernetes cluster: what to copy and what to skip with GitOps, etcd snapshots (kubeadm and k3s), Velero with MinIO, volumes via CSI snapshot or File System Backup, consistency hooks and restore testing."
 keywords: "kubernetes, backup, velero, etcd, etcdctl, k3s, minio, csi, snapshot, kopia, restic, gitops, restore"
 tags: ['kubernetes', 'backups', 'storage']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 32 min
 category: Backups
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "A Kubernetes cluster (kubeadm, k3s or other) and kubectl access"
   - "[3-2-1 Backup Strategy](strategy_321.md)"
@@ -170,6 +170,9 @@ Everything Velero creates is a resource of the cluster itself (CRDs), which mean
 
 ## Installing Velero with MinIO
 
+!!! warning "The MinIO community edition is no longer maintained"
+    The [MinIO repository](https://github.com/minio/minio) is archived. The examples work with any S3-compatible storage; for a new deployment, pick one that still gets patches.
+
 You need a bucket and dedicated credentials with permissions on that bucket only. Create the credentials file in the AWS format:
 
 ```ini
@@ -240,7 +243,7 @@ velero restore logs <restore-name>
 
 Behaviors that surprise people:
 
-- **It doesn't overwrite what already exists.** If the resource is in the cluster, Velero skips it and warns in the logs. To recover a modified object you must delete it first.
+- **It doesn't overwrite what already exists.** If the resource is in the cluster, Velero skips it and warns in the logs. To recover a modified object you must delete it first. You can also restore with [`--existing-resource-policy=update`](https://velero.io/docs/main/restore-reference/), which tries to update it.
 - **If the cluster uses GitOps**, restoring objects with Velero competes with the controller: Argo CD will sync them back against Git. Restore only the data (volumes and resources not in Git) and leave the manifests to Argo CD.
 
 ## Volumes: CSI snapshots or file copy
@@ -250,10 +253,10 @@ Velero has two mechanisms for a PV's data, with different consequences.
 | Aspect | CSI snapshot | File System Backup (Kopia) |
 |---|---|---|
 | What it does | Asks the CSI driver for a `VolumeSnapshot` of the PV | A node agent pod reads the mounted volume's files and uploads them to the bucket |
-| Where the data ends up | In the storage backend, not in the bucket | In the bucket, encrypted and deduplicated |
+| Where the data ends up | In the storage backend, not in the bucket | In the bucket, deduplicated (encrypted with a key common to all installations) |
 | Speed | Seconds: it is a backend operation | Proportional to the volume; the first pass is the slow one |
 | Survives losing the backend | **No** (equivalent to a ZFS snapshot, not a copy) | **Yes**: the data is elsewhere |
-| Requirements | CSI driver with snapshot support and a `VolumeSnapshotClass`; see [Kubernetes CSI](../storage/kubernetes_csi.md) | Any volume a pod can mount; `hostPath` and NFS included |
+| Requirements | CSI driver with snapshot support and a `VolumeSnapshotClass`; see [Kubernetes CSI](../storage/kubernetes_csi.md) | Volumes mounted by a pod, NFS included; [not `hostPath`](https://velero.io/docs/v1.19/file-system-backup/) (k3s `local-path` creates `hostPath` by default) |
 | Consistency | Block level: crash-consistent, not application-consistent | File level with the app running: may see half-written files |
 
 The consequence for 3-2-1 is clear: a bare CSI snapshot is the first line of defense, not a copy. If the backend (the Ceph pool, the NFS server) disappears, the snapshots go with it. For the data to reach the bucket there are two paths: File System Backup, or CSI snapshot data movement (`--snapshot-move-data` in recent versions), which uploads the snapshot's contents to the backup store.
@@ -337,7 +340,7 @@ Applying the logic of [3-2-1 Backup Strategy](strategy_321.md) to a cluster:
 
 The full pattern: Velero and the etcd snapshots write to a MinIO running outside the cluster (copy 2), and that bucket is replicated to an external destination with different credentials (copy 3). The "1 off-site" breaks easily: if Velero's credentials can delete from the bucket and the cluster is compromised, the attacker deletes the backups. Use minimum-permission credentials and, for the remote copy, immutability as explained in [Secure Backup](../cybersecurity/backup_seguro.md). Watch the retention: Velero deletes backups whose TTL has expired (30 days if `--ttl` is not given) on the next run of its garbage collector; if the bucket also has its own retention or immutability, decide which of the two governs it.
 
-Keys count as in any backup: the Kopia repository password and the bucket credentials must exist outside the cluster. A perfect backup with the key inside the lost cluster is a lost backup.
+The bucket credentials must exist outside the cluster. And watch the encryption: Velero [uses a static, common key](https://velero.io/docs/v1.19/file-system-backup/) for its file repositories, so anyone who can read the bucket can decrypt the backup. The protection is restricting access to the storage.
 
 ## Troubleshooting
 

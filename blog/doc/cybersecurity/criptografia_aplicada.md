@@ -88,6 +88,8 @@ def token_valido(recibido: str, esperado: str) -> bool:
 
 Todo lo anterior usa librerías hechas por otros. Que siga así: no escribas tu propio cifrado ni le añadas «una vuelta más».
 
+Un aviso: los ejemplos están contrastados con la documentación, pero no probados de principio a fin en una máquina.
+
 ## Para seguir
 
 - [La página completa, con la tabla de qué usar para cada cosa y la migración de hashes antiguos](https://docs.frikiteam.es/doc/cybersecurity/criptografia_aplicada/)

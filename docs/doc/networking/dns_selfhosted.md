@@ -3,12 +3,12 @@ title: "DNS propio: resolutor y servidor autoritativo"
 description: "Montar el DNS de una red propia: resolutor Unbound, zona interna autoritativa con BIND o PowerDNS, split-horizon, integración con DHCP, Proxmox y Kubernetes, alta disponibilidad y diagnóstico."
 keywords: "dns, unbound, bind, bind9, powerdns, resolutor, autoritativo, split-horizon, home.arpa, tsig, axfr, dig"
 tags: ['networking', 'linux']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 37 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Fundamentos de redes (IP, puertos, UDP/TCP)"
   - "Administración básica de Linux (systemd, journalctl)"
@@ -123,12 +123,12 @@ server:
 
 ### Forward-zone: zona interna y upstream cifrado
 
-Dos usos de `forward-zone`. El primero envía la zona interna al autoritativo; el segundo, opcional, manda **todo lo demás** a un upstream mediante DNS over TLS en lugar de recursar desde la raíz:
+Dos secciones distintas. `stub-zone` envía la zona interna al autoritativo (es la indicada cuando el destino es un autoritativo y no un recursor); `forward-zone`, opcional, manda **todo lo demás** a un upstream mediante DNS over TLS en lugar de recursar desde la raíz:
 
 ```yaml
-forward-zone:
+stub-zone:
     name: "lab.ejemplo.org."
-    forward-addr: 192.168.10.3
+    stub-addr: 192.168.10.3
 
 # Opcional: delegar el resto en un upstream por DoT (puerto 853)
 server:
@@ -299,6 +299,8 @@ Diferencias con BIND que importan en la práctica:
 | `.local` | **Evítala.** Está reservada para mDNS (RFC 6762) |
 | `.lan`, `.home`, `.corp` | Evítalas. No están reservadas y pueden terminar delegadas públicamente |
 | `.internal` | Reservada por ICANN para uso privado en 2024; válida si tu software la acepta |
+
+Si eliges `home.arpa` con Unbound, añade `local-zone: "home.arpa." nodefault` dentro de `server:`: Unbound [sirve esa zona en local por defecto](https://unbound.docs.nlnetlabs.nl/en/latest/manpages/unbound.conf.html) y, sin esa línea, no consulta a tu autoritativo.
 
 El problema de `.local`: los sistemas con Avahi, Bonjour (macOS) o `systemd-resolved` envían esos nombres por multicast (mDNS) **en lugar de preguntar a tu DNS**. El síntoma es el más desconcertante posible: `dig nas.local` funciona y `ping nas.local` tarda cinco segundos o falla, porque cada herramienta usa una ruta de resolución distinta. Los certificados válidos para nombres internos (reto DNS-01) se tratan en [Certificados TLS](certificados_tls.md).
 

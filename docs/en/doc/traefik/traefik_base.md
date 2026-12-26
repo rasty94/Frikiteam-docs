@@ -2,12 +2,12 @@
 title: "Traefik"
 description: "Dynamic reverse proxy with automatic service discovery, TLS and middlewares"
 tags: ['networking', 'containers']
-updated: 2026-08-03
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 18 min
 category: Networking
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites: ["Docker", "Basic DNS", "TLS certificates"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -74,12 +74,15 @@ An external network shared by the proxy and the exposed services:
 docker network create proxy
 ```
 
+!!! warning "Docker Engine 29 needs Traefik 3.6.1 or later"
+    Earlier versions request API 1.24 and the daemon rejects them (`client version 1.24 is too old`). [3.6.1 negotiates the version](https://github.com/traefik/traefik/releases/tag/v3.6.1).
+
 Proxy `docker-compose.yml`:
 
 ```yaml
 services:
   traefik:
-    image: "traefik:v3.4"
+    image: "traefik:v3.8"
     container_name: traefik
     restart: unless-stopped
     security_opt:
@@ -157,7 +160,7 @@ command:
   - "--entryPoints.websecure.http.tls.certresolver=le"
 ```
 
-`acme.json` holds the private keys. It must persist in a volume with `600` permissions, or Traefik refuses to start.
+`acme.json` holds the private keys. It must persist in a volume with `600` permissions, or Traefik skips the ACME resolver.
 
 ```bash
 touch letsencrypt/acme.json && chmod 600 letsencrypt/acme.json
@@ -288,7 +291,7 @@ Metrics worth putting on a dashboard:
 |---|---|
 | `traefik_service_requests_total` | Request rate and 5xx ratio per service |
 | `traefik_service_request_duration_seconds` | Backend p95/p99 latency |
-| `traefik_entrypoint_open_connections` | EntryPoint saturation |
+| `traefik_open_connections` | EntryPoint saturation |
 | `traefik_tls_certs_not_after` | **Days until certificate expiry** |
 
 The last one is the alert that prevents the classic incident: ACME renewal failing silently for weeks. Alert at 21 days. See [observability stack](../monitoring/observability_stack.md).
@@ -330,7 +333,7 @@ curl -s https://traefik.example.com/api/http/services | jq '.[] | {name, serverS
 ## Best practices
 
 - **`exposedbydefault=false`, always.** Exposure is opt-in, never the default.
-- **Pin the image version** (`traefik:v3.4`, not `:latest`). Major jumps change the configuration syntax.
+- **Pin the image version** (`traefik:v3.8`, not `:latest`). Major jumps change the configuration syntax.
 - **One global `secure-headers` middleware** applied to every public router, not copy-pasted per service.
 - **`acme.json` on a persistent volume with 600 permissions**, included in your [backup strategy](../backups/strategy_321.md): losing it means reissuing every certificate and risking the rate limits.
 - **Use Let's Encrypt staging for testing.** Those 5 failures/hour run out far sooner than you'd think.

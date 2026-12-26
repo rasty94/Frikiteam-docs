@@ -3,12 +3,12 @@ title: "nftables + fail2ban — Wall and doorman"
 description: "A persistent nftables ruleset with sets and verdict maps, real fail2ban integration (systemd backend, nftables banaction), the recidive jail and custom filters."
 keywords: "nftables, fail2ban, firewall, linux, banaction, recidive, journald, sets, hardening"
 tags: ['cybersecurity', 'firewall', 'linux']
-updated: 2026-08-03
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 22 min
 category: Cybersecurity
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Intermediate Linux (systemd, journalctl)"
   - "Basic networking (TCP/IP, ports)"
@@ -20,7 +20,7 @@ contributors: ["@rasty94"]
 
 ## The problem
 
-You open port 22 to the internet and within an hour your logs hold thousands of login attempts. A well-configured firewall doesn't help: port 22 **has** to be open for you to get in. And fail2ban alone isn't enough either, because it only reacts to what already arrived.
+You open port 22 to the internet and login attempts soon show up. A well-configured firewall doesn't help: port 22 **has** to be open for you to get in. And fail2ban alone isn't enough either, because it only reacts to what already arrived.
 
 The two pieces are complementary, and most guides treat them separately: **nftables decides what may arrive** (static policy) and **fail2ban decides who stops being allowed** (dynamic reaction to what does arrive). This page is about how they actually fit together, which is where nearly every configuration goes wrong.
 
@@ -48,6 +48,7 @@ The practical difference from iptables isn't the syntax: it's that **the ruleset
 #!/usr/sbin/nft -f
 # /etc/nftables.conf
 
+# Careful: deletes ALL tables, including Docker and fail2ban ones
 flush ruleset
 
 table inet filter {
@@ -132,7 +133,7 @@ sudo nft add element inet filter blackhole '{ 203.0.113.7 timeout 24h }'
 sudo nft list set inet filter blackhole
 ```
 
-`flags timeout` makes the kernel expire entries by itself: no cron to clean up, no file growing unbounded. It is the mechanism fail2ban works on when using the native backend.
+`flags timeout` makes the kernel expire entries by itself: no cron to clean up, no file growing unbounded.
 
 ## Applying it without locking yourself out
 
@@ -143,16 +144,15 @@ The mistake everyone makes once: loading a `policy drop` ruleset that doesn't pe
 sudo nft -c -f /etc/nftables.conf
 
 # 2. Safety net: restore the previous ruleset in 2 minutes
-sudo nft list ruleset > /root/nft-backup.conf
-sudo systemd-run --on-active=120 --timer-property=AccuracySec=1s \
+(echo 'flush ruleset'; sudo nft list ruleset) | sudo tee /root/nft-backup.conf >/dev/null
+sudo systemd-run --on-active=120 --timer-property=AccuracySec=1s --unit=nft-vuelta-atras \
     nft -f /root/nft-backup.conf
 
 # 3. Now apply
 sudo nft -f /etc/nftables.conf
 
-# 4. Still connected and everything works? Cancel the restore
-sudo systemctl list-timers --all | grep run-
-sudo systemctl stop run-rXXXX.timer
+# 4. Open a NEW SSH session; if it gets in, cancel the restore
+sudo systemctl stop nft-vuelta-atras.timer
 ```
 
 Persistence across reboots:
@@ -163,19 +163,19 @@ sudo systemctl enable --now nftables
 
 ## fail2ban: the part that's usually wrong
 
-The configuration circulating everywhere has been outdated for years on two points that make **the jail not work without telling you**.
+The configuration circulating everywhere has been outdated for years on two points that leave **the jail broken or badly integrated**.
 
 ```ini
 # /etc/fail2ban/jail.local
 
 [DEFAULT]
-# 1. On Debian 12+, Ubuntu 24.04+ and RHEL 9+ there is no /var/log/auth.log:
-#    rsyslog is no longer installed by default and everything goes to the journal.
+# 1. On Debian 12+ rsyslog is no longer installed by default, there is
+#    no /var/log/auth.log and everything goes to the journal.
 backend  = systemd
 
 # 2. If your firewall is nftables, the banaction must be too.
-banaction      = nftables-multiport
-banaction_allports = nftables-allports
+banaction          = nftables
+banaction_allports = nftables[type=allports]
 
 bantime  = 1h
 findtime = 10m
@@ -189,8 +189,8 @@ enabled = true
 mode    = aggressive
 ```
 
-- **`backend = systemd`**: with `logpath = /var/log/auth.log` on a modern distro, fail2ban starts, the jail finds no file and sits idle. `systemctl status fail2ban` stays green. It's a silent failure, which is the worst kind.
-- **`banaction = nftables-multiport`**: with the iptables default on an nftables system, bans land in the `iptables-nft` compatibility layer and coexist badly with your ruleset. Working sometimes is worse than never working.
+- **`backend = systemd`**: if the `sshd` jail looks for an `/var/log/auth.log` that doesn't exist, fail2ban won't start and logs `Have not found any log file for sshd jail`. Recent Debian packages already ship `backend = systemd` for `sshd`.
+- **`banaction = nftables`**: with an iptables action on an nftables system, bans land in the `iptables-nft` compatibility layer, apart from your ruleset. The old `nftables-multiport` and `nftables-allports` still exist but are marked obsolete.
 
 Check the jail is genuinely alive:
 
@@ -208,6 +208,7 @@ A serious attacker doesn't make 5 attempts and leave: they make 4, wait, come ba
 ```ini
 [recidive]
 enabled  = true
+backend  = auto
 logpath  = /var/log/fail2ban.log
 banaction = %(banaction_allports)s
 bantime  = 1w
@@ -218,7 +219,7 @@ maxretry = 3
 Three bans in 24 hours → a week out, and on **all** ports, not just the one that failed. It is the jail with the best effort-to-effect ratio.
 
 !!! note "recidive reads a file, not the journal"
-    Even when everything else uses `backend = systemd`, `recidive` needs `/var/log/fail2ban.log`. Verify it exists and that `logtarget = /var/log/fail2ban.log` is set in `fail2ban.local`; if your install logs to the journal, this jail will detect nothing.
+    If `[DEFAULT]` says `backend = systemd`, `recidive` inherits it and ignores `logpath`; hence `backend = auto`. Check that `/var/log/fail2ban.log` exists (`logtarget` in `fail2ban.local`).
 
 ## Custom filters
 

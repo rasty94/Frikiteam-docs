@@ -3,12 +3,12 @@ title: "Proxmox Backup Server (PBS)"
 description: "Set up Proxmox Backup Server on your own infrastructure: datastores, users and tokens, PVE integration, prune, garbage collection, verification, sync jobs to a second PBS, the Linux client and troubleshooting."
 keywords: "PBS, Proxmox Backup Server, datastore, prune, garbage collection, verify, sync job, deduplication, proxmox-backup-client, homelab"
 tags: ['backups', 'proxmox']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 15 min
 category: Backups
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Basic DevOps knowledge"
   - "A working Proxmox VE node (see Proxmox base)"
@@ -169,7 +169,7 @@ proxmox-backup-client snapshot list
 
 `PBS_REPOSITORY` has the format `user@realm@host:datastore` (with tokens, `user@realm!token@host:datastore`) and saves repeating `--repository`. Each `name.pxar:/path` argument creates an archive inside the snapshot. To automate it use a systemd timer (see [systemd](../linux/systemd.md)) and an environment file with `0600` permissions for the password; do not leave it in the script.
 
-The client also applies retention per backup group:
+The client also applies retention per backup group, using a user or token that holds `DatastorePowerUser`; with `DatastoreBackup` the command is rejected:
 
 ```bash
 proxmox-backup-client prune host/$(hostname) --keep-daily 7 --keep-weekly 4

@@ -76,6 +76,8 @@ Para no hacerlo a mano, [Uptime Kuma](../monitoring/uptime_kuma.md) vigila la ca
 
 **Nginx avisa de que ignora `ssl_stapling`.** Let's Encrypt [apagó OCSP](https://letsencrypt.org/2024/12/05/ending-ocsp) en agosto de 2025. Con sus certificados esas líneas ya no hacen nada y puedes borrarlas.
 
+Los ejemplos no están probados de principio a fin. Ensáyalos donde puedas romper algo.
+
 ## Para seguir
 
 Si tienes varios dominios detrás de un balanceador, mira cómo servir [varios certificados con HAProxy](../haproxy/haproxy_multicertificado.md). El detalle que aquí sobra (generar un CSR, HSTS, cifrados, Certificate Transparency) está en la [página de certificados TLS de la documentación](https://docs.frikiteam.es/doc/networking/certificados_tls/).

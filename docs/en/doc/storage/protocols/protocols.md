@@ -3,12 +3,12 @@ title: "Storage Protocols and Metrics"
 tags: ['storage', 'performance', 'benchmarks']
 description: Overview of storage protocols (iSCSI, NFS, SMB, Ceph RBD, S3), key metrics (IOPS, latency, throughput), and measurement best practices.
 keywords: iops, latency, throughput, iSCSI, NFS, SMB, rbd, s3, storage protocols, metrics
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 10 min
 category: Storage
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Basic DevOps knowledge"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -62,6 +62,9 @@ Picking storage by looking only at raw terabytes goes sideways as soon as a data
 ## `fio` — practical examples
 
 Run `fio` against an NFS mount point or a block device to measure behavior. Common examples:
+
+!!! danger "Write tests destroy data"
+    Without `--filename`, these examples create files in the current directory. If you point `--filename` at a block device, the write tests erase whatever is on it.
 
 1) Random mixed read/write (4k):
 
@@ -117,7 +120,7 @@ Basic interpretation of results:
 
 Recommendations for NFS testing
 
-- Mount with appropriate client options (e.g. `noatime,nodiratime`, adjust `rsize`/`wsize` if needed).
+- Adjust `rsize`/`wsize` at mount time if needed. `noatime` and `nodiratime` [have no effect on NFS mounts](https://man7.org/linux/man-pages/man5/nfs.5.html).
 - Run tests from several clients to simulate real concurrency.
 - Make sure the network (MTU, switch buffers) doesn't become a bottleneck.
 
@@ -149,6 +152,7 @@ apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: gold-rbd
+# Fragment: clusterID and the Rook Secret references are missing
 provisioner: rook-ceph.rbd.csi.ceph.com
 parameters:
   pool: rbd-gold

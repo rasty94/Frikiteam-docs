@@ -3,12 +3,12 @@ title: "Redis: High Performance Cache"
 description: "Deploy and operate Redis on your own infrastructure: container with a volume, RDB and AOF persistence, memory limit and eviction policy, ACL access control, backups and diagnostics with redis-cli. Includes the license change and Valkey."
 keywords: "redis, valkey, cache, rdb, aof, maxmemory, eviction, acl, redis-cli, persistence, containers, systemd, backup"
 tags: ['databases', 'containers', 'performance']
-updated: 2026-10-10
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 20 min
 category: Databases
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Docker or Podman installed"
   - "[Docker Base](../docker/docker_base.md)"
@@ -48,7 +48,7 @@ Redis is easy to start and easy to leave badly configured. This page covers what
 
 Redis is an in-memory data structure store, used as a database, cache and message broker. For years it was BSD-licensed software. The project later moved to source-available licenses (not OSI-approved) and, afterwards, added an open source license again as an option in later versions.
 
-In reaction to that change, the Linux Foundation backed **Valkey**, a community-maintained fork of Redis under the BSD license. Valkey keeps the protocol, the commands and the data files, so `redis-cli`, clients and the configurations on this page work the same.
+In reaction to that change, the Linux Foundation backed **Valkey**, a community-maintained fork of Redis under the BSD license. Valkey keeps the protocol and commands of Redis OSS 7.2, so `redis-cli`, the clients and the configurations on this page work the same. Data files do not: Valkey [cannot load RDB or AOF files from Redis 7.4 or later](https://valkey.io/topics/migration/), which includes the `redis:7-alpine` image.
 
 !!! warning "Check the license of the version you deploy"
     The license depends on the Redis version. Before packaging an image for a customer or a product, read the license file of that specific version. If you need an unambiguous permissive license, Valkey is the direct alternative. Compatibility is very high, but it is not guaranteed for new features: test your application against the version you pick.
@@ -85,6 +85,8 @@ services:
       - allkeys-lru
       - --requirepass
       - ${REDIS_PASSWORD}
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
     volumes:
       - redis_data:/data
     ports:
@@ -102,7 +104,7 @@ volumes:
 The password goes in a `.env` file next to the compose file, with `600` permissions. If the app runs in the same Compose network, do not even publish the port: the other services reach it by the name `redis`.
 
 !!! tip "Password in the healthcheck"
-    The healthcheck uses `$$REDIS_PASSWORD` so Compose does not substitute it. For it to exist inside the container, add `environment: REDIS_PASSWORD: ${REDIS_PASSWORD}` to the service. With ACLs (see below) you can create a user that can only run `PING`.
+    The healthcheck uses `$$REDIS_PASSWORD` so Compose does not substitute it. It exists inside the container because the service declares it under `environment`. With ACLs (see below) you can create a user that can only run `PING`.
 
 ## Persistence: RDB and AOF
 

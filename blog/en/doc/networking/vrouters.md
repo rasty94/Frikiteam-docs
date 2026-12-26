@@ -54,6 +54,8 @@ Replace the IP with your server's. Repeat with the VPN up, which is where the CP
 
 Whichever it is, change the default credentials, leave administration reachable only from the management network, block inbound WAN traffic by default and keep a copy of the configuration off the machine. And try restoring it once, while nothing is urgent yet.
 
+A caveat: the examples are checked against the documentation, but not tested end to end on a machine.
+
 ## Where to go next
 
 If the configuration-as-text idea appeals to you, continue with [the VyOS guide](vrouter_vyos.md). To measure properly there is a [benchmark template](vrouter_benchmark_template.md), and the full table with criteria and targets is on the [vRouters page of the documentation](https://docs.frikiteam.es/en/doc/networking/vrouters/).

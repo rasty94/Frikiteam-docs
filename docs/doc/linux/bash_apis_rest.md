@@ -3,12 +3,12 @@ title: "Bash y APIs REST — curl, jq y scripts que no mienten"
 description: "Consumir APIs REST desde Bash con curl y jq: manejo real de errores HTTP, paginación, reintentos con backoff, secretos fuera del script y un checker de servicios como ejemplo completo."
 keywords: "bash, curl, jq, api rest, scripting, http, retry, backoff, monitorizacion, shell"
 tags: ['linux', 'bash', 'api']
-updated: 2026-08-03
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 18 min
 category: Linux
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Bash básico"
   - "Nociones de HTTP (métodos, códigos de estado)"
@@ -180,14 +180,14 @@ api_get_retry() {
 }
 ```
 
-2s, 4s, 8s: el backoff exponencial evita convertir un servicio con problemas en un servicio caído. Reintentar cada segundo es participar en el incidente.
+2s, 4s, 8s: el backoff exponencial evita convertir un servicio con problemas en un servicio caído. Reintentar cada segundo es participar en el incidente. Ojo: este bucle reintenta cualquier fallo, también un 401.
 
 !!! tip "curl reintenta solo"
     Para casos sencillos no hace falta el bucle:
     ```bash
-    curl -sS --retry 4 --retry-delay 2 --retry-all-errors --max-time 10 "$url"
+    curl -sS --retry 4 --max-time 10 -o respuesta.json "$url"
     ```
-    `--retry-all-errors` es necesario porque por defecto `--retry` solo cubre errores transitorios y no los 5xx. Escribe el bucle solo cuando necesites lógica propia entre intentos.
+    `--retry` cubre timeouts y los códigos [408, 429, 500, 502, 503, 504, 522 y 524](https://curl.se/docs/manpage.html#--retry), doblando la espera. Escribe a fichero con `-o`: si capturas la salida, los cuerpos de los intentos fallidos se mezclan con el bueno. `--retry-all-errors` reintenta también un 401, así que no lo pongas por defecto.
 
 ## Paginación
 
@@ -296,7 +296,7 @@ Para lo verdaderamente sencillo, tampoco escribas nada: [Uptime Kuma](../monitor
 - **Secretos por entorno o `.netrc`**, nunca en la línea de comandos.
 - **Backoff exponencial y un número máximo de intentos.**
 - **Sal con código distinto de 0 cuando algo falle.** Es lo único que hace que cron y tu monitorización se enteren.
-- **Pasa `shellcheck`.** Encuentra en un segundo el 90% de lo que aquí se explica.
+- **Pasa `shellcheck`.** Caza en un segundo variables sin comillas y otros descuidos habituales.
 
 ```bash
 shellcheck check-servicios.sh

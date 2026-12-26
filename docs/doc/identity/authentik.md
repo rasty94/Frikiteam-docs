@@ -107,6 +107,7 @@ x-authentik: &authentik
   restart: unless-stopped
   environment:
     AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY}
+    AUTHENTIK_WEB__BASE_URL: https://authentik.example.com
     AUTHENTIK_POSTGRESQL__HOST: postgresql
     AUTHENTIK_POSTGRESQL__USER: authentik
     AUTHENTIK_POSTGRESQL__NAME: authentik
@@ -142,7 +143,7 @@ volumes:
   database:
 ```
 
-Si vienes de una versión antigua: Redis dejó de usarse en 2025.10, y desde 2025.12 los ficheros van en `/data` (el contenido de `./media` se mueve a `./data/media`). La imagen no publica la etiqueta `latest`: hay que fijar versión.
+Si vienes de una versión antigua: Redis dejó de usarse en 2025.10, y desde 2025.12 los ficheros van en `/data` (el contenido de `./media` se mueve a `./data/media`). La imagen no publica la etiqueta `latest`: hay que fijar versión. Desde 2026.11 la URL base es [obligatoria](https://docs.goauthentik.io/releases/2026.11/): antes de actualizar, comprueba que está puesta en los ajustes del sistema o en `AUTHENTIK_WEB__BASE_URL`.
 
 El doble guión bajo de `AUTHENTIK_POSTGRESQL__HOST` no es una errata: representa el anidamiento del fichero de configuración. Cualquier opción documentada como `postgresql.host` se puede pasar como variable de entorno con esa convención.
 
@@ -266,7 +267,7 @@ Authentik expone además un **provider LDAP**: el camino inverso, para que aplic
 
 Los segundos factores se añaden como stages dentro de un flow, no como una casilla global. Hay soporte para TOTP, WebAuthn/passkeys, códigos de recuperación estáticos y notificaciones por correo, entre otros.
 
-El patrón que se quiere casi siempre — **MFA obligatorio para administradores, opcional para el resto** — es una política delante del stage de validación:
+El patrón que se quiere casi siempre es **MFA obligatorio para administradores**. Lleva dos piezas: una política delante de un stage de validación, y ese stage con la acción para usuarios sin factor configurado en *Configure* o *Deny*. Por defecto es *Skip*, que [deja pasar sin MFA](https://docs.goauthentik.io/add-secure-apps/flows-stages/stages/authenticator_validate/). Para que sea opcional para el resto hace falta además otro stage de validación en *Skip*.
 
 ```python
 # Expresión de política: exigir MFA a quien tenga acceso administrativo

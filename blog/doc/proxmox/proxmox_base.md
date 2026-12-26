@@ -82,6 +82,8 @@ El clúster y la alta disponibilidad piden [al menos tres nodos, o dos con un QD
 
 El cortafuegos sí merece un rato pronto, pero con cuidado: antes de activarlo a nivel de datacenter, comprueba que tu red de gestión sigue llegando a los puertos 8006 y 22.
 
+Los ejemplos no están probados de principio a fin. Ensáyalos donde puedas romper algo.
+
 ## Para seguir
 
 - [La guía completa: instalación, redes, Ceph, certificados y herramientas](https://docs.frikiteam.es/doc/proxmox/proxmox_base/)

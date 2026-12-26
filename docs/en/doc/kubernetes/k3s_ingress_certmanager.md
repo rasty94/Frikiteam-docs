@@ -3,12 +3,12 @@ title: "Kubernetes at Home: k3s, Ingress and cert-manager"
 description: "From an empty k3s cluster to a service published with valid HTTPS: installation, bare-metal LoadBalancer (ServiceLB and MetalLB), Ingress with Traefik and Let's Encrypt certificates with cert-manager."
 keywords: "k3s, kubernetes, homelab, ingress, traefik, ingress-nginx, metallb, servicelb, cert-manager, let's encrypt, clusterissuer, http-01, dns-01, helm"
 tags: ['kubernetes', 'networking', 'helm']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 28 min
 category: Containers
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Basic Kubernetes concepts (Pod, Deployment, Service)"
   - "A Linux server (VM or bare metal) with a fixed IP"
@@ -256,7 +256,7 @@ kubectl apply -f clusterissuers.yaml
 kubectl get clusterissuer
 ```
 
-Both should show `READY` as `True`: it means the ACME account has been registered. `privateKeySecretRef` is the Secret where cert-manager stores that account's key (it creates it, you do not); the email receives expiry notices.
+Both should show `READY` as `True`: it means the ACME account has been registered. `privateKeySecretRef` is the Secret where cert-manager stores that account's key (it creates it, you do not); Let's Encrypt [stopped sending expiry notices](https://letsencrypt.org/2025/01/22/ending-expiration-emails) in June 2025, so monitor expiry yourself.
 
 **Staging first, always.** Its certificates are signed by a CA no browser recognizes, but the flow is identical and its limits are far more generous. Production limits apply per registered domain, per duplicate certificate and per failed validation: a retry loop with a wrong configuration can lock you out for a few days. Check Let's Encrypt's rate limits page for current values.
 

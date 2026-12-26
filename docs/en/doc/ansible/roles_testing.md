@@ -251,6 +251,10 @@ One scenario per **meaningful combination**, not per variable: `default` with th
 platforms:
   - { name: debian12, image: "geerlingguy/docker-debian12-ansible:latest", pre_build_image: true }
   - { name: rocky9, image: "geerlingguy/docker-rockylinux9-ansible:latest", pre_build_image: true }
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/..   # so converge.yml can find the role
 ```
 
 Test what you declare in `meta/main.yml` and nothing else. If the metadata says Debian and RHEL, the matrix is those two; adding Ubuntu, Alpine and Arch "just in case" multiplies CI time to cover platforms nobody will ever ask you about.

@@ -3,12 +3,12 @@ title: "Keycloak: Identity Management"
 description: "Deploy and operate Keycloak on your own infrastructure: PostgreSQL, reverse proxy, realms, OIDC clients, mappers, LDAP federation and backups."
 keywords: "keycloak, iam, sso, oidc, realm, client, mapper, ldap, reverse proxy, postgresql, backup"
 tags: ['identity', 'cybersecurity']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 17 min
 category: Identity Management
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Docker or Podman with Compose"
   - "A reverse proxy with TLS ([Traefik](../traefik/traefik_base.md) or [HAProxy](../haproxy/haproxy_base.md))"
@@ -59,14 +59,14 @@ Since version 17 Keycloak runs on Quarkus. Older articles mention WildFly, the `
 `start-dev` starts with an embedded database, plain HTTP and caches disabled. It is good for trying a client in five minutes and for nothing else.
 
 ```bash
-docker run --rm -p 8080:8080 \
-  -e KEYCLOAK_ADMIN=admin \
-  -e KEYCLOAK_ADMIN_PASSWORD=change-this \
+docker run --rm -p 127.0.0.1:8080:8080 \
+  -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+  -e KC_BOOTSTRAP_ADMIN_PASSWORD=change-this \
   quay.io/keycloak/keycloak:<version> start-dev
 ```
 
 !!! warning "Version dependent"
-    The initial administrator variables have changed between versions: the older ones are `KEYCLOAK_ADMIN` and `KEYCLOAK_ADMIN_PASSWORD`; recent versions introduce `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD`. Check which ones the version you pin accepts in the container guide of its documentation.
+    Keycloak 26 replaced `KEYCLOAK_ADMIN` and `KEYCLOAK_ADMIN_PASSWORD` with `KC_BOOTSTRAP_ADMIN_USERNAME` and `KC_BOOTSTRAP_ADMIN_PASSWORD`. They create a temporary account, and only on the first start, while the `master` realm does not exist yet.
 
 ## Production deployment
 
@@ -104,6 +104,8 @@ services:
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
     ports:
       - "127.0.0.1:8080:8080"
 ```
@@ -140,7 +142,7 @@ With Traefik a router label and the service port are enough; Traefik adds the `X
 With HAProxy you must declare them explicitly with `http-request set-header`. See [HAProxy](../haproxy/haproxy_base.md).
 
 !!! warning "Do not expose the admin console"
-    The `master` realm and the `/admin` console should not be reachable from the Internet. Filter by IP or management network in the proxy and leave users only the `/realms/` and `/resources/` paths. If `KC_PROXY_HEADERS` trusts headers any client can forge, an attacker can spoof IP and scheme: the proxy must overwrite them, not forward them.
+    The `master` realm and the `/admin` console should not be reachable from the Internet. Filter by IP or management network in the proxy and leave users only the `/realms/`, `/resources/` and `/.well-known/` paths. If `KC_PROXY_HEADERS` trusts headers any client can forge, an attacker can spoof IP and scheme: the proxy must overwrite them, not forward them.
 
 ## Realms and users
 

@@ -2,12 +2,12 @@
 title: ASN & BGP
 tags: ['networking']
 description: Conceptos sobre Sistemas Autónomos y enrutamiento global mediante BGP.
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 16 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -57,19 +57,19 @@ Un Sistema Autónomo es un conjunto de routers bajo una administración técnica
 | 1-64511 | ASN públicos | Asignados por RIRs |
 | 64512-65534 | ASN privados | Uso interno |
 | 65535 | Reservado | No usar |
-| 4200000000-4294967294 | ASN de 32 bits | Nuevos |
+| 4200000000-4294967294 | ASN privados de 32 bits | Uso interno (RFC 6996) |
 
 ### Asignación de ASN
 
 #### Por RIR (Regional Internet Registry)
 
-| RIR | Región | ASN Range |
-|-----|--------|-----------|
-| ARIN | Norteamérica | 1-64511, 4-byte |
-| RIPE | Europa/Oriente Medio | 1-64511, 4-byte |
-| APNIC | Asia/Pacífico | 1-64511, 4-byte |
-| LACNIC | Latinoamérica | 1-64511, 4-byte |
-| AFRINIC | África | 1-64511, 4-byte |
+| RIR | Región |
+|-----|--------|
+| ARIN | Norteamérica |
+| RIPE | Europa/Oriente Medio |
+| APNIC | Asia/Pacífico |
+| LACNIC | Latinoamérica |
+| AFRINIC | África |
 
 #### Requisitos para ASN
 
@@ -119,7 +119,7 @@ BGP es el protocolo estándar para enrutamiento entre AS. Es un protocolo de vec
 | Tipo | Descripción | Frecuencia |
 |------|-------------|------------|
 | OPEN | Establece sesión BGP | Una vez |
-| UPDATE | Anuncia/revoca rutas | Periódico |
+| UPDATE | Anuncia/revoca rutas | Cuando hay cambios |
 | KEEPALIVE | Mantiene sesión | Cada 60s |
 | NOTIFICATION | Error/cierre | Cuando ocurre |
 
@@ -170,22 +170,31 @@ set policy-options policy-statement export-routes term 1 then accept
 ### Configuración en Linux (BIRD)
 
 ```bird
-# Configuración BIRD BGP
-
+# BIRD 2 o posterior: cada canal (ipv4, ipv6) declara su import y export
 router id 192.168.1.1;
+
+# Prefijo propio que se anuncia
+protocol static {
+    ipv4;
+    route 198.51.100.0/24 blackhole;
+}
 
 protocol bgp upstream {
     local as 65001;
     neighbor 203.0.113.1 as 65002;
-    export filter { accept; };
-    import filter { accept; };
+    ipv4 {
+        import all;
+        export where net = 198.51.100.0/24;   # nunca "all" hacia un upstream
+    };
 }
 
 protocol bgp internal {
     local as 65001;
-    neighbor 192.168.2.1;
-    export filter { accept; };
-    import filter { accept; };
+    neighbor 192.168.2.1 as 65001;
+    ipv4 {
+        import all;
+        export all;
+    };
 }
 ```
 
@@ -222,17 +231,19 @@ protocol bgp internal {
 
 ```cisco
 ! Route map para filtrado
+ip as-path access-list 20 permit _666_
 route-map FILTER-OUT permit 10
- match ip address prefix-list MY-PREFIXES
+ match ip address prefix-list MY-NETWORKS
  set community 65001:100
 
 route-map FILTER-IN deny 10
- match as-path 666
+ match as-path 20
 route-map FILTER-IN permit 20
 
 ! Aplicar a vecino
 neighbor 203.0.113.1 route-map FILTER-IN in
 neighbor 203.0.113.1 route-map FILTER-OUT out
+neighbor 203.0.113.1 send-community
 ```
 
 ### Prefix Lists
@@ -343,7 +354,7 @@ show ip bgp 192.168.1.0 | include Origin|AS Path|Next Hop
 ### Herramientas de Troubleshooting
 
 #### BGP Looking Glass
-- **Route Views:** bgp.he.net
+- **Looking glass y datos públicos:** bgp.he.net, routeviews.org
 - **Traceroute con AS:** traceroute -A
 
 #### Scripts de Monitoreo
@@ -355,7 +366,7 @@ show ip bgp 192.168.1.0 | include Origin|AS Path|Next Hop
 BGP_NEIGHBOR="203.0.113.1"
 
 # Ver estado
-STATE=$(vtysh -c "show ip bgp summary" | grep $BGP_NEIGHBOR | awk '{print $10}')
+STATE=$(vtysh -c "show bgp neighbors $BGP_NEIGHBOR" | sed -n 's/.*BGP state = \([A-Za-z]*\).*/\1/p')
 
 if [ "$STATE" != "Established" ]; then
     echo "ALERTA: BGP con $BGP_NEIGHBOR en estado $STATE"
@@ -427,8 +438,7 @@ RPKI permite verificar la validez de anuncios de rutas:
 ```cisco
 ! Configurar RPKI
 router bgp 65001
- rpki server tcp 192.0.2.1 port 323 refresh 600
- rpki cache 192.0.2.1
+ bgp rpki server tcp 192.0.2.1 port 323 refresh 600
 ```
 
 #### BGPsec

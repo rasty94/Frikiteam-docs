@@ -2,8 +2,8 @@
 title: "Dex IdP (Federated OIDC)"
 description: "Deploying and configuring Dex as a federated OIDC provider to unify login across Kubernetes and internal tools."
 tags: ['identity', 'cybersecurity']
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Identity Management
 status: published
@@ -17,7 +17,7 @@ Dex is an **OIDC Identity Provider (IdP)** focused on cloud-native and self-host
 In Frikiteam, it can be used as a federation layer so multiple external identity backends expose a single OIDC interface to applications.
 
 - Reference fork: [rasty94/dex](https://github.com/rasty94/dex)
-- Image used in examples: `ghcr.io/rasty94/dex:latest`
+- Image used in examples: `ghcr.io/rasty94/dex:latest`. It cannot be pulled without authentication (checked on 2026-12-26): the example below uses the [official image](https://github.com/dexidp/dex/pkgs/container/dex).
 
 ## Authentication architecture
 
@@ -57,13 +57,17 @@ sequenceDiagram
 ```yaml
 services:
   dex:
-    image: ghcr.io/rasty94/dex:latest
+    image: ghcr.io/dexidp/dex:v2.46.1
     command: ["dex", "serve", "/etc/dex/config.yaml"]
     ports:
       - "5556:5556"
       - "5557:5557"
     volumes:
       - ./config.yaml:/etc/dex/config.yaml:ro
+      - dex-data:/var/dex # SQLite database (keys and sessions)
+
+volumes:
+  dex-data:
 ```
 
 ## Example `config.yaml`

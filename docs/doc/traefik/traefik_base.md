@@ -2,12 +2,12 @@
 title: "Traefik"
 description: "Proxy inverso dinámico con descubrimiento automático de servicios, TLS y middlewares"
 tags: ['networking', 'containers']
-updated: 2026-08-03
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 18 min
 category: Redes
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites: ["Docker", "DNS básico", "Certificados TLS"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -74,12 +74,15 @@ Red externa compartida por el proxy y los servicios expuestos:
 docker network create proxy
 ```
 
+!!! warning "Docker Engine 29 necesita Traefik 3.6.1 o posterior"
+    Las versiones anteriores piden la API 1.24 y el daemon las rechaza (`client version 1.24 is too old`). [La 3.6.1 negocia la versión](https://github.com/traefik/traefik/releases/tag/v3.6.1).
+
 `docker-compose.yml` del proxy:
 
 ```yaml
 services:
   traefik:
-    image: "traefik:v3.4"
+    image: "traefik:v3.8"
     container_name: traefik
     restart: unless-stopped
     security_opt:
@@ -157,7 +160,7 @@ command:
   - "--entryPoints.websecure.http.tls.certresolver=le"
 ```
 
-`acme.json` guarda las claves privadas. Debe persistir en volumen y tener permisos `600`; si no, Traefik se niega a arrancar.
+`acme.json` guarda las claves privadas. Debe persistir en volumen y tener permisos `600`; si no, Traefik descarta el resolver ACME.
 
 ```bash
 touch letsencrypt/acme.json && chmod 600 letsencrypt/acme.json
@@ -288,7 +291,7 @@ Métricas que importan en un panel:
 |---|---|
 | `traefik_service_requests_total` | Tasa de peticiones y ratio de 5xx por servicio |
 | `traefik_service_request_duration_seconds` | Latencia p95/p99 del backend |
-| `traefik_entrypoint_open_connections` | Saturación del entryPoint |
+| `traefik_open_connections` | Saturación del entryPoint |
 | `traefik_tls_certs_not_after` | **Días hasta caducidad del certificado** |
 
 La última es la alerta que evita el incidente clásico: renovación ACME fallando en silencio durante semanas. Alerta a 21 días. Ver [stack de observabilidad](../monitoring/observability_stack.md).
@@ -330,7 +333,7 @@ curl -s https://traefik.example.com/api/http/services | jq '.[] | {name, serverS
 ## Buenas prácticas
 
 - **`exposedbydefault=false` siempre.** Exponer es opt-in, nunca por omisión.
-- **Fija la versión de la imagen** (`traefik:v3.4`, no `:latest`). Los saltos de major cambian la sintaxis de configuración.
+- **Fija la versión de la imagen** (`traefik:v3.8`, no `:latest`). Los saltos de major cambian la sintaxis de configuración.
 - **Un middleware `secure-headers` global** aplicado a todos los routers públicos, no copiado servicio a servicio.
 - **`acme.json` en volumen persistente con permisos 600** e incluido en tu [estrategia de backup](../backups/strategy_321.md): perderlo significa re-emitir todos los certificados y arriesgarse a los rate limits.
 - **Staging de Let's Encrypt para probar.** Los 5 fallos/hora se agotan mucho antes de lo que parece.

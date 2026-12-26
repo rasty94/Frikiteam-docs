@@ -3,12 +3,12 @@ title: "FastAPI"
 description: "Empaquetar y desplegar una API FastAPI: Dockerfile multi-stage, uvicorn/gunicorn con workers, endpoint de health para probes, proxy inverso, Quadlet y CI con GitHub Actions."
 keywords: "fastapi, uvicorn, gunicorn, dockerfile, multi-stage, healthcheck, traefik, haproxy, quadlet, github actions"
 tags: ['programming', 'api']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 21 min
 category: Desarrollo
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Python 3 y conceptos básicos de APIs HTTP"
   - "[Docker](../docker/docker_base.md) o Podman"
@@ -264,13 +264,13 @@ jobs:
   image:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
@@ -278,7 +278,7 @@ jobs:
 ```
 
 !!! warning "Versiones de las acciones"
-    Los `@v4`, `@v3` y `@v6` son ejemplos: comprueba la versión mayor vigente de cada acción y considera fijarla por SHA. Antes del `push`, añade un job que ejecute los tests (`pytest`) y el arranque de la imagen contra `/livez`.
+    Los `@v7`, `@v4` y `@v7` son ejemplos: comprueba la versión mayor vigente de cada acción y considera fijarla por SHA. Antes del `push`, añade un job que ejecute los tests (`pytest`) y el arranque de la imagen contra `/livez`.
 
 Etiqueta con la versión (`v1.2.0`), no solo con `latest`: la reproducibilidad y el rollback dependen de ello.
 

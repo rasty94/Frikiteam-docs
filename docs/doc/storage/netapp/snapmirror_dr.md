@@ -3,12 +3,12 @@ title: "NetApp ONTAP: SnapMirror, SnapVault y recuperación ante desastres"
 description: "Cómo montar replicación entre clusters ONTAP con SnapMirror y SnapVault: peering, políticas XDP, failover con break, vuelta atrás con resync y pruebas de DR."
 keywords: "netapp, ontap, snapmirror, snapvault, xdp, disaster recovery, failover, failback, resync, cluster peer, svm peer"
 tags: ['storage', 'netapp', 'backups']
-updated: 2026-11-23
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 14 min
 category: Almacenamiento
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "[NetApp ONTAP — Guía base](netapp_base.md)"
   - "[Estrategia de Backup 3-2-1](../../backups/strategy_321.md)"
@@ -150,7 +150,10 @@ snapmirror show
 ```
 
 3. **Ventana de corte para volver al origen:** para las aplicaciones en destino, lanza un último `snapmirror update` hacia el origen, ejecuta `snapmirror quiesce` y `snapmirror break` sobre `svm_prod:vol_datos`, y vuelve a dar servicio desde el origen.
-4. **Restaura la dirección original** desde el cluster destino ejecutando `snapmirror resync -destination-path svm_dr:vol_datos_dr`, y elimina la relación inversa temporal (`snapmirror delete`) una vez confirmes que la original vuelve a estar en estado `Snapmirrored`.
+4. **Restaura la dirección original.** Primero elimina la relación inversa temporal: `snapmirror delete -destination-path svm_prod:vol_datos` en el cluster origen y `snapmirror release -destination-path svm_prod:vol_datos` en el cluster destino. Después, desde el cluster destino, `snapmirror resync -destination-path svm_dr:vol_datos_dr`, y confirma que la relación original vuelve a estar en estado `Snapmirrored` ([procedimiento oficial](https://docs.netapp.com/us-en/ontap/data-protection/reactivate-original-source-volume-task.html)).
+
+!!! danger "El resync inverso descarta datos en el origen"
+    `resync` devuelve el volumen que recibe al último snapshot común: lo que se escribiera en `vol_datos` después de ese snapshot y no llegara a replicarse se pierde. Si el origen puede tener datos que necesitas, cópialos fuera antes.
 
 !!! danger "No borres el snapshot base común"
     `snapmirror resync` evita copiar todo el volumen de nuevo apoyándose en el snapshot común más reciente entre origen y destino. Si alguien purga manualmente ese snapshot en ambos extremos, no quedará más remedio que inicializar la réplica desde cero (*baseline* completo).

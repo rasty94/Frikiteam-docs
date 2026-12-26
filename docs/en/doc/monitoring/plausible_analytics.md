@@ -3,12 +3,12 @@ title: "Plausible Analytics Self-Hosted"
 description: "Complete guide to deploying self-hosted Plausible Analytics: a lightweight, privacy-friendly alternative to Google Analytics"
 keywords: "analytics, plausible, privacy, gdpr, self-hosted, docker"
 tags: ['monitoring', 'compliance']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 15 min
 category: Monitoring
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Basic DevOps knowledge"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -17,7 +17,7 @@ contributors: ["@rasty94"]
 # Plausible Analytics Self-Hosted
 
 **Created**: 2026-01-25  
-**Last updated**: 2026-10-11
+**Last updated**: 2026-12-26
 
 ## 🎯 Introduction
 
@@ -35,6 +35,9 @@ contributors: ["@rasty94"]
 ## 📦 Deploying with Docker
 
 ### docker-compose.yml
+
+!!! danger "Do not run anything older than 3.2.2"
+    [3.2.2](https://github.com/plausible/analytics/releases/tag/v3.2.2) fixes a remote code execution affecting Community Edition from 2.1.0 to 3.2.1.
 
 ```yaml
 version: "3.8"
@@ -62,14 +65,14 @@ services:
         hard: 262144
 
   plausible:
-    image: ghcr.io/plausible/community-edition:v3.2.1
+    image: ghcr.io/plausible/community-edition:v3.2.2
     restart: unless-stopped
     command: sh -c "sleep 10 && /entrypoint.sh db createdb && /entrypoint.sh db migrate && /entrypoint.sh run"
     depends_on:
       - plausible_db
       - plausible_events_db
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       - BASE_URL=https://analytics.frikiteam.es
       - SECRET_KEY_BASE=your-secret-key-here  # Generate with: openssl rand -base64 64
@@ -250,14 +253,17 @@ server {
 #!/bin/bash
 # /usr/local/bin/backup-plausible.sh
 
+set -euo pipefail
+cd /path/to/plausible   # docker compose.yml
 BACKUP_DIR="/backups/plausible"
+mkdir -p "$BACKUP_DIR"
 DATE=$(date +%Y%m%d_%H%M%S)
 
 # PostgreSQL backup
 docker compose exec -T plausible_db pg_dump -U postgres plausible > \
   "$BACKUP_DIR/plausible_db_$DATE.sql"
 
-# ClickHouse backup (optional, event data)
+# ClickHouse backup: the statistics live here; pg_dump only saves accounts and sites
 # docker compose exec -T plausible_events_db clickhouse-client --query \
 #   "BACKUP DATABASE plausible_events_db TO Disk('backups', '$DATE.zip')"
 
@@ -307,7 +313,7 @@ If Plausible doesn't fit your needs:
 
 ## 🎓 Best Practices
 
-1. **Update regularly**: `docker compose pull && docker compose up -d`
+1. **Update regularly**: change the image tag in `compose.yml`, then run `docker compose pull && docker compose up -d` (with a pinned tag, `pull` alone does not change versions)
 2. **Watch resource usage**: ClickHouse can consume a fair amount of RAM
 3. **Set up alerts**: For service outages
 4. **Check the logs**: `docker compose logs -f plausible`

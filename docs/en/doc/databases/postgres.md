@@ -3,12 +3,12 @@ title: "PostgreSQL on Docker"
 description: "Deploy and operate PostgreSQL in containers on your own infrastructure: Compose with secrets, roles and pg_hba.conf, memory and connection tuning, diagnostics with pg_stat_activity and EXPLAIN ANALYZE, pg_dump backups and major upgrades."
 keywords: "postgresql, postgres, docker, compose, pg_dump, pg_restore, pg_hba.conf, shared_buffers, work_mem, max_connections, roles, explain analyze, pg_stat_activity, backup, quadlet"
 tags: ['databases', 'docker']
-updated: 2026-10-10
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 21 min
 category: Databases
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Docker or Podman installed"
   - "[Docker Base](../docker/docker_base.md)"
@@ -121,12 +121,13 @@ For a read-only role (reports, Grafana, an analyst), connected to `appdb`:
 
 ```sql
 CREATE ROLE reader LOGIN PASSWORD 'another-key';
+GRANT CONNECT ON DATABASE appdb TO reader;
 GRANT USAGE ON SCHEMA public TO reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO reader;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO reader;
+ALTER DEFAULT PRIVILEGES FOR ROLE app IN SCHEMA public GRANT SELECT ON TABLES TO reader;
 ```
 
-The last command is the one people forget: without `ALTER DEFAULT PRIVILEGES`, tables created later will not be readable by `reader`. In `psql`, `\du` lists the roles and `\l` the databases with their owners. Change passwords with `ALTER ROLE app PASSWORD '...'`.
+The last command is the one people forget: without `ALTER DEFAULT PRIVILEGES`, tables created later will not be readable by `reader`. `FOR ROLE app` matters: default privileges only cover what that role creates, and without it they would apply to whoever runs the statement. In `psql`, `\du` lists the roles and `\l` the databases with their owners. Change passwords with `ALTER ROLE app PASSWORD '...'`.
 
 ## Network access and pg_hba.conf
 
@@ -252,7 +253,7 @@ With Podman, a Quadlet file turns the container into a service (details in [Podm
 Image=docker.io/library/postgres:16-alpine
 Environment=POSTGRES_USER=myuser POSTGRES_DB=mydatabase
 Secret=pg_password,type=env,target=POSTGRES_PASSWORD
-Volume=pgdata.volume:/var/lib/postgresql/data
+Volume=pgdata:/var/lib/postgresql/data
 PublishPort=127.0.0.1:5432:5432
 HealthCmd=pg_isready -U myuser -d mydatabase
 

@@ -77,6 +77,8 @@ Si el servicio cambia de IP, baja el TTL del DNS unos días antes. Y decide por 
 
 Lo mejor que puedes hacer con una tarde libre es importar una copia y arrancarla en una red aislada. Los drivers que faltan salen ahí, sin nadie esperando. Cuando llegue el cambio real, comprueba dentro del invitado servicios, hora y montajes, y fuera, que el backup y la monitorización apuntan a la máquina nueva.
 
+Un aviso: los ejemplos están contrastados con la documentación, pero no probados de principio a fin en una máquina.
+
 ## Para seguir
 
 La [página de migración en la documentación](https://docs.frikiteam.es/doc/proxmox/migration_guide/) tiene los requisitos en detalle y una tabla de síntomas y arreglos. Si todavía estás montando Proxmox, empieza por [Proxmox VE](proxmox_base.md).

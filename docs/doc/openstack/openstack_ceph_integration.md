@@ -3,12 +3,12 @@ title: "Integración de OpenStack y Ceph: guía de almacenamiento"
 tags: ['openstack', 'ceph', 'storage']
 description: "Cómo integrar Ceph como backend de almacenamiento en OpenStack: configuración de Glance, Cinder y Nova con pools RBD y buenas prácticas."
 keywords: OpenStack, Ceph, RBD, integration, Glance, Cinder, Nova, storage backend, cephx, pools, images, volumes
-updated: 2026-07-18
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 33 min
 category: Cloud Computing
 status: published
-last_reviewed: 2026-01-25
+last_reviewed: 2026-12-26
 prerequisites: ["Conocimientos básicos de DevOps"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -58,7 +58,7 @@ graph TB
 
 ### Ceph Cluster Funcional
 
-- **Versión**: Ceph Reef (18.x) o superior
+- **Versión**: Ceph Tentacle (20.x) o superior (Reef dejó de tener soporte en 2026)
 - **Nodos**: Mínimo 3 MON + 3 OSD
 - **Salud**: `ceph -s` debe mostrar `HEALTH_OK`
 - **Red**: 10 Gbps+ recomendado para storage
@@ -101,6 +101,12 @@ ceph osd pool set images size 3
 ceph osd pool set volumes size 3
 ceph osd pool set vms size 3
 ceph osd pool set backups size 3
+
+# Inicializar los pools para RBD
+rbd pool init images
+rbd pool init volumes
+rbd pool init backups
+rbd pool init vms
 ```
 
 ### 1.2 Configurar CRUSH Rules (Opcional)
@@ -123,13 +129,22 @@ ceph osd pool set volumes crush_rule rule-ssd
 ceph auth get-or-create client.glance \
   mon 'profile rbd' \
   osd 'profile rbd pool=images' \
+  mgr 'profile rbd pool=images' \
   -o /etc/ceph/ceph.client.glance.keyring
 
 # Usuario para Cinder
 ceph auth get-or-create client.cinder \
   mon 'profile rbd' \
-  osd 'profile rbd pool=volumes, profile rbd pool=backups, profile rbd pool=vms' \
+  osd 'profile rbd pool=volumes, profile rbd pool=vms, profile rbd-read-only pool=images' \
+  mgr 'profile rbd pool=volumes, profile rbd pool=vms' \
   -o /etc/ceph/ceph.client.cinder.keyring
+
+# Usuario para cinder-backup
+ceph auth get-or-create client.cinder-backup \
+  mon 'profile rbd' \
+  osd 'profile rbd pool=backups' \
+  mgr 'profile rbd pool=backups' \
+  -o /etc/ceph/ceph.client.cinder-backup.keyring
 
 # Nota: Nova usará el mismo usuario que Cinder
 
@@ -177,9 +192,13 @@ sudo cp /tmp/ceph.conf /etc/kolla/config/nova/
 # Keyrings
 scp storage01:/etc/ceph/ceph.client.glance.keyring /tmp/
 scp storage01:/etc/ceph/ceph.client.cinder.keyring /tmp/
+scp storage01:/etc/ceph/ceph.client.cinder-backup.keyring /tmp/
 
 sudo cp /tmp/ceph.client.glance.keyring /etc/kolla/config/glance/
-sudo cp /tmp/ceph.client.cinder.keyring /etc/kolla/config/cinder/
+sudo mkdir -p /etc/kolla/config/cinder/{cinder-volume,cinder-backup}
+sudo cp /tmp/ceph.client.cinder.keyring /etc/kolla/config/cinder/cinder-volume/
+sudo cp /tmp/ceph.client.cinder.keyring /etc/kolla/config/cinder/cinder-backup/
+sudo cp /tmp/ceph.client.cinder-backup.keyring /etc/kolla/config/cinder/cinder-backup/
 sudo cp /tmp/ceph.client.cinder.keyring /etc/kolla/config/nova/ceph.client.cinder.keyring
 
 # Ajustar permisos
@@ -192,8 +211,6 @@ Editar `/etc/kolla/globals.yml`:
 
 ```yaml
 # Habilitar Ceph
-enable_ceph: "no"  # Dejarlo en "no" si Ceph está externo
-
 # Backend Ceph para servicios
 glance_backend_ceph: "yes"
 glance_backend_file: "no"
@@ -208,6 +225,7 @@ ceph_glance_pool_name: "images"
 ceph_cinder_user: "cinder"
 ceph_cinder_keyring: "ceph.client.cinder.keyring"
 ceph_cinder_pool_name: "volumes"
+ceph_cinder_backup_user: "cinder-backup"
 ceph_cinder_backup_pool_name: "backups"
 
 ceph_nova_user: "cinder"  # Nova usa mismo usuario que Cinder
@@ -250,6 +268,10 @@ rbd_secret_uuid = {{ cinder_rbd_secret_uuid }}  # Kolla lo genera automáticamen
 Crear `/etc/kolla/config/glance/glance-api.conf`:
 
 ```ini
+[DEFAULT]
+# Necesario para clonar (copy-on-write) desde las imágenes
+show_image_direct_url = True
+
 [glance_store]
 stores = rbd
 default_store = rbd
@@ -327,10 +349,13 @@ openstack image list
 # Descargar imagen de prueba
 wget http://download.cirros-cloud.net/0.6.2/cirros-0.6.2-x86_64-disk.img
 
+# Convertir a raw: con Ceph no se debe arrancar desde qcow2
+qemu-img convert -f qcow2 -O raw cirros-0.6.2-x86_64-disk.img cirros-0.6.2-x86_64.raw
+
 # Subir a Glance
 openstack image create "cirros-ceph" \
-  --file cirros-0.6.2-x86_64-disk.img \
-  --disk-format qcow2 \
+  --file cirros-0.6.2-x86_64.raw \
+  --disk-format raw \
   --container-format bare \
   --public
 
@@ -495,7 +520,7 @@ rbd_cache_target_dirty = 33554432  # 32 MB
 [DEFAULT]
 backup_driver = cinder.backup.drivers.ceph.CephBackupDriver
 backup_ceph_conf = /etc/ceph/ceph.conf
-backup_ceph_user = cinder
+backup_ceph_user = cinder-backup
 backup_ceph_chunk_size = 134217728  # 128 MB
 backup_ceph_pool = backups
 backup_ceph_stripe_unit = 0
@@ -570,22 +595,6 @@ ceph pg dump pgs | awk '{print $1, $15}'
 # Ver configuración actual:
 docker exec nova_compute cat /etc/nova/nova.conf | grep rbd_cache
 ```
-
-## 📊 Métricas de Referencia
-
-### Performance Esperada (SSD)
-
-- **IOPS (4K random read)**: 20,000+ por OSD
-- **Throughput (seq read)**: 500+ MB/s por OSD
-- **Latencia (avg)**: <1ms para lectura, <5ms para escritura
-
-### Sizing de Ejemplo
-
-| Entorno | VMs | Volúmenes | OSDs | Capacidad Raw | RAM Ceph |
-|---------|-----|-----------|------|---------------|----------|
-| Pequeño | 50  | 100       | 6    | 12 TB         | 48 GB    |
-| Mediano | 200 | 500       | 15   | 45 TB         | 120 GB   |
-| Grande  | 1000| 3000      | 30   | 120 TB        | 240 GB   |
 
 ## 📚 Referencias
 

@@ -3,12 +3,12 @@ title: "React en producción — build, despliegue y operación"
 description: "Qué produce un build de React y cómo se sirve: fallback de rutas de cliente, variables de entorno en build y en runtime, imagen Docker multi-stage, cabeceras de caché y seguridad, pipeline de CI y control del tamaño del bundle."
 keywords: "react, spa, build produccion, nginx try_files, traefik, docker multi-stage, cache-control, csp, bundle size, ci/cd, despliegue"
 tags: ['programming', 'docker', 'ci-cd', 'performance']
-updated: 2026-09-02
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 20 min
 category: Desarrollo
 status: published
-last_reviewed: 2026-09-02
+last_reviewed: 2026-12-26
 prerequisites:
   - "Node.js y npm instalados"
   - "[Docker base](../docker/docker_base.md)"
@@ -201,7 +201,7 @@ location = /index.html {
 }
 
 location /assets/ {
-    add_header Cache-Control "public, max-age=31536000, immutable" always;
+    add_header Cache-Control "public, max-age=31536000, immutable";
 }
 ```
 

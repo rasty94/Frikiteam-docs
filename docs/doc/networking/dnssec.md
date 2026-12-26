@@ -2,12 +2,12 @@
 title: DNSSEC
 tags: ['networking', 'cybersecurity', 'encryption']
 description: Introducción a la firma criptográfica de zonas DNS para evitar envenenamiento de caché.
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 12 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -35,7 +35,7 @@ DNSSEC resuelve estos problemas mediante criptografía de clave pública.
 
 #### ZSK (Zone Signing Key)
 - **Propósito:** Firmar registros de zona
-- **Tamaño:** 1024-4096 bits
+- **Tamaño:** 2048-4096 bits (RSA)
 - **Rotación:** Periódica (3-12 meses)
 
 #### KSK (Key Signing Key)
@@ -75,98 +75,62 @@ DNSSEC resuelve estos problemas mediante criptografía de clave pública.
 
 ### En BIND9
 
-#### 1. Generar Claves
-```bash
-# Crear directorio KSK/ZSK
-mkdir -p /etc/bind/keys/example.com
+Con BIND 9.16 o posterior la firma se declara con [`dnssec-policy`](https://bind9.readthedocs.io/en/latest/dnssec-guide.html): `named` genera las claves, firma y renueva las firmas solo.
 
-# Generar KSK (Key Signing Key)
-dnssec-keygen -a RSASHA256 -b 2048 -n ZONE -f KSK example.com
-
-# Generar ZSK (Zone Signing Key)
-dnssec-keygen -a RSASHA256 -b 1024 -n ZONE example.com
-```
-
-#### 2. Firmar Zona
-```bash
-# Firmar zona con claves generadas
-dnssec-signzone -o example.com -k Kexample.com.+008+12345 example.com Kexample.com.+008+67890
-
-# Verificar firma
-dnssec-verify example.com.signed
-```
-
-#### 3. Configurar named.conf
 ```bind
 zone "example.com" {
-    type master;
-    file "/etc/bind/zones/example.com.signed";
-    key-directory "/etc/bind/keys/example.com";
+    type primary;
+    file "/var/lib/bind/db.example.com";
+    dnssec-policy default;
+    inline-signing yes;
 };
 ```
 
-#### 4. Publicar DS Record
-```bash
-# Extraer DS record
-dnssec-dsfromkey Kexample.com.+008+12345
-
-# Publicar en registrador
-# ds1.example.com. IN DS 12345 8 2 1234567890ABCDEF...
-```
-
-### Automatización con Scripts
+La política `default` usa una sola clave (CSK) ECDSAP256SHA256 sin caducidad. En Debian, deja la zona en `/var/lib/bind`, donde `named` puede escribir.
 
 ```bash
-#!/bin/bash
-# Script para firmar zona automáticamente
+named-checkconf
+sudo rndc reconfig
+sudo rndc dnssec -status example.com
 
-ZONE="example.com"
-ZONEDIR="/etc/bind/zones"
-KEYDIR="/etc/bind/keys/$ZONE"
-
-# Firmar zona
-dnssec-signzone -o $ZONE -d $ZONEDIR -k $KEYDIR/K${ZONE}.+008+$(cat $KEYDIR/K${ZONE}.+008+*.key | grep -o 'key [0-9]*' | cut -d' ' -f2) $ZONEDIR/$ZONE
-
-# Recargar zona
-rndc reload $ZONE
+# Obtener el DS para el registrador
+dig @127.0.0.1 example.com DNSKEY | dnssec-dsfromkey -f - example.com
 ```
+
+Publica ese DS en el registrador cuando la zona ya se sirva firmada. Un DS que no corresponde a tus claves deja el dominio en `SERVFAIL` para quien valide.
+
+!!! warning "Para desactivar DNSSEC"
+    Primero quita el DS en el registrador y espera a que caduque su TTL. Solo después deja de firmar (en BIND, con `dnssec-policy insecure`). Al revés, el dominio deja de resolver.
 
 ## Validación del Lado Cliente
 
-### Configuración del Resolver
+La validación la hace el resolutor, no `resolv.conf`: apuntar a un resolutor que valida protege solo si el camino hasta él es de confianza.
 
-#### En /etc/resolv.conf
-```
-nameserver 8.8.8.8  # Google DNS (soporta DNSSEC)
-nameserver 1.1.1.1  # Cloudflare DNS (soporta DNSSEC)
-```
+#### En BIND
 
-#### En BIND Local
 ```bind
 options {
-    dnssec-enable yes;
-    dnssec-validation yes;
-    dnssec-lookaside auto;
+    dnssec-validation auto;
 };
 ```
 
 #### En Unbound
+
 ```unbound
 server:
-    do-dnssec: yes
-    trust-anchor-file: "/etc/unbound/root.key"
+    auto-trust-anchor-file: "/var/lib/unbound/root.key"
 ```
+
+El paquete de Debian ya lo trae configurado.
 
 ### Verificación de Validación
 
 ```bash
-# Verificar soporte DNSSEC
-dig @8.8.8.8 www.dnssec-failed.org +dnssec
+# Un resolutor que valida responde SERVFAIL
+dig @127.0.0.1 www.dnssec-failed.org
 
-# Ver registros DNSSEC
+# Ver claves y firmas
 dig example.com DNSKEY +dnssec
-
-# Ver firma
 dig example.com A +dnssec
 ```
 
@@ -189,14 +153,20 @@ www.example.com. NSEC mail.example.com. A RRSIG NSEC
 - **Desventaja:** Más complejo y overhead
 
 ```
-7P5G3N8A1E8B4C2D6F9H0J5K.example.com. NSEC3 1 0 10 1234567890ABCDEF L8R4M6N2P0Q5S7T9V1W3X5Y7Z
+7P5G3N8A1E8B4C2D6F9H0J5K.example.com. NSEC3 1 0 0 - L8R4M6N2P0Q5S7T9V1W3X5Y7Z
 ```
 
 ### Configuración NSEC3
 ```bash
-# Firmar con NSEC3
-dnssec-signzone -o example.com -3 $(head -c 1000 /dev/random | sha1sum | cut -b 1-16) -H 10 example.com
+# En BIND se activa dentro de una dnssec-policy propia
+# (sin sal y sin iteraciones, como pide el RFC 9276)
+dnssec-policy "con-nsec3" {
+    keys { csk lifetime unlimited algorithm ecdsap256sha256; };
+    nsec3param iterations 0 optout no salt-length 0;
+};
 ```
+
+Si no necesitas evitar la enumeración de la zona, [quédate con NSEC](https://www.rfc-editor.org/rfc/rfc9276).
 
 ## Rotación de Claves
 
@@ -216,11 +186,8 @@ dnssec-signzone -o example.com -3 $(head -c 1000 /dev/random | sha1sum | cut -b 
 5. **Remover antigua KSK**
 
 ### Automatización
-```bash
-# Usando dnssec-tools
-dnssec-tools rollover example.com ZSK
-dnssec-tools rollover example.com KSK
-```
+
+Con `dnssec-policy`, BIND hace la rotación según los `lifetime` de la política. En un cambio de KSK tienes que publicar el nuevo DS y avisarle con `rndc dnssec -checkds published example.com`.
 
 ## Monitoreo y Troubleshooting
 
@@ -241,39 +208,13 @@ drill -D example.com
 #### Scripts de Monitoreo
 ```bash
 #!/bin/bash
-# Verificar DNSSEC para dominio
-
+# Falla si un resolutor que valida no devuelve la respuesta autenticada (flag ad)
 DOMAIN="example.com"
-DNSSEC_OK=0
-
-# Verificar DNSKEY
-if dig $DOMAIN DNSKEY +short | grep -q "DNSKEY"; then
-    echo "✓ DNSKEY presente"
-    DNSSEC_OK=$((DNSSEC_OK+1))
+if dig @1.1.1.1 "$DOMAIN" SOA +dnssec | grep -q "flags:[^;]* ad"; then
+    echo "DNSSEC OK"
 else
-    echo "✗ Falta DNSKEY"
-fi
-
-# Verificar RRSIG
-if dig $DOMAIN A +dnssec | grep -q "RRSIG"; then
-    echo "✓ RRSIG presente"
-    DNSSEC_OK=$((DNSSEC_OK+1))
-else
-    echo "✗ Falta RRSIG"
-fi
-
-# Verificar DS
-if dig $DOMAIN DS +short | grep -q "DS"; then
-    echo "✓ DS presente"
-    DNSSEC_OK=$((DNSSEC_OK+1))
-else
-    echo "✗ Falta DS"
-fi
-
-if [ $DNSSEC_OK -eq 3 ]; then
-    echo "✓ DNSSEC configurado correctamente"
-else
-    echo "✗ Problemas con DNSSEC"
+    echo "Problemas con DNSSEC en $DOMAIN"
+    exit 1
 fi
 ```
 
@@ -320,7 +261,7 @@ fi
 
 ### Consideraciones de Rendimiento
 
-- **Overhead:** Aumento de tamaño de respuestas (~20-30%)
+- **Overhead:** las respuestas firmadas son más grandes
 - **Latencia:** Consultas adicionales para validación
 - **CPU:** Costo criptográfico en servidores
 

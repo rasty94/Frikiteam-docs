@@ -63,6 +63,8 @@ Without it the repository is random bytes, and there is no support line to call.
 
 One decision is left that people make looking at the disk and should make looking at the calendar: how long you keep copies. If someone gets in in January and you find out in March, with 30 days of retention all your copies already contain what they left behind. Keep more than it would take you to notice, and try any new policy with `--dry-run` before applying it.
 
+A caveat: the examples are checked against the documentation, but not tested end to end on a machine.
+
 ## Keep going
 
 - [The full guide: IAM policy, verification script and checklist](https://docs.frikiteam.es/en/doc/cybersecurity/backup_seguro/)

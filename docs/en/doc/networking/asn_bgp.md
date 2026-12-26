@@ -2,8 +2,8 @@
 title: ASN & BGP
 tags: ['networking']
 description: Autonomous Systems, ASN ranges, BGP fundamentals, policies, security, and troubleshooting.
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
 status: published
@@ -55,19 +55,19 @@ An AS is a set of routers under a common technical administration that presents 
 | 1-64511 | Public ASN | Assigned by RIRs |
 | 64512-65534 | Private ASN | Internal use |
 | 65535 | Reserved | Do not use |
-| 4200000000-4294967294 | 32-bit ASN | New assignments |
+| 4200000000-4294967294 | 32-bit private ASN | Internal use (RFC 6996) |
 
 ### ASN Allocation
 
 #### By RIR (Regional Internet Registry)
 
-| RIR | Region | ASN Range |
-|-----|--------|-----------|
-| ARIN | North America | 1-64511, 4-byte |
-| RIPE | Europe/Middle East | 1-64511, 4-byte |
-| APNIC | Asia/Pacific | 1-64511, 4-byte |
-| LACNIC | Latin America | 1-64511, 4-byte |
-| AFRINIC | Africa | 1-64511, 4-byte |
+| RIR | Region |
+|-----|--------|
+| ARIN | North America |
+| RIPE | Europe/Middle East |
+| APNIC | Asia/Pacific |
+| LACNIC | Latin America |
+| AFRINIC | Africa |
 
 #### Requirements to Obtain an ASN
 
@@ -168,20 +168,31 @@ set policy-options policy-statement export-routes term 1 then accept
 ### Linux (BIRD)
 
 ```bird
+# BIRD 2 or later: each channel (ipv4, ipv6) declares its own import and export
 router id 192.168.1.1;
+
+# Own prefix to announce
+protocol static {
+    ipv4;
+    route 198.51.100.0/24 blackhole;
+}
 
 protocol bgp upstream {
     local as 65001;
     neighbor 203.0.113.1 as 65002;
-    export filter { accept; };
-    import filter { accept; };
+    ipv4 {
+        import all;
+        export where net = 198.51.100.0/24;   # never "all" towards an upstream
+    };
 }
 
 protocol bgp internal {
     local as 65001;
-    neighbor 192.168.2.1;
-    export filter { accept; };
-    import filter { accept; };
+    neighbor 192.168.2.1 as 65001;
+    ipv4 {
+        import all;
+        export all;
+    };
 }
 ```
 
@@ -218,17 +229,19 @@ protocol bgp internal {
 
 ```cisco
 ! Route map for filtering
+ip as-path access-list 20 permit _666_
 route-map FILTER-OUT permit 10
- match ip address prefix-list MY-PREFIXES
+ match ip address prefix-list MY-NETWORKS
  set community 65001:100
 
 route-map FILTER-IN deny 10
- match as-path 666
+ match as-path 20
 route-map FILTER-IN permit 20
 
 ! Apply to neighbor
 neighbor 203.0.113.1 route-map FILTER-IN in
 neighbor 203.0.113.1 route-map FILTER-OUT out
+neighbor 203.0.113.1 send-community
 ```
 
 ### Prefix Lists
@@ -331,7 +344,7 @@ show ip bgp 192.168.1.0 | include Origin|AS Path|Next Hop
 ### Troubleshooting Helpers
 
 #### Looking Glass
-- **Route Views:** bgp.he.net
+- **Looking glass and public data:** bgp.he.net, routeviews.org
 - **Traceroute with AS:** `traceroute -A`
 
 #### Simple Monitoring Script
@@ -339,7 +352,7 @@ show ip bgp 192.168.1.0 | include Origin|AS Path|Next Hop
 ```bash
 #!/bin/bash
 BGP_NEIGHBOR="203.0.113.1"
-STATE=$(vtysh -c "show ip bgp summary" | grep $BGP_NEIGHBOR | awk '{print $10}')
+STATE=$(vtysh -c "show bgp neighbors $BGP_NEIGHBOR" | sed -n 's/.*BGP state = \([A-Za-z]*\).*/\1/p')
 
 if [ "$STATE" != "Established" ]; then
     echo "ALERT: BGP with $BGP_NEIGHBOR is $STATE"
@@ -404,8 +417,7 @@ router bgp 65001
 
 ```cisco
 router bgp 65001
- rpki server tcp 192.0.2.1 port 323 refresh 600
- rpki cache 192.0.2.1
+ bgp rpki server tcp 192.0.2.1 port 323 refresh 600
 ```
 
 #### BGPsec

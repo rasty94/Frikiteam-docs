@@ -2,12 +2,12 @@
 title: "Dex IdP (OIDC Federado)"
 description: "Despliegue y configuración de Dex como proveedor OIDC federado para unificar el inicio de sesión en Kubernetes y herramientas internas."
 tags: ['identity', 'cybersecurity']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 7 min
 category: Gestión de Identidad
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Conocimientos básicos de OAuth2/OIDC"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -19,7 +19,7 @@ Dex es un **Identity Provider (IdP) OIDC** orientado a entornos cloud-native y s
 En Frikiteam podemos usarlo como capa de federación para centralizar autenticación de múltiples backends (LDAP, OIDC, SAML, Keystone, etc.) y exponer un flujo OIDC uniforme a nuestras aplicaciones.
 
 - Repositorio de referencia (fork): [rasty94/dex](https://github.com/rasty94/dex)
-- Imagen usada en despliegues: `ghcr.io/rasty94/dex:latest`
+- Imagen usada en despliegues: `ghcr.io/rasty94/dex:latest`. No se puede descargar sin autenticación (comprobado el 26/12/2026): el ejemplo de abajo usa la [imagen oficial](https://github.com/dexidp/dex/pkgs/container/dex).
 
 ## Cuándo usar Dex
 
@@ -65,7 +65,7 @@ sequenceDiagram
 ```yaml
 services:
   dex:
-    image: ghcr.io/rasty94/dex:latest
+    image: ghcr.io/dexidp/dex:v2.46.1
     container_name: dex
     restart: unless-stopped
     command: ["dex", "serve", "/etc/dex/config.yaml"]
@@ -74,6 +74,10 @@ services:
       - "5557:5557" # gRPC API (opcional)
     volumes:
       - ./config.yaml:/etc/dex/config.yaml:ro
+      - dex-data:/var/dex # base de datos SQLite (claves y sesiones)
+
+volumes:
+  dex-data:
 ```
 
 ## Ejemplo de `config.yaml`

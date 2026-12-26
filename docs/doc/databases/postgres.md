@@ -3,12 +3,12 @@ title: "PostgreSQL en Docker"
 description: "Desplegar y operar PostgreSQL en contenedores sobre infraestructura propia: Compose con secretos, roles y pg_hba.conf, ajuste de memoria y conexiones, diagnóstico con pg_stat_activity y EXPLAIN ANALYZE, backups con pg_dump y actualizaciones mayores."
 keywords: "postgresql, postgres, docker, compose, pg_dump, pg_restore, pg_hba.conf, shared_buffers, work_mem, max_connections, roles, explain analyze, pg_stat_activity, backup, quadlet"
 tags: ['databases', 'docker']
-updated: 2026-10-10
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 21 min
 category: Bases de Datos
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Docker o Podman instalado"
   - "[Docker Base](../docker/docker_base.md)"
@@ -121,12 +121,13 @@ Para un rol de solo lectura (informes, Grafana, un analista), conectado a `appdb
 
 ```sql
 CREATE ROLE lector LOGIN PASSWORD 'otra-clave';
+GRANT CONNECT ON DATABASE appdb TO lector;
 GRANT USAGE ON SCHEMA public TO lector;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO lector;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO lector;
+ALTER DEFAULT PRIVILEGES FOR ROLE app IN SCHEMA public GRANT SELECT ON TABLES TO lector;
 ```
 
-El último comando es el que se olvida: sin `ALTER DEFAULT PRIVILEGES`, las tablas que se creen después no serán legibles para `lector`. En `psql`, `\du` lista los roles y `\l` las bases con sus propietarios. Cambia contraseñas con `ALTER ROLE app PASSWORD '...'`.
+El último comando es el que se olvida: sin `ALTER DEFAULT PRIVILEGES`, las tablas que se creen después no serán legibles para `lector`. El `FOR ROLE app` importa: los privilegios por defecto solo valen para lo que cree ese rol, y sin él se aplicarían a quien ejecuta la orden. En `psql`, `\du` lista los roles y `\l` las bases con sus propietarios. Cambia contraseñas con `ALTER ROLE app PASSWORD '...'`.
 
 ## Acceso de red y pg_hba.conf
 
@@ -252,7 +253,7 @@ Con Podman, un fichero Quadlet convierte el contenedor en un servicio (detalles 
 Image=docker.io/library/postgres:16-alpine
 Environment=POSTGRES_USER=myuser POSTGRES_DB=mydatabase
 Secret=pg_password,type=env,target=POSTGRES_PASSWORD
-Volume=pgdata.volume:/var/lib/postgresql/data
+Volume=pgdata:/var/lib/postgresql/data
 PublishPort=127.0.0.1:5432:5432
 HealthCmd=pg_isready -U myuser -d mydatabase
 

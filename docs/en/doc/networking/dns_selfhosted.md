@@ -3,12 +3,12 @@ title: "Self-hosted DNS: resolver and authoritative server"
 description: "Building the DNS of your own network: Unbound resolver, internal authoritative zone with BIND or PowerDNS, split-horizon, integration with DHCP, Proxmox and Kubernetes, high availability and diagnostics."
 keywords: "dns, unbound, bind, bind9, powerdns, resolver, authoritative, split-horizon, home.arpa, tsig, axfr, dig"
 tags: ['networking', 'linux']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 37 min
 category: Networking
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Networking fundamentals (IP, ports, UDP/TCP)"
   - "Basic Linux administration (systemd, journalctl)"
@@ -123,12 +123,12 @@ server:
 
 ### Forward-zone: internal zone and encrypted upstream
 
-Two uses of `forward-zone`. The first sends the internal zone to the authoritative server; the second, optional, sends **everything else** to an upstream over DNS over TLS instead of recursing from the root:
+Two different sections. `stub-zone` sends the internal zone to the authoritative server (it is the right one when the target is authoritative and not a recursor); `forward-zone`, optional, sends **everything else** to an upstream over DNS over TLS instead of recursing from the root:
 
 ```yaml
-forward-zone:
+stub-zone:
     name: "lab.ejemplo.org."
-    forward-addr: 192.168.10.3
+    stub-addr: 192.168.10.3
 
 # Opcional: delegar el resto en un upstream por DoT (puerto 853)
 server:
@@ -299,6 +299,8 @@ Differences from BIND that matter in practice:
 | `.local` | **Avoid.** Reserved for mDNS (RFC 6762) |
 | `.lan`, `.home`, `.corp` | Avoid. Not reserved and may end up publicly delegated |
 | `.internal` | Reserved by ICANN for private use in 2024; valid if your software accepts it |
+
+If you pick `home.arpa` with Unbound, add `local-zone: "home.arpa." nodefault` under `server:`: Unbound [serves that zone locally by default](https://unbound.docs.nlnetlabs.nl/en/latest/manpages/unbound.conf.html) and, without that line, it never asks your authoritative server.
 
 The problem with `.local`: systems with Avahi, Bonjour (macOS) or `systemd-resolved` send those names over multicast (mDNS) **instead of asking your DNS**. The symptom is as baffling as it gets: `dig nas.local` works and `ping nas.local` takes five seconds or fails, because each tool uses a different resolution path. Certificates valid for internal names (DNS-01 challenge) are covered in [TLS certificates](certificados_tls.md).
 

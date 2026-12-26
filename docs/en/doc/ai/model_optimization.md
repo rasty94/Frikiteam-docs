@@ -3,11 +3,12 @@ title: "LLM Model Optimization"
 description: "Optimization techniques for running LLMs on limited hardware: quantization, pruning, distillation and deployment strategies"
 tags: ['ai', 'llm', 'performance', 'quantization']
 difficulty: intermediate
-estimated_time: 13 min
+estimated_time: 7 min
 category: Artificial Intelligence
 status: published
 prerequisites: ["llms_fundamentals", "ollama_basics"]
-updated: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 ---
 
 # LLM Model Optimization
@@ -27,8 +28,7 @@ Optimizing LLM models is crucial for running large models on limited hardware. T
 
 ### Benefits of Optimization
 
-- ✅ **70-90% less memory** with 4-bit quantization
-- ✅ **2-5x faster** inference
+- ✅ **Around a third of the memory** of FP16 with 4-bit quantization
 - ✅ **More accessible hardware:** Mid-range GPUs or CPUs
 - ✅ **Higher throughput:** More simultaneous users
 - ✅ **Lower costs:** Less hardware required
@@ -47,9 +47,9 @@ Quantization reduces the precision of the model's weights from float32 (4 bytes)
 - Quick and easy to implement
 
 ```bash
-# Example with Ollama (GGUF quantization)
-ollama pull llama2:7b
-ollama pull llama2:7b-q4_0  # 4-bit quantized version
+# The tag states the quantization
+ollama pull qwen3:8b-fp16     # 16 GB
+ollama pull qwen3:8b-q4_K_M   # 5.2 GB
 ```
 
 #### 2. **Quantization-Aware Training (QAT)**
@@ -59,44 +59,36 @@ ollama pull llama2:7b-q4_0  # 4-bit quantized version
 
 ### Quantization Levels
 
-| Precision | Memory | Speed | Quality | Use |
-|-----------|---------|-----------|---------|-----|
-| FP32 | 100% | 100% | 100% | Training |
-| FP16 | 50% | ~2x | 99.9% | Modern GPUs |
-| INT8 | 25% | ~4x | 98-99% | GPUs, CPUs |
-| INT4 | 12.5% | ~8x | 95-97% | CPUs, edge |
+| Precision | Memory | Use |
+|-----------|---------|-----|
+| FP32 | 100% | Training |
+| FP16 | 50% | Modern GPUs |
+| INT8 | 25% | GPUs, CPUs |
+| INT4 | 12.5% | CPUs, edge |
 
 ### Practical Implementation
 
 #### With Ollama (GGUF)
 
 ```bash
-# Download base model
-ollama pull llama2:7b
-
-# Create custom quantized model
-cat > Modelfile << EOF
-FROM llama2:7b
-PARAMETER temperature 0.8
-PARAMETER top_p 0.9
-QUANTIZE q4_0
-EOF
-
-ollama create llama2-custom:q4_0 -f Modelfile
+# Ollama does not quantize a GGUF on import: quantize it first with llama.cpp
+echo "FROM ./model-Q4_K_M.gguf" > Modelfile
+ollama create my-model -f Modelfile
 ```
 
 #### With llama.cpp
 
 ```bash
-# Convert and quantize model
-git clone https://github.com/ggerganov/llama.cpp
+git clone https://github.com/ggml-org/llama.cpp
 cd llama.cpp
+pip install -r requirements.txt
+cmake -B build && cmake --build build --config Release
 
-# Convert PyTorch to GGML
-python convert.py --model /path/to/model.bin --type f16
+# Convert a Hugging Face model to GGUF
+python convert_hf_to_gguf.py /path/to/model --outfile model-f16.gguf --outtype f16
 
-# Quantize to different formats
-./quantize /path/to/model-f16.bin /path/to/model-q4_0.bin q4_0
+# Quantize
+./build/bin/llama-quantize model-f16.gguf model-Q4_K_M.gguf Q4_K_M
 ```
 
 ## 🌿 Pruning
@@ -116,136 +108,15 @@ Pruning removes neural connections that contribute little, reducing the model si
 - More efficient for hardware
 - Examples: removing 20-30% of attention heads
 
-#### 3. **Dynamic Pruning**
-- Adjusts the structure during inference
-- Trade-off between quality and speed
+#### 3. **KV Cache and Common Prefixes**
 
-### Practical Example
+The KV cache stores what has already been computed for the context and grows with its length. vLLM can reuse it across requests that share a prefix (*automatic prefix caching*).
 
-```python
-import torch
-from transformers import AutoModelForCausalLM
+## 📊 How Much Memory You Need
 
-# Load model
-model = AutoModelForCausalLM.from_pretrained("microsoft/DialoGPT-medium")
+As a starting point, the weights take parameters × bits / 8: an 8B model takes about 16 GB in FP16, 8 GB in 8 bits and around 5 GB in Q4_K_M. On top of that comes the KV cache, which depends on the context. The actual size of each tag is in the [Ollama library](https://ollama.com/library/qwen3/tags).
 
-# Apply pruning (simplified)
-def prune_weights(model, threshold=0.1):
-    for name, param in model.named_parameters():
-        if 'weight' in name:
-            mask = torch.abs(param) > threshold
-            param.data *= mask.float()
-
-prune_weights(model)
-```
-
-## 🧪 Distillation (Knowledge Distillation)
-
-### What Is Distillation?
-
-Distillation transfers knowledge from a large model ("teacher") to a smaller one ("student"), retaining most of the performance.
-
-### Distillation Process
-
-1. **Teacher Model:** Large, accurate model
-2. **Student Model:** Small model to be trained
-3. **Soft Targets:** The student learns from the teacher's probability distributions
-4. **Fine-tuning:** Final adjustment on real data
-
-### Advantages
-
-- ✅ **Better quality/size ratio** than quantization alone
-- ✅ **Smaller model** that is still capable
-- ✅ **Effective transfer learning**
-
-### Example with Hugging Face
-
-```python
-from transformers import AutoModelForCausalLM, AutoTokenizer
-import torch
-
-# Teacher model (large)
-teacher = AutoModelForCausalLM.from_pretrained("gpt2-large")
-
-# Student model (small)
-student = AutoModelForCausalLM.from_pretrained("gpt2")
-
-# Distillation loss function
-def distillation_loss(student_logits, teacher_logits, temperature=2.0):
-    soft_targets = torch.softmax(teacher_logits / temperature, dim=-1)
-    student_soft = torch.log_softmax(student_logits / temperature, dim=-1)
-    return torch.nn.functional.kl_div(student_soft, soft_targets, reduction='batchmean')
-```
-
-## 🚀 Deployment Strategies
-
-### 1. **CPU vs GPU Optimization**
-
-#### CPU Optimizations
-```bash
-# Use llama.cpp with CPU optimizations
-./main -m model.bin --threads 8 --ctx-size 2048 -p "Prompt"
-```
-
-#### GPU Optimizations
-```python
-# With vLLM
-from vllm import LLM
-
-llm = LLM(
-    model="microsoft/DialoGPT-large",
-    tensor_parallel_size=2,  # Multi-GPU
-    gpu_memory_utilization=0.9,
-    max_model_len=4096
-)
-```
-
-### 2. **Batch Processing**
-
-```python
-# Batch processing for higher throughput
-prompts = ["Prompt 1", "Prompt 2", "Prompt 3"]
-
-# Batch inference
-outputs = llm.generate(prompts, max_tokens=100)
-```
-
-### 3. **Model Caching and Prefilling**
-
-```python
-# KV cache for common prompts
-from transformers import Cache
-
-cache = Cache()
-model = AutoModelForCausalLM.from_pretrained("gpt2", use_cache=True)
-
-# First inference creates the cache
-output1 = model.generate("Common prefix", use_cache=True)
-
-# Subsequent inferences reuse the cache
-output2 = model.generate("Common prefix + continuation", past_key_values=output1.past_key_values)
-```
-
-## 📊 Benchmarks and Comparisons
-
-### Typical Optimization Results
-
-| Technique | Model | Original Size | Optimized Size | Degradation | Speed |
-|---------|--------|-----------------|-------------------|-------------|-----------|
-| FP16 | LLaMA-7B | 13GB | 6.5GB | ~0% | 2x |
-| INT8 | LLaMA-7B | 13GB | 3.5GB | 1-2% | 4x |
-| INT4 | LLaMA-7B | 13GB | 1.8GB | 3-5% | 8x |
-| Pruning 20% | GPT-2 | 1.5GB | 1.2GB | 2-3% | 1.5x |
-| Distillation | BERT Large→Base | 340M→110M params | 67% fewer | 3-5% | 2x |
-
-### Hardware Recommendations
-
-| Hardware | Maximum Model | Recommended Technique |
-|----------|----------------|---------------------|
-| CPU (16GB RAM) | 7B Q4 | GGUF + llama.cpp |
-| GPU RTX 3060 (12GB) | 13B FP16 | vLLM + tensor parallel |
-| GPU RTX 4080 (16GB) | 30B Q4 | Ollama + quantization |
-| CPU Server (128GB) | 70B Q4 | llama.cpp + threads |
+Speed and quality loss depend on the model, the hardware and the task: measure them with `llama-bench` and your own cases.
 
 ## 🛠️ Tools and Frameworks
 
@@ -257,8 +128,7 @@ output2 = model.generate("Common prefix + continuation", past_key_values=output1
 - Optimized for CPU and GPU
 
 ```bash
-# Convert model to GGUF
-python convert-hf-to-gguf.py --model /path/to/model --outdir /output/dir
+python convert_hf_to_gguf.py /path/to/model --outfile /output/model.gguf
 ```
 
 #### 2. **AWQ (Activation-aware Weight Quantization)**
@@ -269,13 +139,13 @@ python convert-hf-to-gguf.py --model /path/to/model --outdir /output/dir
 #### 3. **GPTQ (GPT Quantization)**
 - Post-training quantization
 - Maintains high quality
-- Compatible with AutoGPTQ
+- Compatible with [GPTQModel](https://github.com/ModelCloud/GPTQModel)
 
 ### Practical Tools
 
 ```bash
 # Benchmark with llama.cpp
-./llama-bench -m model.gguf -p 512 -n 128 -t 8
+./build/bin/llama-bench -m model.gguf -p 512 -n 128 -t 8
 
 # Memory profiling
 python -c "
@@ -310,7 +180,7 @@ print(f'Memory: {torch.cuda.memory_allocated()/1e9:.2f}GB')
 
 ## References
 
-- [llama.cpp Documentation](https://github.com/ggerganov/llama.cpp)
+- [llama.cpp Documentation](https://github.com/ggml-org/llama.cpp)
 - [Hugging Face Optimum](https://huggingface.co/docs/optimum/index)
 - [vLLM Performance Guide](https://docs.vllm.ai/en/latest/)
 - [GPTQ Paper](https://arxiv.org/abs/2210.17323)

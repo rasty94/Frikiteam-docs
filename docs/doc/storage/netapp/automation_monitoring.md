@@ -3,12 +3,12 @@ title: "NetApp ONTAP automatizado: REST API, Ansible y métricas con Harvest"
 description: "Cómo operar NetApp ONTAP sin clics manuales: consultas con la REST API nativa, aprovisionamiento idempotente con Ansible (netapp.ontap) y métricas en Prometheus con NetApp Harvest."
 keywords: "netapp, ontap, rest api, ansible, netapp.ontap, harvest, prometheus, grafana, automatizacion, monitorizacion"
 tags: ['storage', 'netapp', 'automation', 'monitoring']
-updated: 2026-11-23
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 14 min
 category: Almacenamiento
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "[NetApp ONTAP — Guía base](netapp_base.md)"
   - "[Ansible: automatización de infraestructura](../../ansible/ansible_base.md)"
@@ -42,22 +42,24 @@ Desde ONTAP 9.6+, la REST API vive en la propia LIF de gestión del cluster (`ht
 Para scripting y auditorías rápidas sin instalar nada aparte de `curl` y `jq`:
 
 ```bash
+# Con un certificado de CA interna, añade --cacert ca.pem
+
 # 1. Estado general y versión del cluster
-curl -sk -u admin \
+curl -s -u harvest_ro \
   "https://cluster-mgmt.example.local/api/cluster?fields=name,version.full" | jq .
 
 # 2. Agregados con su espacio disponible y porcentaje usado
-curl -sk -u admin \
+curl -s -u harvest_ro \
   "https://cluster-mgmt.example.local/api/storage/aggregates?fields=name,space.block_storage.used_percent,space.block_storage.available" \
   | jq '.records[] | {name, used_pct: .space.block_storage.used_percent, avail_bytes: .space.block_storage.available}'
 
 # 3. Volúmenes por encima del 80 % de ocupación
-curl -sk -u admin \
-  "https://cluster-mgmt.example.local/api/storage/volumes?space.used_percent=>80&fields=name,svm.name,space.used_percent" \
+curl -s -u harvest_ro \
+  "https://cluster-mgmt.example.local/api/storage/volumes?space.percent_used=>80&fields=name,svm.name,space.percent_used" \
   | jq '.records'
 
 # 4. Relaciones SnapMirror con estado no saludable
-curl -sk -u admin \
+curl -s -u harvest_ro \
   "https://cluster-mgmt.example.local/api/snapmirror/relationships?healthy=false&fields=source.path,destination.path,state,lag_time" \
   | jq '.records'
 ```
@@ -125,12 +127,19 @@ El siguiente playbook crea (o asegura) la *export policy*, su regla para la subr
         junction_path: /vol_proxmox_01
         policy: pol_proxmox
         snapshot_policy: default
-        autosize_mode: grow
-        max_autosize: 800
-        max_autosize_unit: gb
+
+    - name: Permitir que el volumen crezca hasta 800 GB
+      netapp.ontap.na_ontap_volume_autosize:
+        <<: *ontap_auth
+        vserver: svm1
+        volume: vol_proxmox_01
+        mode: grow
+        maximum_size: 800g
 ```
 
 Ejecutar el mismo playbook dos veces no duplica recursos ni provoca cortes: si el volumen ya existe con 500 GB y esa política, Ansible devuelve `ok` sin tocar la cabina. Guarda `ontap_pass` siempre cifrada (Ansible Vault o SOPS, ver [Secretos en GitOps](../../cybersecurity/secrets_gitops.md)).
+
+Ojo cuando el volumen haya crecido solo: si supera los 500 GB en más de un 10 % (`size_change_threshold`), la siguiente ejecución intentará reducirlo. Actualiza `size` antes de relanzar.
 
 ## Monitorización con NetApp Harvest y Prometheus
 
@@ -170,9 +179,9 @@ Harvest asigna un puerto dentro de `port_range` a cada poller y puede generar au
 En vez de saturar alertas con docenas de gráficas, céntrate en las cinco señales que avisan antes de un incidente real:
 
 1. **Ocupación de agregados (`aggr_space_used_percent`):** alerta de aviso al 80 % y crítica al 90 %. Un agregado lleno bloquea escrituras en todos sus volúmenes a la vez.
-2. **Latencia media por volumen (`volume_avg_latency`):** distingue rápido si el problema está en la cabina (>10–15 ms sostenidos en all-flash) o en la red/hipervisor.
+2. **Latencia media por volumen (`volume_avg_latency`):** distingue rápido si el problema está en la cabina (>10–15 ms sostenidos en all-flash) o en la red/hipervisor. La métrica viene en microsegundos: 10 ms son 10000.
 3. **Uso de CPU de los nodos (`node_cpu_busy`):** un nodo por encima del 70–80 % sostenido deja poco margen para absorber un *takeover* de su pareja HA.
-4. **Salud y lag de SnapMirror (`snapmirror_lag_time`, `snapmirror_healthy`):** detecta réplicas paradas antes de que expire tu RPO.
+4. **Salud y lag de SnapMirror (`snapmirror_lag_time`, `snapmirror_labels{healthy="false"}`):** detecta réplicas paradas antes de que expire tu RPO.
 5. **Eventos EMS críticos (`ems_events`):** fallos de disco, fuentes de alimentación, pérdida de rutas HA o alertas de ARP (antiransomware).
 
 ## Troubleshooting

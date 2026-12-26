@@ -54,6 +54,8 @@ Cambia la IP por la de tu servidor. Repite con la VPN levantada, que es donde la
 
 Sea cual sea, cambia las credenciales por defecto, deja la administración accesible solo desde la red de gestión, bloquea por defecto lo que entra por la WAN y guarda una copia de la configuración fuera de la máquina. Y prueba a restaurarla una vez, mientras todavía no corre prisa.
 
+Un aviso: los ejemplos están contrastados con la documentación, pero no probados de principio a fin en una máquina.
+
 ## Para seguir
 
 Si te ha picado lo de la configuración como texto, sigue con [la guía de VyOS](vrouter_vyos.md). Para medir en serio hay una [plantilla de pruebas de rendimiento](vrouter_benchmark_template.md), y la tabla completa con criterios y objetivos está en la [página de vRouters de la documentación](https://docs.frikiteam.es/doc/networking/vrouters/).

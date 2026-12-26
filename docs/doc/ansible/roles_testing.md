@@ -251,6 +251,10 @@ Un escenario por **combinación significativa**, no por variable: `default` con 
 platforms:
   - { name: debian12, image: "geerlingguy/docker-debian12-ansible:latest", pre_build_image: true }
   - { name: rocky9, image: "geerlingguy/docker-rockylinux9-ansible:latest", pre_build_image: true }
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: ${MOLECULE_PROJECT_DIRECTORY}/..   # para que converge.yml encuentre el rol
 ```
 
 Prueba lo que declaras en `meta/main.yml` y nada más. Si los metadatos dicen Debian y RHEL, la matriz son esos dos; añadir Ubuntu, Alpine y Arch "por si acaso" multiplica el tiempo de CI para cubrir plataformas que nadie te va a reclamar.

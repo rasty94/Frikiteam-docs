@@ -2,8 +2,8 @@
 title: DNSSEC
 tags: ['networking', 'cybersecurity', 'encryption']
 description: DNS Security Extensions to authenticate DNS data, avoid cache poisoning, and prove non-existence.
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
 status: published
@@ -56,79 +56,61 @@ DNSSEC solves this with public-key cryptography.
 
 ## Enabling DNSSEC in BIND9
 
-### 1) Generate Keys
-```bash
-mkdir -p /etc/bind/keys/example.com
+With BIND 9.16 or later, signing is declared with [`dnssec-policy`](https://bind9.readthedocs.io/en/latest/dnssec-guide.html): `named` generates the keys, signs and refreshes the signatures on its own.
 
-dnssec-keygen -a RSASHA256 -b 2048 -n ZONE -f KSK example.com  # KSK
-dnssec-keygen -a RSASHA256 -b 1024 -n ZONE example.com         # ZSK
-```
-
-### 2) Sign the Zone
-```bash
-dnssec-signzone -o example.com -k Kexample.com.+008+12345 example.com Kexample.com.+008+67890
-
-dnssec-verify example.com.signed
-```
-
-### 3) named.conf
 ```bind
 zone "example.com" {
-    type master;
-    file "/etc/bind/zones/example.com.signed";
-    key-directory "/etc/bind/keys/example.com";
+    type primary;
+    file "/var/lib/bind/db.example.com";
+    dnssec-policy default;
+    inline-signing yes;
 };
 ```
 
-### 4) Publish the DS Record
+The `default` policy uses a single ECDSAP256SHA256 key (CSK) that does not expire. On Debian, keep the zone in `/var/lib/bind`, where `named` can write.
+
 ```bash
-dnssec-dsfromkey Kexample.com.+008+12345
-# Publish DS with the registrar
+named-checkconf
+sudo rndc reconfig
+sudo rndc dnssec -status example.com
+
+# Get the DS for the registrar
+dig @127.0.0.1 example.com DNSKEY | dnssec-dsfromkey -f - example.com
 ```
 
-### Automation Example
-```bash
-#!/bin/bash
-ZONE="example.com"
-ZONEDIR="/etc/bind/zones"
-KEYDIR="/etc/bind/keys/$ZONE"
+Publish that DS at the registrar once the zone is already served signed. A DS that does not match your keys leaves the domain in `SERVFAIL` for anyone who validates.
 
-# Sign zone
-DNSKEY=$(ls $KEYDIR/K${ZONE}.+008+*.key | head -n1 | xargs -I{} basename {} .key)
-dnssec-signzone -o $ZONE -d $ZONEDIR -k $KEYDIR/$DNSKEY $ZONEDIR/$ZONE
-
-# Reload
-rndc reload $ZONE
-```
+!!! warning "To turn DNSSEC off"
+    First remove the DS at the registrar and wait for its TTL to expire. Only then stop signing (in BIND, with `dnssec-policy insecure`). The other way round, the domain stops resolving.
 
 ## Validating on the Client Side
 
-### Resolver Configuration
+The resolver validates, not `resolv.conf`: pointing at a validating resolver only protects you if the path to it is trusted.
 
-- **/etc/resolv.conf**
-```
-nameserver 8.8.8.8  # Google (DNSSEC capable)
-nameserver 1.1.1.1  # Cloudflare (DNSSEC capable)
-```
+#### In BIND
 
-- **BIND local resolver**
 ```bind
 options {
-    dnssec-enable yes;
-    dnssec-validation yes;
+    dnssec-validation auto;
 };
 ```
 
-- **Unbound**
+#### In Unbound
+
 ```unbound
 server:
-    do-dnssec: yes
-    trust-anchor-file: "/etc/unbound/root.key"
+    auto-trust-anchor-file: "/var/lib/unbound/root.key"
 ```
 
+The Debian package already ships it configured.
+
 ### Validation Checks
+
 ```bash
-dig @8.8.8.8 www.dnssec-failed.org +dnssec
+# A validating resolver answers SERVFAIL
+dig @127.0.0.1 www.dnssec-failed.org
+
+# See keys and signatures
 dig example.com DNSKEY +dnssec
 dig example.com A +dnssec
 ```
@@ -140,7 +122,7 @@ dig example.com A +dnssec
 
 ```text
 www.example.com. NSEC mail.example.com. A RRSIG NSEC
-7P5G...example.com. NSEC3 1 0 10 SALT NEXT-HASHED-NAME
+7P5G...example.com. NSEC3 1 0 0 - NEXT-HASHED-NAME
 ```
 
 ## Key Rotation
@@ -169,20 +151,13 @@ drill -D example.com
 ### Simple Health Script
 ```bash
 #!/bin/bash
+# Fails if a validating resolver does not return an authenticated answer (ad flag)
 DOMAIN="example.com"
-DNSSEC_OK=0
-
-if dig $DOMAIN DNSKEY +short | grep -q "DNSKEY"; then
-    echo "✓ DNSKEY present"; DNSSEC_OK=$((DNSSEC_OK+1)); else echo "✗ Missing DNSKEY"; fi
-if dig $DOMAIN A +dnssec | grep -q "RRSIG"; then
-    echo "✓ RRSIG present"; DNSSEC_OK=$((DNSSEC_OK+1)); else echo "✗ Missing RRSIG"; fi
-if dig $DOMAIN DS +short | grep -q "DS"; then
-    echo "✓ DS present"; DNSSEC_OK=$((DNSSEC_OK+1)); else echo "✗ Missing DS"; fi
-
-if [ $DNSSEC_OK -eq 3 ]; then
-    echo "✓ DNSSEC OK"
+if dig @1.1.1.1 "$DOMAIN" SOA +dnssec | grep -q "flags:[^;]* ad"; then
+    echo "DNSSEC OK"
 else
-    echo "✗ DNSSEC issues detected"
+    echo "DNSSEC issues on $DOMAIN"
+    exit 1
 fi
 ```
 
@@ -207,7 +182,7 @@ fi
 
 ## Performance Considerations
 
-- **Overhead:** Responses are larger (~20-30%).
+- **Overhead:** signed responses are larger.
 - **Latency:** Extra validation lookups.
 - **CPU:** Cryptographic cost on authoritative servers.
 

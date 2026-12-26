@@ -3,12 +3,12 @@ title: "OpenStack Troubleshooting: Common Issues and Solutions"
 tags: ['openstack', 'troubleshooting']
 description: "Comprehensive troubleshooting guide for OpenStack. Diagnose and fix common problems with Nova, Neutron, Cinder, Glance, and more."
 keywords: OpenStack, troubleshooting, debugging, errors, Nova, Neutron, Cinder, Glance, Keystone, logs, diagnostics
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 38 min
 category: Cloud Computing
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Basic DevOps knowledge"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -47,8 +47,9 @@ openstack network agent list
 openstack volume service list
 
 # Container logs
-docker logs <servicio>
-docker logs --tail 100 --follow nova_compute
+# With Kolla most services do not log to stdout: the logs are in /var/log/kolla/
+ls /var/log/kolla/
+tail -n 100 -f /var/log/kolla/nova/nova-compute.log
 
 # Container status
 docker ps -a
@@ -56,7 +57,7 @@ docker stats
 
 # System logs
 journalctl -u docker -f
-tail -f /var/log/kolla/*/
+tail -f /var/log/kolla/*/*.log
 ```
 
 ## 🔴 Keystone Issues (Authentication)
@@ -76,7 +77,7 @@ Unable to establish connection to http://10.0.20.100:5000/v3
 docker ps | grep keystone
 
 # Check the logs
-docker logs keystone
+tail -n 100 /var/log/kolla/keystone/*.log
 
 # Check the port
 netstat -tulpn | grep 5000
@@ -89,13 +90,13 @@ netstat -tulpn | grep 5000
 docker restart keystone
 
 # 2. If the container does not exist
-kolla-ansible -i /etc/kolla/multinode deploy --tags keystone
+kolla-ansible deploy -i /etc/kolla/multinode --tags keystone
 
 # 3. Check the VIP (if running HA)
 ip addr show | grep 10.0.20.100
 
 # 4. Check haproxy
-docker logs haproxy
+tail -n 100 /var/log/kolla/haproxy/*.log
 ```
 
 ### Error: "The request you have made requires authentication"
@@ -127,9 +128,9 @@ source /etc/kolla/admin-openrc.sh
 # 2. Confirm the password is correct
 grep keystone_admin_password /etc/kolla/passwords.yml
 
-# 3. Create a new admin user if needed
-docker exec -it keystone bash
-keystone-manage bootstrap --bootstrap-password NewPassword123
+# 3. Last resort: reset the admin password.
+# Careful: bootstrap CHANGES the password. Use keystone_admin_password from passwords.yml
+docker exec -it keystone keystone-manage bootstrap --bootstrap-password '<keystone_admin_password>'
 ```
 
 ### Error: "EndpointNotFound: publicURL endpoint not found"
@@ -151,7 +152,7 @@ openstack catalog list
 
 ```bash
 # Recreate the endpoints
-kolla-ansible -i /etc/kolla/multinode deploy --tags keystone
+kolla-ansible deploy -i /etc/kolla/multinode --tags keystone
 
 # Check the VIP configuration
 grep kolla_internal_vip_address /etc/kolla/globals.yml
@@ -181,7 +182,7 @@ openstack hypervisor stats show   # removed in Nova microversion 2.88; on recent
 openstack compute service list
 
 # Scheduler logs
-docker logs nova_scheduler | grep -i "no valid host"
+grep -i "no valid host" /var/log/kolla/nova/nova-scheduler.log
 ```
 
 **Common causes**:
@@ -191,24 +192,6 @@ docker logs nova_scheduler | grep -i "no valid host"
 # Review resources
 openstack hypervisor stats show   # removed in Nova microversion 2.88; on recent releases use openstack resource provider usage show
 
-# Output:
-# +----------------------+-------+
-# | Field                | Value |
-# +----------------------+-------+
-# | count                | 2     |
-# | current_workload     | 0     |
-# | disk_available_least | 50    |
-# | free_disk_gb         | 100   |
-# | free_ram_mb          | 32768 |
-# | local_gb             | 500   |
-# | local_gb_used        | 400   |  # ALMOST FULL!
-# | memory_mb            | 65536 |
-# | memory_mb_used       | 32768 |
-# | running_vms          | 10    |
-# | vcpus                | 32    |
-# | vcpus_used           | 20    |
-# +----------------------+-------+
-
 # Fix: add more compute nodes or clean up instances
 ```
 
@@ -216,16 +199,6 @@ openstack hypervisor stats show   # removed in Nova microversion 2.88; on recent
 ```bash
 # Review services
 openstack compute service list
-
-# Output:
-# +----+----------------+-------------+----------+---------+-------+
-# | ID | Binary         | Host        | State    | Status  | Zone  |
-# +----+----------------+-------------+----------+---------+-------+
-# | 1  | nova-scheduler | controller  | up       | enabled | nova  |
-# | 2  | nova-conductor | controller  | up       | enabled | nova  |
-# | 3  | nova-compute   | compute01   | down     | enabled | nova  | # PROBLEM!
-# | 4  | nova-compute   | compute02   | up       | enabled | nova  |
-# +----+----------------+-------------+----------+---------+-------+
 
 # Fix: restart the service
 # On compute01:
@@ -243,7 +216,7 @@ docker exec nova_scheduler grep enabled_filters /etc/nova/nova.conf
 enabled_filters = AvailabilityZoneFilter,ComputeFilter
 
 # Reconfigure
-kolla-ansible -i /etc/kolla/multinode reconfigure --tags nova
+kolla-ansible reconfigure -i /etc/kolla/multinode --tags nova
 ```
 
 ### Error: Instance stuck in ERROR state
@@ -265,7 +238,7 @@ $ openstack server list
 openstack server show <server-id>
 
 # Review nova-compute logs
-docker logs nova_compute | grep <server-id>
+grep <server-id> /var/log/kolla/nova/nova-compute.log
 
 # Review the fault message
 openstack server show <server-id> -f value -c fault
@@ -273,27 +246,21 @@ openstack server show <server-id> -f value -c fault
 
 **Solutions by error**:
 
-1. **"No such file or directory: '/etc/nova/nova-cpu.conf'"**:
-```bash
-# Recreate the configuration
-kolla-ansible -i /etc/kolla/multinode reconfigure --tags nova
-```
-
-2. **"Insufficient memory"**:
+1. **"Insufficient memory"**:
 ```bash
 # Adjust overcommit in /etc/kolla/config/nova/nova-compute.conf
 [DEFAULT]
 ram_allocation_ratio = 2.0  # Allow 2x overcommit
 cpu_allocation_ratio = 4.0
 
-kolla-ansible -i /etc/kolla/multinode reconfigure --tags nova
+kolla-ansible reconfigure -i /etc/kolla/multinode --tags nova
 ```
 
-3. **"Volume attachment failed"**:
+2. **"Volume attachment failed"**:
 ```bash
 # Check cinder
 openstack volume list
-docker logs cinder_volume
+tail -n 100 /var/log/kolla/cinder/cinder-volume.log
 ```
 
 ### Issue: VNC console not working
@@ -309,7 +276,7 @@ openstack console url show <server-id>
 
 # Check novncproxy
 docker ps | grep novncproxy
-docker logs nova_novncproxy
+tail -n 100 /var/log/kolla/nova/nova-novncproxy.log
 
 # Check the configuration
 docker exec nova_compute grep -A5 "\[vnc\]" /etc/nova/nova.conf
@@ -324,7 +291,7 @@ docker exec nova_compute grep -A5 "\[vnc\]" /etc/nova/nova.conf
 novncproxy_base_url = http://192.168.100.100:6080/vnc_auto.html
 
 # Reconfigure
-kolla-ansible -i /etc/kolla/multinode reconfigure --tags nova
+kolla-ansible reconfigure -i /etc/kolla/multinode --tags nova
 
 # Check the firewall
 sudo ufw allow 6080/tcp
@@ -347,10 +314,10 @@ openstack network show <network-id>
 openstack network agent list
 
 # Check the DHCP agent
-docker logs neutron_dhcp_agent
+tail -n 100 /var/log/kolla/neutron/neutron-dhcp-agent.log
 
 # Check the L3 agent
-docker logs neutron_l3_agent
+tail -n 100 /var/log/kolla/neutron/neutron-l3-agent.log
 ```
 
 **Solutions**:
@@ -382,7 +349,7 @@ The instance is created but gets no IP address.
 openstack port list --server <server-id>
 
 # Review DHCP logs
-docker logs neutron_dhcp_agent | grep <port-id>
+grep <port-id> /var/log/kolla/neutron/neutron-dhcp-agent.log
 
 # Check the network namespace
 sudo ip netns
@@ -395,9 +362,9 @@ sudo ip netns exec qdhcp-<network-id> ip addr
 # 1. Restart the DHCP agent
 docker restart neutron_dhcp_agent
 
-# 2. Recreate the port
-openstack port delete <port-id>
-openstack server reboot <server-id>
+# 2. Check the port binding (binding_failed points at the L2 agent on the compute node)
+# Do not delete an instance's port: it loses its IP and a reboot will not recreate it
+openstack port show <port-id> -c binding_vif_type -c status
 
 # 3. Check the subnet
 openstack subnet show <subnet-id>
@@ -473,8 +440,8 @@ Volume backend unavailable (HTTP 500)
 openstack volume service list
 
 # Review the logs
-docker logs cinder_volume
-docker logs cinder_scheduler
+tail -n 100 /var/log/kolla/cinder/cinder-volume.log
+tail -n 100 /var/log/kolla/cinder/cinder-scheduler.log
 
 # Check the backend
 docker exec cinder_volume cinder-manage service list
@@ -527,13 +494,14 @@ openstack volume show <volume-id>
 openstack volume show <volume-id> -c attachments
 
 # nova-compute logs
-docker logs nova_compute | grep <volume-id>
+grep <volume-id> /var/log/kolla/nova/nova-compute.log
 ```
 
 **Solutions**:
 
 ```bash
-# 1. Force a detach
+# 1. Forced detach. --detached and --state only change the database, they disconnect nothing:
+# first check that the volume is not in use on the compute node
 openstack volume set --detached <volume-id>
 
 # 2. Reset the state
@@ -558,7 +526,7 @@ Images cannot be uploaded.
 
 ```bash
 # Review the logs
-docker logs glance_api
+tail -n 100 /var/log/kolla/glance/glance-api.log
 
 # Check disk space
 df -h
@@ -573,9 +541,8 @@ docker exec glance_api rbd ls images
 # 1. Check the backend
 docker exec glance_api grep -A10 "\[glance_store\]" /etc/glance/glance-api.conf
 
-# 2. Clean up old images
-openstack image list --property status=deleted
-# Delete any leftovers manually
+# 2. Review the images before freeing space
+openstack image list --long
 
 # 3. If using Ceph, check the permissions
 ceph auth get client.glance
@@ -633,7 +600,7 @@ openstack stack resource list <stack-name>
 openstack stack event list <stack-name>
 
 # Review the logs
-docker logs heat_engine
+tail -n 100 /var/log/kolla/heat/heat-engine.log
 ```
 
 **Solution**:
@@ -693,10 +660,10 @@ openstack volume service list
 
 echo "Cleaning up orphaned resources..."
 
-# Delete ports without a device (empty Device Owner column)
+# List ports without a device (empty Device Owner column). Nothing is deleted:
+# some may be VIPs or ports created on purpose. Review each one
 for port in $(openstack port list --long -f value -c ID -c "Device Owner" | awk 'NF==1 {print $1}'); do
-  echo "Deleting port $port"
-  openstack port delete $port
+  openstack port show $port -c id -c name -c fixed_ips
 done
 
 # Delete routers with no gateway
@@ -741,7 +708,7 @@ log_date_format = %Y-%m-%d %H:%M:%S
 Reconfigure:
 
 ```bash
-kolla-ansible -i /etc/kolla/multinode reconfigure --tags <servicio>
+kolla-ansible reconfigure -i /etc/kolla/multinode --tags <servicio>
 ```
 
 ## 📚 References
@@ -764,7 +731,7 @@ kolla-ansible -i /etc/kolla/multinode reconfigure --tags <servicio>
 ---
 
 !!! tip "Golden Rule"
-    Always check the logs with `docker logs <servicio>` before restarting services.
+    Read the logs in `/var/log/kolla/<service>/` before restarting anything. With Kolla, `docker logs` is usually empty.
 
 !!! warning "Production Data"
     Never run destructive commands (delete, reset-state) without a backup first.

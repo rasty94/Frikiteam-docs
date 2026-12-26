@@ -3,12 +3,12 @@ title: "FastAPI"
 description: "Packaging and deploying a FastAPI API: multi-stage Dockerfile, uvicorn/gunicorn workers, health endpoint for probes, reverse proxy, Quadlet and GitHub Actions CI."
 keywords: "fastapi, uvicorn, gunicorn, dockerfile, multi-stage, healthcheck, traefik, haproxy, quadlet, github actions"
 tags: ['programming', 'api']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 21 min
 category: Development
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Python 3 and basic HTTP API concepts"
   - "[Docker](../docker/docker_base.md) or Podman"
@@ -264,13 +264,13 @@ jobs:
   image:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
@@ -278,7 +278,7 @@ jobs:
 ```
 
 !!! warning "Action versions"
-    The `@v4`, `@v3` and `@v6` are examples: check the current major version of each action and consider pinning by SHA. Before the `push`, add a job that runs the tests (`pytest`) and starts the image against `/livez`.
+    The `@v7`, `@v4` and `@v7` are examples: check the current major version of each action and consider pinning by SHA. Before the `push`, add a job that runs the tests (`pytest`) and starts the image against `/livez`.
 
 Tag with the version (`v1.2.0`), not just `latest`: reproducibility and rollback depend on it.
 

@@ -1,13 +1,13 @@
 ---
 title: "RAG - Retrieval-Augmented Generation"
 description: "Cómo funciona RAG (Retrieval-Augmented Generation): embeddings, búsqueda vectorial, chunking e integración práctica con LLMs locales."
-updated: 2026-10-11
+updated: 2026-12-26
 tags: ['ai', 'rag', 'llm', 'vector-db']
 difficulty: intermediate
 estimated_time: 17 min
 category: Inteligencia Artificial
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Python básico"
@@ -47,13 +47,14 @@ graph LR
 
 ### 1. Knowledge Base Interna
 ```python
-from langchain_openai import OpenAIEmbeddings
+from langchain_ollama import OllamaEmbeddings
 from langchain_chroma import Chroma
 from langchain_ollama import OllamaLLM
 from langchain_classic.chains import RetrievalQA
 
 # Inicializar embedding model
-embeddings = OpenAIEmbeddings()
+# En local: con un servicio externo, tus documentos internos salen de tu red
+embeddings = OllamaEmbeddings(model="bge-m3")
 
 # Cargar documentos en vector DB
 vectorstore = Chroma.from_documents(
@@ -98,9 +99,11 @@ vectorstore = Chroma.from_documents(chunks, embeddings)
 # Cargar documentación de proyectos
 from langchain_community.document_loaders import UnstructuredMarkdownLoader
 
+from pathlib import Path
+
 docs = []
-for md_file in ["README.md", "CONTRIBUTING.md", "docs/**/*.md"]:
-    loader = UnstructuredMarkdownLoader(md_file)
+for md_file in [Path("README.md"), Path("CONTRIBUTING.md"), *Path("docs").rglob("*.md")]:
+    loader = UnstructuredMarkdownLoader(str(md_file))
     docs.extend(loader.load())
 
 # RAG para responder sobre el proyecto
@@ -122,7 +125,7 @@ Framework más popular para RAG con Python.
 
 **Instalación:**
 ```bash
-pip install langchain langchain-classic langchain-community langchain-chroma langchain-ollama langchain-openai langchain-text-splitters chromadb
+pip install langchain langchain-classic langchain-community langchain-chroma langchain-ollama langchain-openai langchain-text-splitters chromadb unstructured markdown rank_bm25
 ```
 
 ### LlamaIndex
@@ -161,10 +164,11 @@ text_splitter = RecursiveCharacterTextSplitter(
 ### 2. Reranking
 ```python
 from langchain_classic.retrievers import ContextualCompressionRetriever
-from langchain_classic.retrievers.document_compressors import LLMChainExtractor
+from langchain_classic.retrievers.document_compressors import LLMListwiseRerank
+from langchain_ollama import ChatOllama
 
 # Usar LLM para reordenar resultados
-compressor = LLMChainExtractor.from_llm(llm)
+compressor = LLMListwiseRerank.from_llm(ChatOllama(model="llama3.2"), top_n=3)
 compression_retriever = ContextualCompressionRetriever(
     base_compressor=compressor,
     base_retriever=vectorstore.as_retriever()
@@ -186,11 +190,11 @@ ensemble_retriever = EnsembleRetriever(
 
 ## Métricas de Evaluación
 
-### 1. Relevancia de Documentos Recuperados
+### 1. Calidad de las respuestas
 ```python
 from langchain_classic.evaluation import QAEvalChain
 
-# Evaluar calidad de retrieval
+# Compara las respuestas generadas con las esperadas
 eval_chain = QAEvalChain.from_llm(llm)
 results = eval_chain.evaluate(
     examples=test_cases,
@@ -210,6 +214,7 @@ print(f"Latencia: {latency:.2f}s")
 
 ### 3. Costos
 ```python
+# Solo cuenta llamadas a modelos de OpenAI; con Ollama devuelve cero
 from langchain_community.callbacks import get_openai_callback
 
 with get_openai_callback() as cb:
@@ -237,14 +242,14 @@ services:
   ollama:
     image: ollama/ollama:latest
     ports:
-      - "11434:11434"
+      - "127.0.0.1:11434:11434"  # sin autenticación: no lo expongas
     volumes:
       - ollama_data:/root/.ollama
 
   chromadb:
     image: chromadb/chroma:latest
     ports:
-      - "8001:8000"
+      - "127.0.0.1:8001:8000"
     volumes:
       - chroma_data:/data
 

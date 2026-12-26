@@ -3,12 +3,12 @@ title: "Monitorización desde la terminal — TUIs para diagnóstico en vivo"
 description: "btop, glances, ctop, lazydocker y k9s para el diagnóstico en caliente: qué mira cada uno, cómo leer load average y PSI sin equivocarse, y dónde acaba la terminal y empieza Prometheus."
 keywords: "btop, htop, glances, ctop, lazydocker, k9s, iotop, nethogs, psi, load average, terminal, monitorizacion"
 tags: ['linux', 'monitoring']
-updated: 2026-08-03
+updated: 2026-12-26
 difficulty: beginner
 estimated_time: 15 min
 category: Linux
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Linux básico (procesos, SSH)"
 reviewers: ["@rasty94"]
@@ -44,14 +44,14 @@ Ahí es donde el panel se queda corto y la terminal gana: Prometheus responde "c
 | Herramienta | Responde a | Instalación |
 |---|---|---|
 | **btop** | ¿Qué proceso consume CPU/RAM ahora? | `apt install btop` |
-| **glances** | Todo a la vez, incluido remoto vía API | `pipx install glances` |
+| **glances** | Todo a la vez, incluido remoto vía API | `pipx install 'glances[web]'` |
 | **iotop** | ¿Quién está machacando el disco? | `apt install iotop` |
 | **nethogs** | ¿Qué proceso está usando la red? | `apt install nethogs` |
 | **ctop** | ¿Qué contenedor se está comiendo el host? | binario de GitHub |
 | **lazydocker** | Gestión de contenedores sin recordar flags | binario de GitHub |
 | **k9s** | Navegar un clúster sin escribir `kubectl` | binario de GitHub |
 
-No los instales todos de golpe. `btop` y `iotop` cubren el 80% de los incidentes reales en una máquina.
+No los instales todos de golpe. En una sola máquina, empieza por `btop` e `iotop`.
 
 ## Sistema: btop y glances
 
@@ -66,22 +66,22 @@ Lo que de verdad se usa dentro:
 | Tecla | Acción |
 |---|---|
 | `f` | Filtrar procesos por nombre |
-| `1`–`4` | Mostrar/ocultar CPU, memoria, red, discos |
-| `+` / `-` | Plegar el árbol de procesos |
-| `e` | Agrupar hilos por proceso |
-| `k` | Enviar señal a un proceso |
+| `1`–`4` | Mostrar/ocultar CPU, memoria, red, procesos |
+| `+` / `-` | Desplegar o plegar el proceso seleccionado en el árbol |
+| `e` | Vista en árbol |
+| `t` / `k` | Terminar (SIGTERM) o matar (SIGKILL) el proceso |
 
 `glances` cubre otro caso: verlo todo en una pantalla, incluida temperatura, sensores y contenedores, y sobre todo **exponerlo por red**.
 
 ```bash
-# En el servidor
-glances -w                       # servidor web en :61208
+# En el servidor: escucha en localhost:61208
+glances -w
 
-# Desde tu máquina, sin abrir un navegador
-glances -c servidor.example.com
+# Desde tu máquina: túnel SSH y abre http://localhost:61208
+ssh -L 61208:localhost:61208 servidor.example.com
 ```
 
-Es la forma más rápida de mirar una máquina sin agente ni scrape configurado. Para algo permanente, un exporter de Prometheus es mejor idea: `glances -w` no tiene autenticación por defecto.
+Para algo permanente, un exporter de Prometheus es mejor idea. [Glances 5 escucha solo en `127.0.0.1` por defecto](https://github.com/nicolargo/glances/releases/tag/v5.0.0) y su cliente `glances -c` solo habla con un servidor 5. Si lo abres a la red con `-B 0.0.0.0`, ponle antes una contraseña (`glances --set-password`). Las versiones 4 escuchan en todas las interfaces.
 
 ## Leer la carga sin equivocarse
 
@@ -113,7 +113,7 @@ cat /proc/pressure/memory
 
 - `cpu` alto y `io` bajo → falta CPU de verdad.
 - `io` alto con CPU baja → el disco o la red son el cuello de botella; el load average te habría engañado.
-- `memory` con `full` distinto de cero → estás reclamando memoria activamente, el siguiente paso es el OOM killer.
+- `memory` con `full` distinto de cero → hay momentos en que todas las tareas esperan por memoria y no se hace trabajo útil.
 
 Es el dato que más rápido descarta hipótesis, y no aparece en casi ningún panel por defecto. Merece un gráfico en Grafana.
 
@@ -128,7 +128,7 @@ sudo iotop -oPa
 iostat -xz 2
 ```
 
-En la salida de `iostat`, la columna que importa no es `%util` (engañosa en NVMe y SSD, donde el paralelismo la satura sin que haya problema) sino `await`: milisegundos medios de espera por petición. Decenas de ms en un SSD es una anomalía; en un disco mecánico saturado es lo normal.
+En la salida de `iostat`, la columna que importa no es `%util` (engañosa en NVMe y SSD, donde el paralelismo la satura sin que haya problema) sino `r_await` y `w_await`: milisegundos medios de espera por lectura y escritura. Decenas de ms en un SSD es una anomalía; en un disco mecánico saturado es lo normal.
 
 ```bash
 # Ancho de banda por proceso
@@ -160,10 +160,10 @@ lazydocker
 
 | Tecla | Acción |
 |---|---|
-| `[` / `]` | Cambiar de panel (contenedores, imágenes, volúmenes) |
+| `[` / `]` | Pestaña anterior o siguiente del panel principal |
 | `d` | Eliminar el elemento seleccionado |
 | `r` | Reiniciar el contenedor |
-| `a` | Abrir shell dentro del contenedor |
+| `E` | Abrir shell dentro del contenedor (`a` hace `attach`) |
 | `x` | Menú de acciones del panel actual |
 
 !!! tip "Los límites del contenedor no se ven desde fuera"
@@ -186,13 +186,13 @@ Sustituye a la mayoría de los `kubectl get`, `describe` y `logs` que escribes a
 |---|---|
 | `:pods`, `:svc`, `:deploy` | Saltar a un tipo de recurso |
 | `/texto` | Filtrar |
-| `l` | Logs del pod (`Shift+L` para los del contenedor anterior) |
+| `l` | Logs del pod (`p` para los del contenedor anterior) |
 | `d` | Describe |
 | `s` | Shell en el contenedor |
 | `Ctrl+D` | Eliminar el recurso |
 | `:pulses` | Vista general de salud del clúster |
 
-`Shift+L` (logs del contenedor previo) es la tecla que resuelve un `CrashLoopBackOff`: los logs del contenedor muerto son los que dicen por qué murió.
+`p` (logs del contenedor previo) es la tecla para un `CrashLoopBackOff`: los logs del contenedor muerto son los que dicen por qué murió.
 
 ## Lo que ya tienes instalado
 
@@ -222,20 +222,20 @@ Ante "el servidor va lento", en este orden:
 flowchart TD
     A[Servidor lento] --> B["/proc/pressure/*<br/>¿CPU, IO o memoria?"]
     B -->|cpu| C["btop → qué proceso"]
-    B -->|io| D["iotop -oPa → qué escribe<br/>iostat -xz → await"]
+    B -->|io| D["iotop -oPa → qué escribe<br/>iostat -xz → r_await, w_await"]
     B -->|memory| E["ps aux --sort=-rss<br/>journalctl -k, buscar oom"]
     B -->|nada alto| F["ss -tulpn, ping, dig<br/>→ el problema está fuera"]
 ```
 
-El último caso es el más frecuente y el que más tiempo se pierde: la máquina está bien y el problema es DNS, un backend remoto o la red. Empezar por PSI descarta el host en diez segundos en vez de en media hora de `top`.
+El último caso se olvida con facilidad: la máquina está bien y el problema es DNS, un backend remoto o la red. Empezar por PSI descarta el host enseguida.
 
 ## Buenas prácticas
 
 - **Empieza por PSI, no por `top`.** Descarta o confirma el host de inmediato.
 - **Load average dividido entre `nproc`**, y nunca como porcentaje de CPU.
-- **`await` antes que `%util`** para juzgar un disco.
+- **`r_await`/`w_await` antes que `%util`** para juzgar un disco.
 - **`df -i` junto a `df -h`.** Siempre.
-- **Nada de `glances -w` expuesto sin autenticación.** No la tiene por defecto. Si lo necesitas fuera, ponlo tras [Traefik](../traefik/traefik_base.md) con auth, o mejor, tras la VPN.
+- **Nada de `glances -w` abierto a la red sin contraseña.** Si lo necesitas fuera, mejor por túnel SSH o VPN.
 - **Lo que diagnostiques dos veces, mételo en Prometheus.** La terminal es para lo puntual; lo repetido merece histórico y alerta ([stack de observabilidad](../monitoring/observability_stack.md)).
 
 ## Referencias

@@ -3,12 +3,12 @@ title: "Bash and REST APIs — curl, jq and scripts that don't lie"
 description: "Consuming REST APIs from Bash with curl and jq: real HTTP error handling, pagination, retries with backoff, secrets kept out of the script, and a service checker as a complete example."
 keywords: "bash, curl, jq, rest api, scripting, http, retry, backoff, monitoring, shell"
 tags: ['linux', 'bash', 'api']
-updated: 2026-08-03
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 18 min
 category: Linux
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Basic Bash"
   - "HTTP basics (methods, status codes)"
@@ -180,14 +180,14 @@ api_get_retry() {
 }
 ```
 
-2s, 4s, 8s: exponential backoff keeps a struggling service from becoming a downed service. Retrying every second is joining the incident.
+2s, 4s, 8s: exponential backoff keeps a struggling service from becoming a downed service. Retrying every second is joining the incident. Note that this loop retries any failure, a 401 included.
 
 !!! tip "curl retries on its own"
     For simple cases you don't need the loop:
     ```bash
-    curl -sS --retry 4 --retry-delay 2 --retry-all-errors --max-time 10 "$url"
+    curl -sS --retry 4 --max-time 10 -o respuesta.json "$url"
     ```
-    `--retry-all-errors` is required because by default `--retry` only covers transient errors, not 5xx. Write the loop only when you need your own logic between attempts.
+    `--retry` covers timeouts and codes [408, 429, 500, 502, 503, 504, 522 and 524](https://curl.se/docs/manpage.html#--retry), doubling the wait. Write to a file with `-o`: if you capture stdout, the bodies of failed attempts get mixed with the good one. `--retry-all-errors` also retries a 401, so don't set it by default.
 
 ## Pagination
 
@@ -296,7 +296,7 @@ For genuinely simple cases, write nothing at all: [Uptime Kuma](../monitoring/up
 - **Secrets via the environment or `.netrc`**, never on the command line.
 - **Exponential backoff and a maximum attempt count.**
 - **Exit non-zero when something fails.** It is the only thing that makes cron and your monitoring notice.
-- **Run `shellcheck`.** It finds 90% of what this page explains, in a second.
+- **Run `shellcheck`.** It catches unquoted variables and other common slips in a second.
 
 ```bash
 shellcheck check-services.sh

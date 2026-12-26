@@ -88,6 +88,8 @@ With two servers and three tasks, one file is enough. Don't build a role structu
 
 What you should do right from the start is passwords. As soon as you need one, encrypt it with `ansible-vault` before it ends up in Git.
 
+The examples have not been tested end to end. Try them somewhere you can afford to break.
+
 ## Keep going
 
 If you'd rather first see what it is for in a real case, there is [Ansible: what it is and what it's for](ansible_que_es.md). The reference is on the [Ansible page of the documentation](https://docs.frikiteam.es/en/doc/ansible/ansible_base/) and in the [official getting started guide](https://docs.ansible.com/projects/ansible/latest/getting_started/index.html).

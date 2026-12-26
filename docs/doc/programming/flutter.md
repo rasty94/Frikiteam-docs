@@ -155,6 +155,8 @@ keyPassword=…
 keyAlias=upload
 ```
 
+El fichero por sí solo no hace nada: `android/app/build.gradle.kts` tiene que leerlo y declarar un `signingConfig` de release, porque la plantilla de Flutter firma el release con las claves de depuración. El código está en la [guía de firma para Android](https://docs.flutter.dev/deployment/android).
+
 Y en CI, el material se restaura desde secretos justo antes de compilar:
 
 

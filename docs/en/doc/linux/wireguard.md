@@ -3,12 +3,12 @@ title: "WireGuard VPN"
 description: "WireGuard on your own infrastructure: keys, server and clients, routing and NAT, remote access versus site-to-site, operation with wg-quick and troubleshooting."
 keywords: "wireguard, vpn, wg-quick, allowedips, persistentkeepalive, nat, site-to-site, homelab, mtu"
 tags: ['linux', 'vpn', 'wireguard']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 17 min
 category: Linux
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Linux with root access and systemd"
   - "IP addressing and basic routing"
@@ -118,7 +118,7 @@ sudo chmod 600 /etc/wireguard/wg0.conf
 [Interface]
 Address = 10.100.0.2/24
 PrivateKey = <CONTENIDO_DE_PRIVATEKEY_CLIENTE>
-DNS = 10.100.0.1
+DNS = 10.100.0.1   # only if the server resolves DNS; otherwise remove this line
 
 [Peer]
 PublicKey = <PUBLICKEY_DEL_SERVIDOR>

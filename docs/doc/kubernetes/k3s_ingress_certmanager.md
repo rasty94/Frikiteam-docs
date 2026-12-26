@@ -3,12 +3,12 @@ title: "Kubernetes en homelab: k3s, Ingress y cert-manager"
 description: "De un clúster k3s vacío a un servicio publicado con HTTPS válido: instalación, LoadBalancer en bare metal (ServiceLB y MetalLB), Ingress con Traefik y certificados de Let's Encrypt con cert-manager."
 keywords: "k3s, kubernetes, homelab, ingress, traefik, ingress-nginx, metallb, servicelb, cert-manager, let's encrypt, clusterissuer, http-01, dns-01, helm"
 tags: ['kubernetes', 'networking', 'helm']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 28 min
 category: Contenedores
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conceptos básicos de Kubernetes (Pod, Deployment, Service)"
   - "Un servidor Linux (VM o bare metal) con IP fija"
@@ -256,7 +256,7 @@ kubectl apply -f clusterissuers.yaml
 kubectl get clusterissuer
 ```
 
-Ambos deben aparecer con `READY` en `True`: significa que la cuenta ACME se ha registrado. `privateKeySecretRef` es el Secret donde cert-manager guarda la clave de esa cuenta (lo crea él, no lo creas tú); el correo recibe los avisos de caducidad.
+Ambos deben aparecer con `READY` en `True`: significa que la cuenta ACME se ha registrado. `privateKeySecretRef` es el Secret donde cert-manager guarda la clave de esa cuenta (lo crea él, no lo creas tú); Let's Encrypt [dejó de enviar avisos de caducidad](https://letsencrypt.org/2025/01/22/ending-expiration-emails) en junio de 2025, así que vigílala tú.
 
 **Siempre staging primero.** Sus certificados los firma una CA que ningún navegador reconoce, pero el flujo es idéntico y sus límites son mucho más holgados. Los de producción se aplican por dominio registrado, por certificados duplicados y por validaciones fallidas: un bucle de reintentos con una configuración errónea puede bloquearte unos días. Consulta la página de límites de Let's Encrypt para los valores vigentes.
 

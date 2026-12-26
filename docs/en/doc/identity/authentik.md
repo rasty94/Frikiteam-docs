@@ -107,6 +107,7 @@ x-authentik: &authentik
   restart: unless-stopped
   environment:
     AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY}
+    AUTHENTIK_WEB__BASE_URL: https://authentik.example.com
     AUTHENTIK_POSTGRESQL__HOST: postgresql
     AUTHENTIK_POSTGRESQL__USER: authentik
     AUTHENTIK_POSTGRESQL__NAME: authentik
@@ -142,7 +143,7 @@ volumes:
   database:
 ```
 
-If you come from an old version: Redis is no longer used since 2025.10, and since 2025.12 files live in `/data` (the contents of `./media` move to `./data/media`). The image does not publish a `latest` tag: you have to pin a version.
+If you come from an old version: Redis is no longer used since 2025.10, and since 2025.12 files live in `/data` (the contents of `./media` move to `./data/media`). The image does not publish a `latest` tag: you have to pin a version. Since 2026.11 the base URL is [required](https://docs.goauthentik.io/releases/2026.11/): before upgrading, check that it is set in the system settings or in `AUTHENTIK_WEB__BASE_URL`.
 
 The double underscore in `AUTHENTIK_POSTGRESQL__HOST` is not a typo: it represents the nesting of the configuration file. Any option documented as `postgresql.host` can be passed as an environment variable with that convention.
 
@@ -266,7 +267,7 @@ Authentik also exposes an **LDAP provider**: the reverse path, so that applicati
 
 Second factors are added as stages inside a flow, not as a global checkbox. There is support for TOTP, WebAuthn/passkeys, static recovery codes and email notifications, among others.
 
-The pattern you almost always want — **MFA mandatory for administrators, optional for everyone else** — is a policy in front of the validation stage:
+The pattern you almost always want is **mandatory MFA for administrators**. It takes two pieces: a policy in front of a validation stage, and that stage with the action for users with no configured factor set to *Configure* or *Deny*. The default is *Skip*, which [lets them through without MFA](https://docs.goauthentik.io/add-secure-apps/flows-stages/stages/authenticator_validate/). To keep it optional for everyone else you also need a second validation stage set to *Skip*.
 
 ```python
 # Policy expression: require MFA from anyone with administrative access

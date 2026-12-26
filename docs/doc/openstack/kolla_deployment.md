@@ -3,12 +3,12 @@ title: "Despliegue de OpenStack con Kolla-Ansible: guía de producción"
 tags: ['openstack', 'ansible', 'networking', 'virtualization']
 description: "Guía paso a paso para desplegar OpenStack en producción con Kolla-Ansible: requisitos de hardware, diseño de red, instalación y verificación."
 keywords: OpenStack, Kolla-Ansible, deployment, production, containers, Docker, infrastructure, cloud, installation guide
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 33 min
 category: Cloud Computing
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Conocimientos básicos de DevOps"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -26,7 +26,7 @@ Kolla-Ansible es la herramienta recomendada para desplegar OpenStack en producci
 - ✅ **Alta Disponibilidad**: Soporte nativo para HA con HAProxy y Keepalived
 - ✅ **Modular**: Activa solo los servicios que necesites
 - ✅ **Mantenible**: Upgrades simplificados entre releases
-- ✅ **Comunidad activa**: Respaldado por OpenStack Foundation
+- ✅ **Comunidad activa**: Respaldado por la OpenInfra Foundation
 
 ## 📋 Requisitos Previos
 
@@ -60,9 +60,9 @@ Kolla-Ansible es la herramienta recomendada para desplegar OpenStack en producci
 
 ```bash
 # Sistema operativo soportado
-Ubuntu 22.04 LTS  # Recomendado
-Rocky Linux 9
-Debian 12
+Ubuntu 24.04 LTS  # Recomendado
+Rocky Linux 10
+Debian 13
 ```
 
 ## 🌐 Diseño de Red
@@ -117,7 +117,7 @@ En **todos los nodos**:
 sudo apt update && sudo apt upgrade -y
 
 # Instalar dependencias
-sudo apt install -y python3-dev libffi-dev gcc libssl-dev
+sudo apt install -y python3-dev libffi-dev gcc libssl-dev libdbus-glib-1-dev
 
 # Configurar NTP (crítico para Ceph)
 sudo apt install -y chrony
@@ -211,8 +211,7 @@ source ~/kolla-venv/bin/activate
 
 # Instalar Ansible y Kolla-Ansible
 pip install -U pip
-pip install 'ansible-core>=2.14,<2.16'
-pip install 'kolla-ansible==17.0.0'  # OpenStack 2024.1 (Caracal)
+pip install git+https://opendev.org/openstack/kolla-ansible@stable/2026.2  # OpenStack 2026.2 (Hibiscus)
 
 # Instalar colecciones Ansible requeridas
 kolla-ansible install-deps
@@ -270,8 +269,7 @@ Editar `/etc/kolla/globals.yml`:
 ---
 # Configuración básica
 kolla_base_distro: "ubuntu"
-kolla_install_type: "source"
-openstack_release: "2024.1"  # Caracal
+# La versión de OpenStack la fija la rama de kolla-ansible instalada
 
 # Networking
 network_interface: "eno1"               # Management
@@ -281,38 +279,31 @@ neutron_external_interface: "eno3"      # External (sin IP configurada)
 storage_interface: "eno4"               # Storage (opcional)
 
 kolla_internal_vip_address: "10.0.20.100"
-kolla_external_vip_address: "192.168.100.100"
+kolla_external_vip_address: "10.0.10.100"
+kolla_external_vip_interface: "eno1"   # interfaz que lleva la VIP externa
 
 # Neutron
 neutron_plugin_agent: "openvswitch"
-neutron_extension_drivers:
-  - name: "port_security"
-  - name: "dns"
-
 enable_neutron_provider_networks: "yes"
 
 # Servicios habilitados
-enable_cinder: "yes"
+enable_cinder: "no"   # necesita un backend (Ceph externo o LVM) antes de activarlo
 enable_cinder_backup: "no"
 enable_cinder_backend_lvm: "no"
 enable_cinder_backend_nfs: "no"
 
 enable_heat: "yes"
 enable_horizon: "yes"
-enable_horizon_neutron_lbaas: "{{ enable_neutron_lbaas }}"
 
 enable_glance: "yes"
 enable_nova: "yes"
 enable_neutron: "yes"
 enable_keystone: "yes"
 
-# Ceph integration (si se usa)
-enable_ceph: "no"  # Cambiar a "yes" si se despliega Ceph
-glance_backend_ceph: "yes"
-cinder_backend_ceph: "yes"
-nova_backend_ceph: "yes"
-ceph_nova_user: "cinder"
-ceph_nova_keyring: "ceph.client.cinder.keyring"
+# Ceph externo: Kolla no despliega Ceph. Activar solo con un clúster ya montado
+# glance_backend_ceph: "yes"
+# cinder_backend_ceph: "yes"
+# nova_backend_ceph: "yes"
 
 # Monitorización
 enable_prometheus: "yes"
@@ -320,8 +311,6 @@ enable_grafana: "yes"
 
 # Logs
 enable_central_logging: "yes"
-enable_elasticsearch: "yes"
-enable_kibana: "yes"
 
 # Passwords
 # NOTA: Se generarán automáticamente con kolla-genpwd
@@ -347,13 +336,13 @@ source ~/kolla-venv/bin/activate
 ansible -i /etc/kolla/multinode all -m ping
 
 # Verificar dependencias
-kolla-ansible -i /etc/kolla/multinode bootstrap-servers
+kolla-ansible bootstrap-servers -i /etc/kolla/multinode
 ```
 
 ### 2. Precheck
 
 ```bash
-kolla-ansible -i /etc/kolla/multinode prechecks
+kolla-ansible prechecks -i /etc/kolla/multinode
 ```
 
 Esto verifica:
@@ -366,14 +355,14 @@ Esto verifica:
 ### 3. Deploy
 
 ```bash
-# Desplegar OpenStack (20-40 minutos)
-kolla-ansible -i /etc/kolla/multinode deploy
+# Desplegar OpenStack
+kolla-ansible deploy -i /etc/kolla/multinode
 
 # Verificar estado de contenedores
 docker ps -a
 
 # Generar archivo de credenciales
-kolla-ansible -i /etc/kolla/multinode post-deploy
+kolla-ansible post-deploy -i /etc/kolla/multinode
 
 # Las credenciales se guardan en:
 cat /etc/kolla/admin-openrc.sh
@@ -386,14 +375,17 @@ cat /etc/kolla/admin-openrc.sh
 source /etc/kolla/admin-openrc.sh
 
 # Instalar cliente OpenStack
-pip install python-openstackclient
+pip install python-openstackclient -c https://releases.openstack.org/constraints/upper/2026.2
 
 # Verificar servicios
 openstack service list
 openstack endpoint list
 
 # Crear recursos iniciales
-kolla-ansible -i /etc/kolla/multinode init-runonce
+# Script de ejemplo (solo para pruebas). Ajusta la red externa a la tuya
+EXT_NET_CIDR=192.168.100.0/24 EXT_NET_GATEWAY=192.168.100.1 \
+  EXT_NET_RANGE='start=192.168.100.150,end=192.168.100.199' \
+  ~/kolla-venv/share/kolla-ansible/init-runonce
 ```
 
 El script `init-runonce` crea:
@@ -422,7 +414,6 @@ openstack service list
 # | ...                              | glance     | image        |
 # | ...                              | nova       | compute      |
 # | ...                              | neutron    | network      |
-# | ...                              | cinder     | volumev3     |
 # | ...                              | heat       | orchestration|
 # +----------------------------------+------------+--------------+
 
@@ -460,13 +451,13 @@ openstack server add floating ip test-instance $FLOATING_IP
 
 # Probar conectividad
 ping -c 4 $FLOATING_IP
-ssh -i mykey.pem cirros@$FLOATING_IP
+ssh -i ~/.ssh/id_ecdsa cirros@$FLOATING_IP
 ```
 
 ### 3. Acceder a Horizon
 
 ```
-URL: https://192.168.100.100
+URL: http://10.0.10.100
 Usuario: admin
 Password: (ver /etc/kolla/passwords.yml, keystone_admin_password)
 ```
@@ -496,22 +487,25 @@ docker ps --filter "label=kolla_version"
 
 ```bash
 # Después de modificar /etc/kolla/globals.yml
-kolla-ansible -i /etc/kolla/multinode reconfigure
+kolla-ansible reconfigure -i /etc/kolla/multinode
 
 # Actualizar solo un servicio
-kolla-ansible -i /etc/kolla/multinode reconfigure --tags nova
+kolla-ansible reconfigure -i /etc/kolla/multinode --tags nova
 ```
 
 ### Upgrades
 
 ```bash
 # Actualizar Kolla-Ansible
-pip install --upgrade kolla-ansible
+# Lee las release notes y haz copia de la base de datos antes.
+# Sustituye <serie> por la siguiente (o la SLURP permitida)
+pip install --upgrade git+https://opendev.org/openstack/kolla-ansible@stable/<serie>
+kolla-ansible install-deps
 
 # Upgrade OpenStack
-kolla-ansible -i /etc/kolla/multinode prechecks
-kolla-ansible -i /etc/kolla/multinode pull  # Descargar nuevas imágenes
-kolla-ansible -i /etc/kolla/multinode upgrade
+kolla-ansible prechecks -i /etc/kolla/multinode
+kolla-ansible pull -i /etc/kolla/multinode  # Descargar nuevas imágenes
+kolla-ansible upgrade -i /etc/kolla/multinode
 ```
 
 ## 🛡️ Seguridad Post-Despliegue
@@ -519,29 +513,21 @@ kolla-ansible -i /etc/kolla/multinode upgrade
 ### 1. Cambiar Passwords por Defecto
 
 ```bash
-# Editar /etc/kolla/passwords.yml manualmente
-# O regenerar passwords específicas:
-sed -i 's/keystone_admin_password:.*/keystone_admin_password: NuevoPassword123/' /etc/kolla/passwords.yml
+# Copia de seguridad antes de tocar nada
+cp /etc/kolla/passwords.yml ~/passwords.yml.bak
+
+# Vaciar el valor y dejar que kolla-genpwd genere uno nuevo
+sed -i 's/^keystone_admin_password:.*/keystone_admin_password:/' /etc/kolla/passwords.yml
+kolla-genpwd -p /etc/kolla/passwords.yml
 
 # Aplicar cambios
-kolla-ansible -i /etc/kolla/multinode reconfigure --tags keystone
+kolla-ansible reconfigure -i /etc/kolla/multinode --tags keystone
 ```
 
 ### 2. Configurar Firewall
 
-```bash
-# Permitir solo lo necesario
-sudo ufw allow 22/tcp      # SSH
-sudo ufw allow 80/tcp      # Horizon HTTP
-sudo ufw allow 443/tcp     # Horizon HTTPS
-sudo ufw allow 6080/tcp    # NoVNC (console)
-sudo ufw allow 8774/tcp    # Nova API
-sudo ufw allow 9292/tcp    # Glance API
-sudo ufw allow 9696/tcp    # Neutron API
-sudo ufw allow 8776/tcp    # Cinder API
-sudo ufw allow 5000/tcp    # Keystone API
-sudo ufw enable
-```
+!!! danger "No cierres los nodos con una lista de puertos de API"
+    Un `ufw enable` que solo permita SSH, Horizon y las APIs corta el tráfico interno del clúster (MariaDB, RabbitMQ, túneles VXLAN, entre otros) y lo deja caído. Filtra el acceso a la VIP externa en el firewall de perímetro y mantén las redes internas aisladas.
 
 ### 3. TLS/SSL para APIs
 
@@ -550,18 +536,18 @@ Modificar `/etc/kolla/globals.yml`:
 ```yaml
 kolla_enable_tls_external: "yes"
 kolla_external_fqdn: "cloud.example.com"
-kolla_external_fqdn_cert: "/etc/kolla/certificates/cloud.example.com.crt"
-kolla_external_fqdn_key: "/etc/kolla/certificates/cloud.example.com.key"
+kolla_external_fqdn_cert: "/etc/kolla/certificates/haproxy.pem"
 ```
 
 Copiar certificados:
 
 ```bash
 sudo mkdir -p /etc/kolla/certificates
-sudo cp /path/to/cert.crt /etc/kolla/certificates/cloud.example.com.crt
-sudo cp /path/to/cert.key /etc/kolla/certificates/cloud.example.com.key
+# Un solo PEM con certificado, intermedios y clave
+cat fullchain.crt cert.key | sudo tee /etc/kolla/certificates/haproxy.pem >/dev/null
+sudo chmod 600 /etc/kolla/certificates/haproxy.pem
 
-kolla-ansible -i /etc/kolla/multinode reconfigure
+kolla-ansible reconfigure -i /etc/kolla/multinode
 ```
 
 ## 📊 Monitorización
@@ -574,16 +560,14 @@ Usuario: admin
 Password: (ver /etc/kolla/passwords.yml, grafana_admin_password)
 ```
 
-Dashboards preconfigurados:
-- OpenStack Overview
-- Nova Compute Metrics
-- Neutron Network Stats
-- Cinder Volume Stats
+Kolla no trae dashboards de OpenStack: copia los JSON que quieras en `/etc/kolla/config/grafana/dashboards/` y ejecuta `reconfigure`.
 
-### Logs Centralizados (Kibana)
+### Logs Centralizados (OpenSearch Dashboards)
 
 ```
 URL: http://10.0.20.100:5601
+Usuario: opensearch
+Password: (ver /etc/kolla/passwords.yml, opensearch_dashboards_password)
 ```
 
 ## Referencias

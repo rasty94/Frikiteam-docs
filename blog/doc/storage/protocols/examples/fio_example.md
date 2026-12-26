@@ -74,6 +74,8 @@ Desconfía de dos casos. El primero es un volumen recién creado con aprovisiona
 
 Repite cada medición tres veces y apunta la dispersión. Guarda el fichero `disco.fio` junto a los resultados, con la versión de fio y del kernel. Dentro de seis meses querrás repetir exactamente la misma prueba, y es la única comparación que significa algo. Las cifras del fabricante están medidas con otra cola y otro método.
 
+Los comandos salen de la documentación y no están probados de principio a fin: pásalos antes por una máquina de pruebas.
+
 ## Para seguir
 
 Los cuatro perfiles completos, la salida en JSON y la comparación entre NFS e iSCSI están en la [página completa de la documentación](https://docs.frikiteam.es/doc/storage/protocols/examples/fio_example/). Si el disco llega por la red, repasa antes los [protocolos y métricas de almacenamiento](../protocols.md).

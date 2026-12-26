@@ -3,12 +3,12 @@ title: "Ceph Troubleshooting: Common Issues and Solutions"
 tags: ['storage', 'ceph']
 description: "Comprehensive guide to diagnose and fix common Ceph problems. OSDs down, PG issues, slow operations, and cluster health recovery."
 keywords: Ceph, troubleshooting, debugging, OSD down, PG stuck, slow ops, cluster health, recovery, ceph health
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 31 min
 category: Storage
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Basic DevOps knowledge"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -135,6 +135,9 @@ ceph-objectstore-tool --data-path /var/lib/ceph/osd/ceph-5 --op fsck
 ```bash
 # Mark the OSD as out
 ceph osd out 5
+
+# Wait until it is safe to destroy (the data has its replicas again)
+while ! ceph osd safe-to-destroy osd.5; do sleep 60; done
 
 # Remove the OSD from the cluster
 ceph osd purge 5 --yes-i-really-mean-it
@@ -295,7 +298,8 @@ iftop -i eth0
 ceph-volume lvm list
 
 # Migrate the journal/WAL to an SSD
-ceph-volume lvm new-wal /dev/nvme0n1 --osd-id 5
+# With the OSD stopped; the target is a logical volume (vg/lv)
+ceph-volume lvm new-wal --osd-id 5 --osd-fsid <osd-fsid> --target <vg>/<lv>
 ```
 
 #### Badly balanced PGs:
@@ -409,6 +413,7 @@ rbd object-map rebuild <pool>/<image>
 rbd flatten <pool>/<image>
 
 # Restore from a valid snapshot
+# Careful: overwrites the current content of the image
 rbd snap rollback <pool>/<image>@<snapshot-name>
 
 # Last resort: export and reimport

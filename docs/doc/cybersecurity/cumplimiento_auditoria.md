@@ -3,12 +3,12 @@ title: "Cumplimiento y Auditoría en DevOps: GDPR, ISO 27001 y OpenSCAP"
 description: "Cómo demostrar cumplimiento con evidencia técnica en vez de con documentos. GDPR e ISO 27001 traducidos a controles de infraestructura, escaneo con OpenSCAP, remediación automática y compliance as code."
 keywords: "gdpr, iso 27001, openscap, oscap, scap security guide, compliance as code, auditd, cis-cat, lynis, evidencia auditoria"
 tags: ['cybersecurity', 'compliance', 'logs', 'devsecops']
-updated: 2026-07-19
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 45 min
 category: Ciberseguridad
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Administración de sistemas Linux"
   - "Fundamentos de CI/CD"
@@ -90,7 +90,10 @@ resource "aws_s3_bucket_lifecycle_configuration" "logs" {
     id     = "access-logs-retention"
     status = "Enabled"
     filter { prefix = "access-logs/" }
-    transition { days = 30, storage_class = "GLACIER_IR" }
+    transition {
+      days          = 30
+      storage_class = "GLACIER_IR"
+    }
     expiration { days = 180 }   # justificado: análisis de fraude + soporte
     noncurrent_version_expiration { noncurrent_days = 7 }
   }
@@ -248,7 +251,7 @@ Lynis da recomendaciones. OpenSCAP da un **resultado por regla contra un perfil 
 dnf install -y openscap-scanner scap-security-guide
 
 # Debian / Ubuntu
-apt install -y openscap-scanner ssg-base ssg-debderived ssg-applications
+apt install -y openscap-scanner ssg-base ssg-debian ssg-debderived ssg-applications
 
 oscap --version
 ls -1 /usr/share/xml/scap/ssg/content/
@@ -313,7 +316,7 @@ xmllint --xpath '//*[local-name()="rule-result"][*[local-name()="result"]="fail"
   "$R" 2>/dev/null | tr ' ' '\n' | sed 's/idref=//;s/"//g' | grep -v '^$'
 ```
 
-Para hosts remotos, `oscap-ssh root@app-01.internal 22 xccdf eval ...` acepta los mismos argumentos sin instalar nada extra en el destino, y `oscap-podman <imagen> xccdf eval ...` escanea una imagen de contenedor.
+Para hosts remotos, `oscap-ssh --sudo ci@app-01.internal 22 xccdf eval ...` copia el datastream y recoge los informes, pero el destino necesita `openscap-scanner` instalado. `oscap-podman <imagen> xccdf eval ...` escanea una imagen de contenedor. Ambos comandos vienen en `openscap-utils`.
 
 !!! warning "Escanear una imagen no es escanear el runtime"
     `oscap-podman` inspecciona el sistema de ficheros de la imagen: no ve kernel, sysctl ni systemd, porque el contenedor no los tiene. Muchas reglas de un perfil de host salen `notapplicable` sobre una imagen, y eso es correcto. Para runtime, ver [Seguridad en Kubernetes](kubernetes_security.md) y [Trivy Operator](trivy_operator.md).
@@ -410,21 +413,23 @@ permissions: { contents: read, id-token: write }   # OIDC, sin claves estáticas
 
 jobs:
   openscap:
-    runs-on: ubuntu-latest
+    # Runner propio: uno de GitHub no llega a tus hosts internos.
+    # Destinos Ubuntu 22.04 con openscap-scanner y sudo sin contraseña para "ci".
+    runs-on: self-hosted
     strategy:
       fail-fast: false
       matrix: { host: [app-01, app-02, db-01] }
     steps:
-      - run: sudo apt-get update && sudo apt-get install -y openscap-scanner ssg-debderived
+      - run: sudo apt-get update && sudo apt-get install -y openscap-utils ssg-debderived
       - name: Escanear y archivar ${{ matrix.host }}
         run: |
           STAMP=$(date -u +%Y%m%dT%H%M%SZ)
           set +e
-          oscap-ssh ci@${{ matrix.host }}.internal 22 xccdf eval \
-            --profile xccdf_org.ssgproject.content_profile_cis \
+          oscap-ssh --sudo ci@${{ matrix.host }}.internal 22 xccdf eval \
+            --profile xccdf_org.ssgproject.content_profile_cis_level1_server \
             --results-arf "arf-${{ matrix.host }}-$STAMP.xml" \
             --report      "report-${{ matrix.host }}-$STAMP.html" \
-            /usr/share/xml/scap/ssg/content/ssg-debian12-ds.xml
+            /usr/share/xml/scap/ssg/content/ssg-ubuntu2204-ds.xml
           rc=$?
           # 0 = todo pasa, 2 = alguna regla falla (esperado), 1 = error real
           [ "$rc" -eq 1 ] && exit 1
@@ -445,7 +450,10 @@ resource "aws_s3_bucket" "evidence" {
 resource "aws_s3_bucket_object_lock_configuration" "evidence" {
   bucket = aws_s3_bucket.evidence.id
   rule {
-    default_retention { mode = "COMPLIANCE", days = 1095 }  # 3 años
+    default_retention {
+      mode = "COMPLIANCE"
+      days = 1095   # 3 años
+    }
   }
 }
 ```
@@ -511,13 +519,14 @@ augenrules --load
 auditctl -s          # 'enabled 2' confirma modo inmutable
 
 # Todo acceso a datos en un rango, formato legible
-ausearch -k data-access -ts 2026-07-01 -te 2026-07-31 -i
+# ausearch y aureport leen las fechas según tu locale: fíjalo para que no cambie
+LC_TIME=en_US.UTF-8 ausearch -k data-access -ts 07/01/2026 -te 07/31/2026 -i
 
 # Quién ejecutó como root, con el usuario ORIGINAL (auid), no el efectivo
 ausearch -k root-exec -ts today -i | grep -oP 'AUID="\K[^"]+' | sort | uniq -c | sort -rn
 
 # Resumen mensual para el expediente
-aureport --start 07/01/2026 --end 07/31/2026 --summary -i \
+LC_TIME=en_US.UTF-8 aureport --start 07/01/2026 --end 07/31/2026 --summary -i \
   > /var/evidence/auditd/summary-2026-07.txt
 ```
 
@@ -564,22 +573,25 @@ La solución no es un número único, es segmentar por tipo de log. Los plazos c
 | Métricas agregadas | No | 13 meses | Técnico |
 
 ```yaml
-# Retención por clase de log, aplicada en el gestor de logs (Loki).
-# No hay retención "por si acaso": hay retención por stream.
-limits_config: { retention_period: 720h }   # 30 días, suelo global
-overrides:
-  "app-debug":   { retention_period: 168h }    # 7 días
-  "http-access": { retention_period: 2160h }   # 90 días
-  "auth":        { retention_period: 8760h }   # 12 meses
-  "auditd":      { retention_period: 17520h }  # 24 meses
-compactor: { retention_enabled: true, delete_request_store: s3 }
+# Retención por stream en Loki. Los selectores usan etiquetas: ajústalos a las tuyas.
+limits_config:
+  retention_period: 720h          # 30 días para lo que no case con ningún selector
+  retention_stream:
+    - { selector: '{job="app-debug"}',   priority: 1, period: 168h }    # 7 días
+    - { selector: '{job="http-access"}', priority: 1, period: 2160h }   # 90 días
+    - { selector: '{job="auth"}',        priority: 1, period: 8760h }   # 12 meses
+    - { selector: '{job="auditd"}',      priority: 1, period: 17520h }  # 24 meses
+compactor:
+  retention_enabled: true
+  delete_request_store: s3
 ```
 
 ```bash
 # Verificar que se aplica de verdad. El fallo clásico: política configurada,
 # compactor sin arrancar, datos de hace tres años intactos en el bucket.
 aws s3 ls s3://ft-loki-chunks/ --recursive | awk '{print $1}' | sort | head -1
-journalctl --disk-usage && journalctl --vacuum-time=90d
+journalctl --disk-usage
+# journalctl --vacuum-time=... BORRA registros: no lo uses para verificar
 ```
 
 ## Errores comunes

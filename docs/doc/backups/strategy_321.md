@@ -3,12 +3,12 @@ title: "Estrategia de Backup 3-2-1"
 description: "Diseñar un plan de backup para infraestructura propia con la regla 3-2-1: qué cuenta como copia, qué es un medio distinto, cómo elegir RPO, RTO y retención, y cómo montarlo con PBS, restic y almacenamiento de objetos."
 keywords: "backup, 3-2-1, 3-2-1-1-0, RPO, RTO, retención, offsite, restic, PBS, homelab, recuperación"
 tags: ['backups', 'best-practices']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 18 min
 category: Copias de Seguridad
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Administración básica de Linux (cron o systemd timers, SSH)"
@@ -140,7 +140,7 @@ Una topología típica con hipervisor Proxmox y servicios en contenedores:
 
 - **Copia 1 (Producción):** datos en vivo en el servidor (NVMe, pool ZFS). Snapshots ZFS cada hora como primera línea para el "lo acabo de borrar", **sin contarlos como copia**.
 - **Copia 2 (Local, medio distinto):** backup diario de las VMs y contenedores a un [PBS](pbs.md) en otra máquina física con HDDs. Ficheros de los hosts que no son VMs (el propio hipervisor, un Raspberry Pi) con [restic o borg](restic_borg.md) al mismo destino.
-- **Copia 3 (Remota, fuera del sitio):** el PBS sincroniza su datastore a un PBS remoto a través de [WireGuard](../linux/wireguard.md) (*sync job* en modo *pull* desde el remoto), o los repositorios restic se suben a almacenamiento de objetos con credenciales de solo escritura.
+- **Copia 3 (Remota, fuera del sitio):** el PBS sincroniza su datastore a un PBS remoto a través de [WireGuard](../linux/wireguard.md) (*sync job* en modo *pull* desde el remoto), o los repositorios restic van a un destino en modo *append-only* (por ejemplo `rest-server --append-only`), donde producción puede añadir pero no borrar.
 
 Y para cumplir el **1** extra: la copia remota tiene inmutabilidad (*object lock*, o un PBS remoto al que el servidor de producción **no** puede conectarse: es el remoto quien tira de los datos). Para el **0**: verificación semanal del datastore y una restauración de prueba mensual de una VM a un ID distinto.
 
@@ -192,16 +192,18 @@ Persistent=true
 WantedBy=timers.target
 ```
 
+Este `forget --prune` necesita permiso de borrado. Contra un destino *append-only*, quítalo de la unit y ejecútalo desde otra máquina, [con `--keep-within`](https://restic.readthedocs.io/en/stable/060_forget.html).
+
 `Persistent=true` ejecuta el backup al arrancar si la máquina estaba apagada a la hora programada, cosa que un `cron` clásico no hace. `OnFailure=` dispara otra unit cuando el servicio termina con error; esa unit es la que envía el aviso por el canal que uses (correo, ntfy, un webhook). La notación `%n` le pasa el nombre del servicio que falló. Cómo se escriben units y timers está en [Systemd](../linux/systemd.md).
 
 Verificación periódica, con otro timer semanal:
 
 ```bash
 restic check                          # integridad de la estructura del repositorio
-restic check --read-data-subset=10%   # además lee y verifica un 10 % de los datos
+restic check --read-data-subset=1/10  # además lee una décima parte; la semana siguiente, 2/10
 ```
 
-La verificación completa (`--read-data`) descarga todo el repositorio, lo que en almacenamiento de objetos cuesta dinero y tiempo. `--read-data-subset` reparte esa comprobación: con un 10 % semanal, en diez semanas se ha leído todo.
+La verificación completa (`--read-data`) descarga todo el repositorio, lo que en almacenamiento de objetos cuesta dinero y tiempo. `--read-data-subset` reparte esa comprobación: con la forma `n/t`, subiendo `n` cada semana, en diez semanas se ha leído todo (con un porcentaje, restic [elige al azar y no lo garantiza](https://restic.readthedocs.io/en/stable/045_working_with_repos.html)).
 
 Y la prueba que realmente cuenta, al menos una vez al mes:
 

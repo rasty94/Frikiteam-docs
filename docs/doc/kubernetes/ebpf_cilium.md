@@ -3,12 +3,12 @@ title: "eBPF y Cilium: red, seguridad y observabilidad en Kubernetes"
 description: "Qué es eBPF y cómo lo aprovecha Cilium como CNI: instalación, sustitución de kube-proxy, políticas L3/L4/L7 y por FQDN, Hubble para depurar tráfico bloqueado, Tetragon y herramientas eBPF en el host."
 keywords: "ebpf, cilium, hubble, tetragon, cni, kube-proxy, networkpolicy, ciliumnetworkpolicy, toFQDNs, bpftrace, bcc, kubernetes"
 tags: ['ebpf', 'kubernetes', 'networking', 'observability']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 24 min
 category: Contenedores
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Clúster Kubernetes funcional y kubectl (ver Kubernetes base)"
   - "Conceptos de CNI, Services y NetworkPolicy"
@@ -257,7 +257,7 @@ hubble observe --verdict DROPPED
 hubble observe --pod apps/backend-7d9f --verdict DROPPED --follow
 ```
 
-Cada línea indica origen, destino, puerto, protocolo y veredicto (`FORWARDED` o `DROPPED`). Los flujos L7 (HTTP, DNS) solo aparecen si hay una política L7 o la visibilidad L7 activada para esos pods.
+Cada línea indica origen, destino, puerto, protocolo y veredicto (`FORWARDED` o `DROPPED`). Los flujos L7 (HTTP, DNS) solo aparecen si hay una política L7 para esos pods.
 
 ### Hubble UI
 
@@ -322,7 +322,7 @@ Para inspeccionar lo que tiene cargado el propio nodo (incluido Cilium), `bpftoo
 | El agente de Cilium falla al arrancar con kube-proxy sustituido | Falta `k8sServiceHost` / `k8sServicePort`, o el valor de `kubeProxyReplacement` no es el de tu versión | Fijar la dirección real del API server y revisar el valor en la referencia de tu versión |
 | Tras activar `toFQDNs` todo el tráfico del pod se descarta | Falta la regla de salida a `kube-dns` con `rules.dns` | Añadir el bloque DNS de la política de ejemplo |
 | `hubble observe` no devuelve nada | No hay port-forward al Relay, o Relay desactivado | `cilium hubble port-forward` y `hubble status` |
-| No veo flujos HTTP, solo L3/L4 | La visibilidad L7 solo existe con una política L7 o anotación de visibilidad | Aplicar una `CiliumNetworkPolicy` con `rules.http` a ese puerto |
+| No veo flujos HTTP, solo L3/L4 | La visibilidad L7 solo existe con una política L7 (la anotación de visibilidad se eliminó en Cilium 1.17) | Aplicar una `CiliumNetworkPolicy` con `rules.http` a ese puerto |
 | Una política de Cilium "no hace nada" | El `endpointSelector` no coincide con ninguna etiqueta | Cotejar con `kubectl get pod --show-labels` y mirar el descarte en Hubble |
 
 ## Buenas prácticas

@@ -3,12 +3,12 @@ title: "Backups Agnósticos: Restic y Borg"
 description: "Backup de ficheros con deduplicación y cifrado en cualquier Linux: elegir entre restic y borg, repositorios locales y remotos (SFTP, S3, rest-server), retención, verificación, automatización con systemd y restauraciones que funcionan."
 keywords: "restic, borg, borgbackup, backup, deduplicación, cifrado, sftp, s3, rest-server, prune, forget, systemd timer, restore"
 tags: ['backups', 'linux']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 20 min
 category: Copias de Seguridad
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Shell de Linux y SSH con claves"
   - "systemd básico (units, timers, journalctl)"
@@ -322,8 +322,9 @@ journalctl -u restic-backup.service -n 50
 Copiar los ficheros de datos de una base de datos en marcha produce un backup inconsistente que a veces restaura y a veces no. Haz un volcado lógico y pásalo directamente a la herramienta, sin fichero intermedio:
 
 ```bash
-# restic lee de stdin y guarda el flujo como un fichero con el nombre indicado
-pg_dump -Fc mi_base | restic backup --stdin --stdin-filename mi_base.dump --tag postgres
+# restic lanza el volcado y guarda su salida como un fichero con el nombre indicado
+restic backup --stdin-filename mi_base.dump --tag postgres \
+    --stdin-from-command -- pg_dump -Fc -Z 0 mi_base
 ```
 
 Borg tiene el equivalente en `borg create` con `-` como path (lee de stdin). Con una tubería, si `pg_dump` falla la herramienta no lo detecta y puede guardar un volcado truncado: la documentación recomienda `--stdin-from-command` (restic) y `--content-from-command` (borg). La deduplicación funciona también sobre volcados: un `pg_dump` en formato *custom* sin comprimir deduplica mucho mejor que uno comprimido, porque la compresión destruye las coincidencias entre versiones. Deja que comprima la herramienta de backup. Los backups de PostgreSQL en Docker se detallan en [PostgreSQL](../databases/postgres.md).

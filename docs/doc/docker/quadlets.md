@@ -3,12 +3,12 @@ title: "Podman Quadlet — Contenedores como servicios de systemd"
 description: "Declarar contenedores como units de systemd: ficheros .container, .volume, .network y .pod, healthchecks, dependencias de arranque, auto-update y migración desde Compose."
 keywords: "podman, quadlet, systemd, contenedores, .container, healthcheck, auto-update, rootless, compose"
 tags: ['containers', 'podman', 'systemd']
-updated: 2026-08-03
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 20 min
 category: Contenedores
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Podman instalado"
   - "systemd básico (units, targets, journalctl)"
@@ -164,7 +164,10 @@ HealthInterval=30s
 HealthTimeout=5s
 HealthRetries=3
 HealthStartPeriod=10s
-HealthOnFailure=restart
+HealthOnFailure=kill
+
+[Service]
+Restart=always
 ```
 
 | Clave | Para qué |
@@ -175,7 +178,7 @@ HealthOnFailure=restart
 | `HealthStartPeriod` | Margen de arranque: los fallos aquí no cuentan |
 | `HealthOnFailure` | Qué hacer al fallar: `none`, `kill`, `restart`, `stop` |
 
-`HealthOnFailure=restart` es la clave que convierte el healthcheck en algo más que un adorno del `podman ps`. Sin ella, el contenedor se queda marcado como enfermo indefinidamente y nadie se entera.
+`HealthOnFailure=kill` es la clave que convierte el healthcheck en algo más que un adorno del `podman ps`: mata el contenedor enfermo y `Restart=` lo levanta de nuevo. Dentro de systemd, [Podman recomienda `kill` o `stop` en lugar de `restart`](https://docs.podman.io/en/latest/markdown/podman-run.1.html). Sin ella, el contenedor se queda marcado como enfermo indefinidamente y nadie se entera.
 
 `HealthStartPeriod` importa más de lo que parece: una base de datos que tarda 40 segundos en aceptar conexiones con un `start-period` de 10 s entra en bucle de reinicio y nunca llega a arrancar. Mide el arranque real y añade margen.
 
@@ -218,11 +221,13 @@ Network=interna.network
 Reinicio controlado, sin martillear el servicio:
 
 ```ini
+[Unit]
+StartLimitBurst=5
+StartLimitIntervalSec=300
+
 [Service]
 Restart=on-failure
 RestartSec=10
-StartLimitBurst=5
-StartLimitIntervalSec=300
 ```
 
 Tras 5 fallos en 5 minutos systemd para de reintentar y deja la unit en `failed`, donde tu monitorización puede verla. Preferible a un contenedor reiniciándose en bucle durante días sin que salte ninguna alarma.
@@ -240,7 +245,7 @@ systemctl --user enable --now podman-auto-update.timer
 podman auto-update --dry-run    # qué se actualizaría, sin tocar nada
 ```
 
-Con `registry`, Podman compara el digest local contra el del registro y, si difiere, tira la imagen nueva y reinicia la unit. Si el contenedor no arranca, **hace rollback automático a la imagen anterior**: es la razón por la que esto es utilizable en producción y un `watchtower` a pelo no.
+Con `registry`, Podman compara el digest local contra el del registro y, si difiere, tira la imagen nueva y reinicia la unit. Si el contenedor no arranca, **hace rollback automático a la imagen anterior**: es la razón por la que esto es utilizable en producción y un `watchtower` a pelo no. Para que detecte un servicio que arranca pero no funciona, añade un healthcheck y `Notify=healthy`: por defecto systemd da la unit por arrancada en cuanto el contenedor se ejecuta.
 
 Alternativa `Label=io.containers.autoupdate=local`: solo actualiza si construyes la imagen tú mismo en local; no consulta ningún registro.
 
@@ -293,10 +298,7 @@ Regla de decisión: **Compose para desarrollo local** (levantar y tirar el stack
 Ver el `podman run` exacto que Quadlet ha generado — la herramienta que resuelve la mayoría de los casos:
 
 ```bash
-# Podman 5.x
-podman quadlet print miapp.container
-
-# Cualquier versión: ejecutar el generador a mano
+# Ejecutar el generador a mano, sin escribir nada
 /usr/lib/systemd/system-generators/podman-system-generator --user --dryrun
 ```
 
@@ -310,7 +312,7 @@ journalctl --user -u miapp.service -f
 
 - **Un fichero por recurso**, versionados en Git y desplegados con [Ansible](../ansible/ansible_base.md). Los `.container` son texto plano: son infraestructura como código sin herramienta adicional.
 - **`loginctl enable-linger` en cualquier servidor rootless.** Sin él, nada arranca solo.
-- **Healthcheck en todo lo que sirva tráfico**, con `HealthOnFailure=restart` y un `HealthStartPeriod` medido, no adivinado.
+- **Healthcheck en todo lo que sirva tráfico**, con `HealthOnFailure=kill` y un `HealthStartPeriod` medido, no adivinado.
 - **`StartLimitBurst` siempre.** Un bucle de reinicio silencioso es peor que un servicio caído y visible.
 - **Referencia `.volume` y `.network` por fichero**, no por nombre de recurso: las dependencias de arranque salen gratis.
 - **Secretos con `Secret=`**, no con `Environment=`: las variables de entorno son legibles en `podman inspect` y en el journal. Ver [gestión de secretos](../cybersecurity/gestion_secretos.md).

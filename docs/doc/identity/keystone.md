@@ -195,7 +195,7 @@ Rotar promociona la *staged* a primaria, degrada la primaria a secundaria y desc
 
     Los dos extras son la *staged* y la primaria. Si tus servicios validan tokens ya caducados en operaciones largas, suma a la caducidad `allow_expired_window` (dos días por defecto). Rota más despacio de lo que ese cálculo permite, nunca más rápido.
 
-    **Rotar en un nodo y no en los demás.** Cada controlador cifra con su propia primaria y no puede descifrar las de los otros. El síntoma es peor que una caída: fallos **intermitentes**, según qué nodo atienda cada petición. Si ves `401` en una de cada tres llamadas, compara los repositorios de claves antes de mirar nada más.
+    **Dejar que las claves de los nodos se separen.** Tras una sola rotación, los demás todavía descifran los tokens nuevos porque ya tenían esa clave como *staged*. Si cada nodo rota por su cuenta, o uno se queda dos rotaciones atrás, deja de poder hacerlo. El síntoma es peor que una caída: fallos **intermitentes**, según qué nodo atienda cada petición. Si ves `401` en una de cada tres llamadas, compara los repositorios de claves antes de mirar nada más.
 
 ```bash
 sudo md5sum /etc/keystone/fernet-keys/*      # debe coincidir en todos los nodos

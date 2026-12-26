@@ -3,12 +3,12 @@ title: "OpenStack Day-2 Operations: Maintenance and Production Management"
 tags: ['openstack', 'monitoring', 'backups']
 description: "Complete guide for Day-2 operations in OpenStack: upgrades, backups, monitoring, capacity planning, and incident response."
 keywords: OpenStack, Day-2, operations, maintenance, upgrades, backups, monitoring, capacity planning, production, ops
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 41 min
 category: Cloud Computing
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Basic DevOps knowledge"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -49,9 +49,9 @@ docker logs --since 24h neutron_openvswitch_agent | grep -i error
 ### Weekly Tasks
 
 ```bash
-# Clean up stale ERROR instances (>7 days)
-openstack server list --all-projects --status ERROR \
-  --long | awk '{print $1}' | xargs -I {} openstack server delete {}
+# Review instances in ERROR before deleting anything
+openstack server list --all-projects --status ERROR --long
+# Delete one by one, after checking the cause: openstack server delete <ID>
 
 # Clean up old snapshots (>30 days)
 # Custom script, depending on your policy
@@ -134,13 +134,16 @@ kolla-ansible -i /etc/kolla/multinode prechecks
 
 ```bash
 # 1. Update Kolla-Ansible
-pip install --upgrade kolla-ansible==<target release version>
+pip install --upgrade git+https://opendev.org/openstack/kolla-ansible@stable/<target release>
 
 # 2. Update Ansible dependencies
 kolla-ansible install-deps
 
-# 3. Regenerate passwords (for new services)
-kolla-genpwd
+# 3. Add passwords for new services without losing the current ones
+cp /etc/kolla/passwords.yml passwords.yml.old
+cp ~/kolla-venv/share/kolla-ansible/etc_examples/kolla/passwords.yml passwords.yml.new
+kolla-genpwd -p passwords.yml.new
+kolla-mergepwd --old passwords.yml.old --new passwords.yml.new --final /etc/kolla/passwords.yml
 
 # 4. Merge configuration
 # Compare /etc/kolla/globals.yml against the new template
@@ -171,7 +174,7 @@ openstack server create --flavor m1.small --image cirros test-upgrade
 # If the upgrade fails:
 
 # 1. Stop the new services
-kolla-ansible -i /etc/kolla/multinode stop
+kolla-ansible -i /etc/kolla/multinode stop --yes-i-really-really-mean-it
 
 # 2. Restore the previous images
 # Edit /etc/kolla/globals.yml:
@@ -199,6 +202,9 @@ openstack server list
 | **Cinder Volumes** | Critical volumes | Per SLA | Per SLA |
 | **Keystone** | User/role dump | Weekly | 90 days |
 
+!!! tip "What Kolla-Ansible ships"
+    The built-in route is [Mariabackup](https://docs.openstack.org/kolla-ansible/latest/admin/mariadb-backup-and-restore.html): `enable_mariabackup: true`, `reconfigure -t mariadb` and `kolla-ansible mariadb-backup -i <inventory>`. It leaves the backup in the `mariadb_backup` volume on one node: move it off. The script below is an alternative with logical dumps.
+
 ### MariaDB Backup Script
 
 ```bash
@@ -215,7 +221,7 @@ mkdir -p $BACKUP_DIR
 DB_PASSWORD=$(grep database_password /etc/kolla/passwords.yml | awk '{print $2}')
 
 # Back up each database
-for db in keystone glance nova nova_api nova_cell0 neutron cinder heat; do
+for db in keystone placement glance nova nova_api nova_cell0 neutron cinder heat; do
   echo "Backing up $db..."
   docker exec mariadb mysqldump \
     -uroot -p$DB_PASSWORD \
@@ -251,7 +257,7 @@ DB_NAME="keystone"
 DB_PASSWORD=$(grep database_password /etc/kolla/passwords.yml | awk '{print $2}')
 
 # Stop the services using this DB
-kolla-ansible -i /etc/kolla/multinode stop --tags keystone
+kolla-ansible -i /etc/kolla/multinode stop --tags keystone --yes-i-really-really-mean-it
 
 # Restore
 zcat $BACKUP_FILE | docker exec -i mariadb mysql -uroot -p$DB_PASSWORD $DB_NAME
@@ -266,9 +272,9 @@ openstack user list
 ### Ceph Backups (if in use)
 
 ```bash
-# Snapshot of the whole pool
-rbd snap create images@backup-$(date +%Y%m%d)
-rbd snap create volumes@backup-$(date +%Y%m%d)
+# Snapshot of each image (it lives in the same cluster: not a backup)
+rbd snap create images/<image-name>@backup-$(date +%Y%m%d)
+rbd snap create volumes/<volume-name>@backup-$(date +%Y%m%d)
 
 # Incremental export (more efficient)
 rbd export-diff images/<image-name> /backups/ceph/image-diff-$(date +%Y%m%d).diff
@@ -320,7 +326,7 @@ Grafana:  # Visualization
   - Dashboards pre-configured by Kolla
   - Custom dashboards
 
-Elasticsearch + Kibana:  # Centralized logs
+OpenSearch + OpenSearch Dashboards:  # Centralized logs
   - Logs from every OpenStack service
   - Event correlation
 
@@ -384,14 +390,6 @@ groups:
           severity: critical
         annotations:
           summary: "Ceph cluster is in HEALTH_ERR state"
-      
-      - alert: APIResponseTimeSlow
-        expr: histogram_quantile(0.99, http_request_duration_seconds) > 5
-        for: 10m
-        labels:
-          severity: warning
-        annotations:
-          summary: "API response time is high (p99 > 5s)"
 ```
 
 ## 📈 Capacity Planning
@@ -436,10 +434,10 @@ calculate_capacity(current_vms=500, growth_rate_monthly=5, months=12)
 ```bash
 # Query Prometheus to see usage trends
 # Instance growth (last 30 days)
-rate(openstack_nova_running_vms[30d])
+delta(openstack_nova_running_vms[30d])
 
 # Average hypervisor utilization
-avg(openstack_nova_vcpus_used / openstack_nova_vcpus) * 100
+avg(openstack_nova_vcpus_used / openstack_nova_vcpus_available) * 100
 
 # Capacity projection (example with Grafana)
 # Find out when 80% utilization will be reached
@@ -464,14 +462,9 @@ avg(openstack_nova_vcpus_used / openstack_nova_vcpus) * 100
 # 1. Enable TLS on every API
 # See the deployment guide
 
-# 2. Rotate passwords regularly
-vim /etc/kolla/passwords.yml
-# Change the critical passwords:
-# - keystone_admin_password
-# - database_password
-# - rabbitmq_password
-
-kolla-ansible -i /etc/kolla/multinode reconfigure
+# 2. Rotate passwords: not all of them change with a reconfigure
+# database_password and rabbitmq_password need manual steps first; without them you break the cluster
+# https://docs.openstack.org/kolla-ansible/latest/admin/password-rotation.html
 
 # 3. Audit inactive users
 openstack user list --long
@@ -572,7 +565,7 @@ notification_format = cadf
 driver = messagingv2
 
 # Review the audit trail
-# In Kibana, filter by the "audit" tag
+# In OpenSearch Dashboards, filter by the "audit" tag
 
 # Examples of events worth auditing:
 # - User creation/deletion
@@ -593,6 +586,8 @@ vim /etc/kolla/multinode
 # Add compute03 under [compute]
 
 # 4. Deploy only on the new node
+kolla-ansible bootstrap-servers -i /etc/kolla/multinode --limit compute03
+kolla-ansible pull -i /etc/kolla/multinode --limit compute03
 kolla-ansible -i /etc/kolla/multinode deploy --limit compute03
 
 # 5. Verify
@@ -610,13 +605,13 @@ openstack compute service set --disable compute01 nova-compute \
 # List the instances running on the host
 openstack server list --all-projects --host compute01
 
-# Migrate each one (cold migration if there is no shared storage)
-for vm in $(openstack server list --host compute01 -f value -c ID); do
-  openstack server migrate $vm --wait
+# Live-migrate each one (all of them, not only your project's)
+for vm in $(openstack server list --all-projects --host compute01 -f value -c ID); do
+  openstack server migrate --live-migration $vm --wait
 done
 
-# 3. Confirm no VMs are left
-openstack server list --host compute01
+# 3. Confirm no VMs are left (stopped ones need a cold migration and "openstack server migration confirm")
+openstack server list --all-projects --host compute01
 
 # 4. Proceed with the maintenance
 # Reboot, patch, etc.
@@ -630,28 +625,17 @@ openstack compute service set --enable compute01 nova-compute
 ```bash
 #!/bin/bash
 # cleanup-orphaned-resources.sh
+# List only. A loose port may be a VIP, and an unused floating IP may be a reserved one.
 
-echo "Cleaning up orphaned resources..."
+echo "1. Ports:"
+openstack port list --long
 
-# Ports with no device
-echo "1. Ports with no device:"
-openstack port list --device-owner none -f value -c ID | while read port; do
-  echo "  Deleting port $port"
-  openstack port delete $port
-done
+echo "2. Volumes in ERROR:"
+openstack volume list --all-projects --status error
 
-# Volumes in ERROR for >7 days
-echo "2. Volumes in ERROR (stale):"
-# Requires a Python script to filter by date
-
-# Unassigned floating IPs
-echo "3. Unused floating IPs:"
-openstack floating ip list --status DOWN -f value -c ID | while read fip; do
-  echo "  Releasing floating IP $fip"
-  openstack floating ip delete $fip
-done
-
-echo "Cleanup completed"
+echo "3. Unassigned floating IPs:"
+openstack floating ip list --status DOWN
+# Delete by hand, one by one, what you confirm is not needed
 ```
 
 ## 📚 References

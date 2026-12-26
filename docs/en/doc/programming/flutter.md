@@ -155,6 +155,8 @@ keyPassword=…
 keyAlias=upload
 ```
 
+The file alone does nothing: `android/app/build.gradle.kts` has to read it and declare a release `signingConfig`, because the Flutter template signs release builds with the debug keys. The code is in the [Android signing guide](https://docs.flutter.dev/deployment/android).
+
 And in CI, the material is restored from secrets right before building:
 
 

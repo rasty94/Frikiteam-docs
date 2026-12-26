@@ -3,12 +3,12 @@ title: "React in production — build, deployment and operations"
 description: "What a React build produces and how it gets served: client-side route fallback, environment variables at build time and at runtime, multi-stage Docker image, cache and security headers, CI pipeline and keeping the bundle size under control."
 keywords: "react, spa, production build, nginx try_files, traefik, docker multi-stage, cache-control, csp, bundle size, ci/cd, deployment"
 tags: ['programming', 'docker', 'ci-cd', 'performance']
-updated: 2026-09-02
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 20 min
 category: Development
 status: published
-last_reviewed: 2026-09-02
+last_reviewed: 2026-12-26
 prerequisites:
   - "Node.js and npm installed"
   - "[Docker — Basics](../docker/docker_base.md)"
@@ -201,7 +201,7 @@ location = /index.html {
 }
 
 location /assets/ {
-    add_header Cache-Control "public, max-age=31536000, immutable" always;
+    add_header Cache-Control "public, max-age=31536000, immutable";
 }
 ```
 

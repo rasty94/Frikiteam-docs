@@ -3,12 +3,12 @@ title: "Agnostic Backups: Restic and Borg"
 description: "File backup with deduplication and encryption on any Linux: choosing between restic and borg, local and remote repositories (SFTP, S3, rest-server), retention, verification, systemd automation and restores that actually work."
 keywords: "restic, borg, borgbackup, backup, deduplication, encryption, sftp, s3, rest-server, prune, forget, systemd timer, restore"
 tags: ['backups', 'linux']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 20 min
 category: Backups
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Linux shell and SSH with keys"
   - "Basic systemd (units, timers, journalctl)"
@@ -322,8 +322,9 @@ journalctl -u restic-backup.service -n 50
 Copying the data files of a running database produces an inconsistent backup that sometimes restores and sometimes does not. Take a logical dump and pipe it straight into the tool, with no intermediate file:
 
 ```bash
-# restic reads from stdin and stores the stream as a file with the given name
-pg_dump -Fc mi_base | restic backup --stdin --stdin-filename mi_base.dump --tag postgres
+# restic runs the dump and stores its output as a file with the given name
+restic backup --stdin-filename mi_base.dump --tag postgres \
+    --stdin-from-command -- pg_dump -Fc -Z 0 mi_base
 ```
 
 Borg has the equivalent in `borg create` with `-` as the path (it reads from stdin). With a pipe, if `pg_dump` fails the tool cannot tell and may store a truncated dump: the documentation recommends `--stdin-from-command` (restic) and `--content-from-command` (borg). Deduplication works on dumps too: an uncompressed *custom*-format `pg_dump` deduplicates much better than a compressed one, because compression destroys the matches between versions. Let the backup tool compress. PostgreSQL backups in Docker are detailed in [PostgreSQL](../databases/postgres.md).

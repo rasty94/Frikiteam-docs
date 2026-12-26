@@ -3,12 +3,12 @@ title: "Protocolos y Métricas de Almacenamiento"
 tags: ['storage', 'performance', 'benchmarks']
 description: Resumen de protocolos (iSCSI, NFS, SMB, Ceph RBD, S3), métricas clave (IOPS, latencia, throughput), y buenas prácticas de medición.
 keywords: iops, latencia, throughput, iSCSI, NFS, SMB, rbd, s3, storage protocols, métricas
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 10 min
 category: Almacenamiento
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Conocimientos básicos de DevOps"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -62,6 +62,9 @@ Elegir almacenamiento mirando solo los gigabytes libres acaba mal en cuanto una 
 ## `fio` — ejemplos prácticos
 
 Ejecuta `fio` contra un punto de montaje NFS o un dispositivo de bloque para medir comportamiento. Ejemplos comunes:
+
+!!! danger "Las pruebas de escritura destruyen datos"
+    Sin `--filename`, estos ejemplos crean ficheros en el directorio actual. Si apuntas `--filename` a un dispositivo de bloque, las pruebas de escritura borran lo que haya en él.
 
 1) Random mixed read/write (4k):
 
@@ -117,7 +120,7 @@ Interpretación básica de resultados:
 
 Recomendaciones para pruebas en NFS
 
-- Montar con opciones apropiadas en el cliente (ej. `noatime,nodiratime`, ajustar `rsize`/`wsize` si es necesario).
+- Ajustar `rsize`/`wsize` en el montaje si es necesario. `noatime` y `nodiratime` [no tienen efecto en montajes NFS](https://man7.org/linux/man-pages/man5/nfs.5.html).
 - Realizar pruebas desde varios clientes para simular concurrencia real.
 - Asegurarse de que la red (MTU, switch buffers) no se convierta en cuello de botella.
 
@@ -149,6 +152,7 @@ apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: gold-rbd
+# Fragmento: faltan clusterID y las referencias a los Secrets de Rook
 provisioner: rook-ceph.rbd.csi.ceph.com
 parameters:
   pool: rbd-gold
