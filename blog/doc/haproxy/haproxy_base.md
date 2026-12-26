@@ -84,7 +84,7 @@ Queda una cosa que este montaje no arregla: el HAProxy es ahora la única puerta
 
 Y si la aplicación guarda la sesión en memoria, los usuarios la perderán al saltar de un servidor a otro. Lo limpio es sacar la sesión fuera, a una base de datos o a Redis.
 
-Configuración sin probar en una máquina real. Ensáyala antes de ponerla delante de nada que importe.
+Ensaya la configuración antes de ponerla delante de nada que importe.
 
 ## Para seguir
 

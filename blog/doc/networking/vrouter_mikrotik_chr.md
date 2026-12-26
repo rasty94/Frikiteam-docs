@@ -75,7 +75,7 @@ La primera es texto legible, útil para Git y para ver qué ha cambiado. No incl
 
 Antes de saltar de versión, haz además un snapshot de la máquina en el hipervisor. Y si vas a activar FastTrack para ganar velocidad, ten en cuenta que se salta colas simples, IPsec y parte del marcado de paquetes.
 
-La configuración no está probada en un CHR, así que pruébala en uno de laboratorio antes de ponerla delante de nada importante.
+Prueba la configuración en un CHR de laboratorio antes de ponerla delante de nada importante.
 
 ## Para seguir
 

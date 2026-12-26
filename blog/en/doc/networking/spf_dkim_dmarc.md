@@ -60,7 +60,7 @@ dig +short TXT _dmarc.example.com
 
 And send a message to an external mailbox to read the `spf`, `dkim` and `dmarc` results in its headers.
 
-The records and commands here are untested against a real domain. And keep the limit in mind: this protects your exact domain, it does not stop someone registering a similar one.
+Keep the limit in mind: this protects your exact domain, it does not stop someone registering a similar one.
 
 ## Where to go next
 

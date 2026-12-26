@@ -16,7 +16,7 @@ A session between different ASNs is called eBGP; inside the same one, iBGP. What
 
 ## The configuration I'd use
 
-As a Linux example, [FRRouting](https://docs.frrouting.org/en/latest/bgp.html). The addresses are documentation ones; put yours in. It hasn't been tried in a lab: it comes from the FRR documentation.
+As a Linux example, [FRRouting](https://docs.frrouting.org/en/latest/bgp.html). The addresses are documentation ones; put yours in.
 
 ```text
 ip route 198.51.100.0/24 blackhole

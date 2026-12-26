@@ -61,8 +61,6 @@ Ten en cuenta que la copia sigue siendo un Secret de Kubernetes, así que el cif
 
 Lo que no resuelve ninguna herramienta es el inventario. Antes de elegir, apunta qué secretos tienes, quién los usa y cómo se cambia cada uno. Si alguno no sabes cambiarlo sin parar el servicio, empieza por ese.
 
-Los comandos no están probados en una máquina; se han contrastado con la documentación.
-
 ## Para seguir
 
 Si tu despliegue va por GitOps, lee [secretos en GitOps con SOPS, Sealed Secrets y ESO](secrets_gitops.md). La comparativa completa está en la [página de gestión de secretos](https://docs.frikiteam.es/doc/cybersecurity/gestion_secretos/).

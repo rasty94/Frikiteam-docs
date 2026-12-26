@@ -69,8 +69,6 @@ Scripts that delete "orphaned resources" in a loop are tempting. A port without 
 
 Same with passwords. Changing `database_password` in `passwords.yml` and running `reconfigure` is not enough: it [needs manual steps](https://docs.openstack.org/kolla-ansible/latest/admin/password-rotation.html) first.
 
-The commands come from the documentation and have not been tested end to end: run them on a test machine first.
-
 ## Where to go next
 
 If something fails, start with [common OpenStack problems](troubleshooting_openstack.md). Monitoring, alerts, capacity and the rest of the periodic tasks are on the [full day-2 operations page](https://docs.frikiteam.es/en/doc/openstack/day2/).

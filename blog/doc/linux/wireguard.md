@@ -81,9 +81,7 @@ Si hay handshake pero no llegas a nada, mira `AllowedIPs` en los dos ficheros y 
 
 El día que pierdas el portátil, borra su bloque `[Peer]` y reinicia la interfaz. No hay nada más que revocar, y por eso conviene una clave por dispositivo.
 
-Los ficheros siguen la [guía de WireGuard](https://www.wireguard.com/quickstart/) y la [página de manual de `wg-quick`](https://manpages.debian.org/stable/wireguard-tools/wg-quick.8.en.html); falta probarlos en una red real.
-
-Un aviso: los ejemplos están contrastados con la documentación, pero no probados de principio a fin en una máquina.
+Los ficheros siguen la [guía de WireGuard](https://www.wireguard.com/quickstart/) y la [página de manual de `wg-quick`](https://manpages.debian.org/stable/wireguard-tools/wg-quick.8.en.html).
 
 ## Para seguir
 

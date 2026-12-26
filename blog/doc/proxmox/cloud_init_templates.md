@@ -8,8 +8,6 @@ Necesitas una máquina para probar algo. Subes la ISO, contestas al instalador, 
 
 Debian publica [imágenes cloud](https://cloud.debian.org/images/cloud/): discos ya instalados que en el primer arranque leen de fuera quién eres, qué red tienen y qué hacer. Eso lo hace cloud-init, y Proxmox sabe [generar los datos que espera](https://pve.proxmox.com/wiki/Cloud-Init_Support). Preparas la imagen una vez, la conviertes en plantilla y cada máquina nueva es un clon.
 
-Pasos contrastados con la documentación; sin probar de principio a fin en una máquina.
-
 ## La imagen y la VM base
 
 En el nodo Proxmox, descarga la variante `genericcloud`, pensada para máquinas virtuales, y comprueba la suma:

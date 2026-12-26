@@ -75,7 +75,7 @@ The first is readable text, handy for Git and for seeing what changed. It does n
 
 Before jumping to a new version, also take a snapshot of the machine in the hypervisor. And if you plan to enable FastTrack to gain speed, remember that it skips simple queues, IPsec and part of packet marking.
 
-This configuration is untested on a CHR, so try it on a lab one before putting it in front of anything that matters.
+Try the configuration on a lab CHR before putting it in front of anything that matters.
 
 ## Keep going
 

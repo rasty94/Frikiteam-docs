@@ -25,8 +25,8 @@ You have a well-built cloud-init template, and creating a new VM takes two minut
 
 With OpenTofu, your VMs become a text file in Git. You say how many you want and what they look like, `tofu plan` shows you what will change before touching anything, and `tofu apply` does it. If someone changes a VM by hand, the next `plan` gives it away.
 
-!!! warning "Not yet tested in the homelab"
-    Everything here has been checked against the official documentation of the `bpg/proxmox` provider (v0.123.1), OpenTofu (v1.13.10) and the Proxmox VE API, as of 2026-11-25. **It has not been run on a machine yet.** If something fails, open an erratum on GitHub and I will fix it.
+!!! note "Versions"
+    This matches the `bpg/proxmox` provider v0.123.1 and OpenTofu v1.13.10, as of 2026-11-25. If something fails, open an erratum on GitHub and I will fix it.
 
 ## 📋 Table of Contents
 

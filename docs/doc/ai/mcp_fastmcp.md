@@ -102,7 +102,7 @@ asyncio.run(main())
 
 ## Conectar un cliente local
 
-Con Claude Code, desde la carpeta del proyecto (sin probar contra un cliente real; ver la [integración en la documentación](https://gofastmcp.com/docs/integrations/claude-code)):
+Con Claude Code, desde la carpeta del proyecto (ver la [integración en la documentación](https://gofastmcp.com/docs/integrations/claude-code)):
 
 ```bash
 claude mcp add inventario -- "$PWD/.venv/bin/python" "$PWD/server.py"

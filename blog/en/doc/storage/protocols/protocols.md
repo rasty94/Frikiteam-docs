@@ -51,8 +51,6 @@ One client doesn't represent ten. Run the test from several at once if productio
 
 Once you have the numbers, leave headroom. 30% above your IOPS and bandwidth peak is a reasonable starting point, not a law. If several workloads share an array or cluster, a QoS limit keeps the nightly backup from eating the database.
 
-A caveat: the examples are checked against the documentation, but not tested end to end on a machine.
-
 ## Read next
 
 The `fio` profiles explained one by one are in [the fio example](examples/fio_example.md). NFS versions, the job file and Kubernetes tuning are on the [full documentation page](https://docs.frikiteam.es/en/doc/storage/protocols/protocols/).

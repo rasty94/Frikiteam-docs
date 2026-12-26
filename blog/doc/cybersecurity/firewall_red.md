@@ -59,7 +59,7 @@ Para un servidor suelto con cuatro reglas, UFW basta. Si la máquina hace de rou
 
 Un detector de intrusiones como Suricata o Zeek es otra capa distinta: observa el tráfico que has dejado pasar. Lo pondría después de tener los puertos en orden y alguien que vaya a leer las alertas.
 
-Comandos contrastados con la documentación y sin probar en una máquina. La primera vez, hazlo donde tengas consola además de SSH.
+La primera vez, hazlo donde tengas consola además de SSH.
 
 ## Para seguir
 

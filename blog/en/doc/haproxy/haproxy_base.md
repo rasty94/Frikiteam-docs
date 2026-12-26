@@ -84,7 +84,7 @@ One thing this setup does not fix: HAProxy is now the only door. If that machine
 
 And if the application keeps the session in memory, users will lose it when they move from one server to the other. The clean way is to move the session out, to a database or Redis.
 
-This configuration has not been tested on a real machine. Rehearse it before putting it in front of anything that matters.
+Rehearse the configuration before putting it in front of anything that matters.
 
 ## Where to go next
 

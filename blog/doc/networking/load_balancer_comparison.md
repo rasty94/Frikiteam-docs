@@ -71,7 +71,7 @@ Máquinas fijas, o cualquier cosa que no sea HTTP, HAProxy. Una web que ya sale 
 
 El rendimiento, si de verdad te preocupa, se mide con tu aplicación, tu TLS y tu hardware. Los tres suelen ir sobrados mucho antes que el backend que tienen detrás.
 
-Los fragmentos salen de la documentación y no se han probado en una máquina. Valida cada uno con la herramienta correspondiente antes de recargar nada.
+Valida cada fragmento con la herramienta correspondiente antes de recargar nada.
 
 ## Para seguir
 

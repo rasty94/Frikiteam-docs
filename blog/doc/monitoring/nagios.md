@@ -124,8 +124,6 @@ Deja `dont_blame_nrpe=0`. Activarlo permite mandar argumentos desde fuera, y qui
 
 Los contactos están en `/etc/nagios4/objects/contacts.cfg` y los avisos por defecto usan `mail`, así que la máquina tiene que poder enviar correo. Nagios no notifica al primer fallo: reintenta antes de darlo por bueno. Cuando pongas un switch de por medio, declara `parents` en los hosts y una caída de red no te llenará el buzón.
 
-Los pasos no están probados en una máquina; están contrastados con los paquetes y la documentación.
-
 ## Para seguir
 
 La [página completa de Nagios](https://docs.frikiteam.es/doc/monitoring/nagios/) tiene la tabla de errores habituales y cómo escribir un plugin propio. Si solo te importa si las webs responden, [Uptime Kuma](uptime_kuma.md) es más corto de montar.

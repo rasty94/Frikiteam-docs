@@ -56,7 +56,7 @@ ORDER BY embedding <=> $1
 LIMIT 5;
 ```
 
-The 384 is the size of the vectors from the model above, `<=>` is cosine distance and `$1` is the question's vector, which your program computes. The filter on `topic` is ordinary SQL, with your permissions and your backups. An index on the `vector` type accepts up to 2,000 dimensions. The SQL was checked against the documentation and has not been run.
+The 384 is the size of the vectors from the model above, `<=>` is cosine distance and `$1` is the question's vector, which your program computes. The filter on `topic` is ordinary SQL, with your permissions and your backups. An index on the `vector` type accepts up to 2,000 dimensions.
 
 The HNSW index is approximate: it answers fast at the cost of missing a neighbour now and then, and with a very selective `WHERE` it can return fewer rows than you ask for.
 

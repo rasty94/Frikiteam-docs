@@ -80,8 +80,6 @@ jobs:
 
 Use the tag you actually have deployed. If the registry is private, the job will need credentials. And make sure the failure reaches someone: a red job nobody looks at warns no one.
 
-Not run on a machine: commands and options come from the documentation of Trivy and its action.
-
 ## Where to go next
 
 If you aren't blocking anything on pull requests yet, start with [a pipeline that fails when it should](ci_security_scanning.md). In a cluster, [Trivy Operator](trivy_operator.md) does this review for you. Alternatives such as Clair and Snyk are in the [scanning page of the documentation](https://docs.frikiteam.es/en/doc/cybersecurity/escaneo_vulnerabilidades/).

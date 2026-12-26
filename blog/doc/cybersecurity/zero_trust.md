@@ -110,4 +110,4 @@ Y si todavía no usas ninguna malla, empieza por la `NetworkPolicy`. Es menos fi
 
 Las identidades con SPIFFE/SPIRE y las políticas de admisión están en la [página completa de la documentación](https://docs.frikiteam.es/doc/cybersecurity/zero_trust/). De dónde salen estos principios, en [Principios de Seguridad](principios_seguridad.md).
 
-Manifiestos sin probar en un clúster: hazlo tú en uno de pruebas antes de llevarlos a producción.
+Prueba los manifiestos en un clúster de pruebas antes de llevarlos a producción.

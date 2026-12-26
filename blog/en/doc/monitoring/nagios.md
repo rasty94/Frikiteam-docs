@@ -124,8 +124,6 @@ Leave `dont_blame_nrpe=0`. Turning it on lets arguments come from outside, and w
 
 Contacts live in `/etc/nagios4/objects/contacts.cfg` and the default notifications use `mail`, so the machine has to be able to send email. Nagios does not notify on the first failure: it retries before believing it. Once there is a switch in between, declare `parents` on your hosts and a network outage will not flood your inbox.
 
-The steps have not been tested on a machine; they are checked against the packages and the documentation.
-
 ## Where to go next
 
 The [full Nagios page](https://docs.frikiteam.es/en/doc/monitoring/nagios/) has the table of common errors and how to write your own plugin. If all you care about is whether your sites answer, [Uptime Kuma](uptime_kuma.md) is quicker to set up.

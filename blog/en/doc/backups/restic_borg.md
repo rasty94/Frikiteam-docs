@@ -93,7 +93,7 @@ systemctl start restic-backup.service
 journalctl -u restic-backup.service -n 50
 ```
 
-The second `ExecStart` line is the retention: seven daily, four weekly and twelve monthly. Without it the target fills up without warning. Before leaving it in place, run that `forget` by hand with `--dry-run` and see what it would delete. Both units are untested on a machine; that is what the `systemctl start` is for.
+The second `ExecStart` line is the retention: seven daily, four weekly and twelve monthly. Without it the target fills up without warning. Before leaving it in place, run that `forget` by hand with `--dry-run` and see what it would delete. That `systemctl start` is there to check that everything works.
 
 Keep one limit in mind. With SFTP, whoever gets into your server can delete the backups too. If that worries you, and with ransomware around it should, look at [`rest-server`](https://github.com/restic/rest-server) with `--append-only`: the client can add snapshots but not delete them, and retention runs from the other side.
 

@@ -64,7 +64,7 @@ docker run -d -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=cambia-esto postgres
 
 And if only other containers use it, don't publish the port: sharing a network is enough.
 
-When you are done, run the outside scan again. It is the only way to know you closed what you thought you closed. The commands are checked against the documentation and untested on any particular machine.
+When you are done, run the outside scan again. It is the only way to know you closed what you thought you closed.
 
 ## Where to go next
 

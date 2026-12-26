@@ -50,8 +50,6 @@ Lo mismo se puede hacer desde la terminal con `lms`, que [viene con la aplicaci�
 
 Puedes ofrecer ese servidor al resto de tu red con la opción *Serve on Local Network* o con [`lms server start --bind 0.0.0.0`](https://lmstudio.ai/docs/developer/core/server/serve-on-network). Por defecto no pide credenciales, así que antes activa los [tokens de API](https://lmstudio.ai/docs/developer/core/authentication) en los ajustes del servidor.
 
-El ejemplo de Python no está probado: se apoya en la documentación de LM Studio.
-
 ## Cuándo no la usaría
 
 Para algo que tenga que estar siempre encendido en un servidor sin pantalla, mi primera opción sería Ollama o llama.cpp. LM Studio tiene un modo sin interfaz, [llmster](https://lmstudio.ai/docs/developer/core/headless), pero si tu punto de partida es la automatización, la ventana que hace cómoda a esta aplicación no te aporta nada.

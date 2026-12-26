@@ -114,7 +114,7 @@ For those cases, or for a wildcard, or for services you never want open to the I
 
 If you have seen guides using ingress-nginx, do not start there: the project [announced its retirement](https://www.kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) and since March 2026 it gets no security fixes.
 
-The manifests have been checked against the documentation, with no test cluster behind them. And add the expiry date to some monitor, because Let's Encrypt no longer emails you.
+Add the expiry date to some monitor, because Let's Encrypt no longer emails you.
 
 ## Where to go next
 

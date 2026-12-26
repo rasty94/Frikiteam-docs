@@ -105,7 +105,7 @@ reclaimPolicy: Retain
 
 Si vienes del antiguo Pure Service Orchestrator, el `provisioner: pure-csi` ya no es el que toca. `Retain` hace que borrar un PVC por error no borre los datos. También significa que alguien tiene que limpiar los volúmenes que sobren, o volverás a tu `test2`.
 
-Los ejemplos no están probados contra un array: compara con la documentación de tus versiones antes de usarlos.
+Compara los ejemplos con la documentación de tus versiones antes de usarlos.
 
 ## Para seguir
 

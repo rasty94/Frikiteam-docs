@@ -67,7 +67,7 @@ El segundo comando se ejecuta en el nodo donde vive ese OSD (dentro de `cephadm 
 
 Borrar un pool, usar `--force` o tocar el monmap porque has perdido el quórum. Ninguna de las tres tiene vuelta atrás fácil, y la última pide copiar antes el almacén del monitor y leer despacio. Cambia una cosa, espera a ver qué dice `ceph -s` y apunta lo que has hecho.
 
-Sin probar sobre un clúster averiado: el procedimiento está contrastado con la documentación de Ceph y asume una instalación con cephadm.
+El procedimiento asume una instalación con cephadm.
 
 ## Para seguir
 

@@ -110,4 +110,4 @@ And if you do not use a mesh yet, start with the `NetworkPolicy`. It is coarser,
 
 SPIFFE/SPIRE identities and admission policies are in the [full documentation page](https://docs.frikiteam.es/en/doc/cybersecurity/zero_trust/). Where these principles come from, in [Security Principles](principios_seguridad.md).
 
-These manifests are untested on a cluster: try them on a test one before taking them to production.
+Try the manifests on a test cluster before taking them to production.

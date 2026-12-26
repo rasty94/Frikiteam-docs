@@ -56,8 +56,6 @@ Estar autenticado tampoco da permiso para todo. Los roles o grupos que vienen en
 
 Y como ahora todo cuelga de una sola cuenta, pon segundo factor en el proveedor, empezando por los administradores. Si cae, se caen los accesos, así que guarda un usuario local de emergencia en lo que no puedas permitirte perder.
 
-Los ejemplos están contrastados con la documentación, sin probar en un laboratorio.
-
 ## Para seguir
 
 Para montarlo de verdad, mira la guía de [Keycloak](../identity/keycloak.md) o la de [Authentik](../identity/authentik.md). Los ejemplos de LDAP, FreeIPA y OIDC en Kubernetes están en la [página de autenticación y autorización](https://docs.frikiteam.es/doc/cybersecurity/autenticacion_autorizacion/).

@@ -97,8 +97,6 @@ One day the network will drop halfway through an `apply` and the next one will f
 
 With OpenTofu it is the same, swapping `terraform` for `tofu`, though adjust `required_version` to yours (`use_lockfile` exists since 1.10).
 
-This migration has not been tested against a real account.
-
 ## Where to go next
 
 The natural next step is having the pipeline apply without stored keys, with [GitHub Actions](../cicd/github_actions.md) and OIDC. The minimal IAM policy, `import`, `state mv` and detecting manual changes are on the [state page of the documentation](https://docs.frikiteam.es/en/doc/terraform/terraform_state/).

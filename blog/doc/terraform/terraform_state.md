@@ -97,8 +97,6 @@ Un día se cortará la red a mitad de un `apply` y el siguiente fallará con `Er
 
 Con OpenTofu es lo mismo cambiando `terraform` por `tofu`, aunque ajusta `required_version` a la tuya (`use_lockfile` existe desde la 1.10).
 
-La migración no está probada contra una cuenta real.
-
 ## Para seguir
 
 El siguiente paso natural es que el pipeline aplique sin claves guardadas, con [GitHub Actions](../cicd/github_actions.md) y OIDC. La política IAM mínima, `import`, `state mv` y la detección de cambios hechos a mano están en la [página del state de la documentación](https://docs.frikiteam.es/doc/terraform/terraform_state/).

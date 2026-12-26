@@ -78,7 +78,7 @@ Automatic growth lives in [its own module](https://docs.ansible.com/projects/ans
 
 > There's a trap here. If the volume grows on its own past 550 GB, the playbook still says 500 and on the next run it will try to shrink it, because the difference exceeds the 10 % the module tolerates by default. Update `size` before running it again. And always run `--check --diff` first.
 
-The playbook was checked against the collection's code, without running it against an array. Try it on a volume nobody cares about.
+Try the playbook on a volume nobody cares about.
 
 ## Let something else do the watching
 

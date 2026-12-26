@@ -87,7 +87,7 @@ With that, your services start with the machine and stay alive without you being
 
 Rootless reduces the damage of an escape, it does not prevent it: the kernel is still the same as the host's. And some workloads do not fit, such as those that need to mount NFS or manipulate the host network. For a web service, a database or a background process, it would be my starting point.
 
-If your guide talks about `slirp4netns`, it predates [Podman 6.0, which removed it](https://github.com/containers/podman/blob/main/RELEASE_NOTES.md) along with cgroups v1 support. These steps are checked against the documentation, but untested on a machine.
+If your guide talks about `slirp4netns`, it predates [Podman 6.0, which removed it](https://github.com/containers/podman/blob/main/RELEASE_NOTES.md) along with cgroups v1 support.
 
 ## Where to go next
 

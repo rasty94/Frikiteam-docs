@@ -61,7 +61,7 @@ Wants=network-online.target
 
 `After` sets the order and `Wants` makes the system try to reach that point; you need both. Even so, [`network-online.target`](https://systemd.io/NETWORK_ONLINE/) doesn't guarantee there is internet, only that the local network is configured.
 
-If the machine is remote and you are going to touch the VPN you came in through, have another door ready. The commands here are not tested on a particular machine.
+If the machine is remote and you are going to touch the VPN you came in through, have another door ready.
 
 ## Where to go next
 

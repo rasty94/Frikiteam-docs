@@ -56,8 +56,6 @@ Being authenticated doesn't grant permission for everything either. The roles or
 
 And since everything now hangs from one account, turn on a second factor in the provider, starting with administrators. If it goes down, access goes down with it, so keep a local emergency user in whatever you can't afford to lose.
 
-The examples were checked against the documentation and have not been tested in a lab.
-
 ## Where to go next
 
 To set it up properly, see the [Keycloak](../identity/keycloak.md) or [Authentik](../identity/authentik.md) guides. The LDAP, FreeIPA and Kubernetes OIDC examples are on the [authentication and authorization page](https://docs.frikiteam.es/en/doc/cybersecurity/autenticacion_autorizacion/).

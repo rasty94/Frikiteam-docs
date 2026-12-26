@@ -43,7 +43,7 @@ La causa habitual es un carácter reservado dentro de un nodo. Pon la etiqueta e
 
 Si `mmdc` ni siquiera arranca en un contenedor o en CI, lo que falla es Chromium. El repositorio le pasa `-p puppeteer-config.json` con `--no-sandbox`. Úsalo solo para renderizar tus propios diagramas en un entorno desechable, porque desactiva una protección del navegador.
 
-Los fragmentos para un solo diagrama están contrastados con la documentación, sin probar; el script y el trabajo de CI son los de este repositorio.
+El script y el trabajo de CI son los de este repositorio.
 
 ## Para seguir
 

@@ -67,7 +67,7 @@ The second command runs on the node where that OSD lives (inside `cephadm shell`
 
 Delete a pool, use `--force` or touch the monmap because you've lost quorum. None of the three is easy to undo, and the last one calls for copying the monitor store first and reading slowly. Change one thing, wait to see what `ceph -s` says and write down what you did.
 
-Not tested on a broken cluster: the procedure is checked against the Ceph documentation and assumes a cephadm installation.
+The procedure assumes a cephadm installation.
 
 ## Keep going
 

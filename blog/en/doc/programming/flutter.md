@@ -106,8 +106,6 @@ If you still obfuscate to make things awkward, add `--split-debug-info` and keep
 
 With the web, if you have the choice. It's fixed in minutes and there are no keys to guard. For Android, sort out signing and the keystore backup on day one, before handing out the first APK: changing keys later forces an uninstall.
 
-The commands come from the documentation and have not been tested end to end: run them on a test machine first.
-
 ## Further reading
 
 The [Flutter in production page in the documentation](https://docs.frikiteam.es/en/doc/programming/flutter/) covers dependency caching in CI, distribution to testers, artifact size and a troubleshooting table. To put the web build behind a proxy, see [Traefik](../traefik/traefik_base.md).

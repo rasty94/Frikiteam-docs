@@ -74,7 +74,7 @@ Si hay una GPU libre, haría otra cosa: tratar el modelo nuevo como un servicio 
 
 Sin GPU de sobra no hay atajo: avisa del corte, elige la hora y deja `Recreate`.
 
-El chart que describo está a trozos y sin probar en un clúster. Sirve para decidir su forma, no para copiarlo y sincronizar.
+El chart que describo está a trozos. Sirve para decidir su forma, no para copiarlo y sincronizar.
 
 ## Para seguir
 

@@ -60,8 +60,6 @@ And a mistake that breaks things: blocking ICMPv6 altogether, the way people did
 
 I would not disable IPv6 just because it is awkward. I would write the same rules for both protocols, test the ports from outside over IPv6 and publish the AAAA record last, once the rest is done. If your network has no IPv6 and won't any time soon, it is enough to understand the `fe80` ones and not be alarmed when you see them.
 
-The examples have not been tested end to end. Try them somewhere you can afford to break.
-
 ## Where to go next
 
 Address types, multicast and the transition mechanisms are on the [full documentation page](https://docs.frikiteam.es/en/doc/networking/ipv6_addressing/). To see how neighbours find each other without ARP, look at [ICMP, ARP and NDP](protocolos_icmp_arp_ndp.md).

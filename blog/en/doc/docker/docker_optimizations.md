@@ -94,8 +94,6 @@ For the final stage, Alpine is a good starting point: it is small and has a shel
 
 Run `docker image ls` again and compare. And rebuild now and then with `docker build --pull`, or you will stay on the base image you downloaded the first time.
 
-Not built on a machine: the snippets were checked against the Docker documentation.
-
 ## Where to go next
 
 A small image is not a locked-down container: the next step is [running it with just the permissions it needs](docker_security.md). The rest of the advice, including volumes and configuration, is in the [optimization page of the documentation](https://docs.frikiteam.es/en/doc/docker/docker_optimizations/).

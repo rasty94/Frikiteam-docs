@@ -101,8 +101,6 @@ En la salida de `rbd info` busca una línea `parent:` que apunte al pool `images
 
 Haz la misma prueba creando un volumen desde la imagen y mirando en `volumes`. Y antes de dar la plataforma por buena, crea una copia de seguridad de un volumen y restáurala: el usuario de `cinder-backup` no se ejercita de otra forma.
 
-Sin probar en un entorno real: los comandos están contrastados con las guías de Ceph y de Kolla-Ansible.
-
 ## Para seguir
 
 - [Integración OpenStack y Ceph en la documentación](https://docs.frikiteam.es/doc/openstack/openstack_ceph_integration/), con reglas CRUSH, cuotas de pool y diagnóstico servicio a servicio

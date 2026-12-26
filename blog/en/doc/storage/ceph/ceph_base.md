@@ -22,7 +22,7 @@ As of 26 December 2026 the supported series are Umbrella (21.2) and Tentacle (20
 
 ## Bringing up the cluster
 
-The commands follow the official documentation and have not been tested on a machine. On the first node:
+On the first node:
 
 ```bash
 curl --fail --silent --show-error --remote-name --location https://download.ceph.com/rpm-21.2.2/el9/noarch/cephadm

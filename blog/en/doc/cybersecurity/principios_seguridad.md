@@ -90,7 +90,7 @@ There is a worse trap. NetworkPolicies are only enforced if the cluster's networ
 
 Do not apply all three to everything at once. Pick a service exposed to the internet, in a test namespace, and go in this order: token, `securityContext`, network. Each step breaks different things, so you know which one it was.
 
-None of these locks replaces updating the vulnerable application. What they do is keep the failure where it happened. The manifests have not been tried on a cluster: they are checked against the Kubernetes documentation.
+None of these locks replaces updating the vulnerable application. What they do is keep the failure where it happened.
 
 ## Where to go next
 

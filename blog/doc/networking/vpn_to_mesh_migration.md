@@ -62,8 +62,6 @@ Muchos guiones de migración hacen lo contrario: paran lo viejo, levantan lo nue
 
 No desinstales la antigua ese día. Apagada y con su configuración intacta, se recupera con un `systemctl enable --now`.
 
-Los comandos salen de la documentación y no están probados de principio a fin: pásalos antes por una máquina de pruebas.
-
 ## Para seguir
 
 - [El plan completo por fases, con los scripts y las alertas](https://docs.frikiteam.es/doc/networking/vpn_to_mesh_migration/)

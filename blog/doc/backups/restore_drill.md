@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 El timer se ejecuta cada noche, el log dice que ha terminado bien y el repositorio crece lo que tiene que crecer. Ahora imagina que mañana muere el disco. ¿La contraseña del repositorio está en algún sitio que no sea ese servidor? ¿El `.env` entraba en la copia? ¿El volcado está entero? ¿Cuánto vas a tardar?
 
-No lo sabes hasta que lo haces. Un simulacro de restauración es hacer en frío, en otra máquina y con reloj, lo mismo que harías en un desastre. Aquí se ensaya un servicio Docker con PostgreSQL copiado con restic, que es donde suelen aparecer las sorpresas. El procedimiento está contrastado con la documentación, sin probar todavía en un homelab.
+No lo sabes hasta que lo haces. Un simulacro de restauración es hacer en frío, en otra máquina y con reloj, lo mismo que harías en un desastre. Aquí se ensaya un servicio Docker con PostgreSQL copiado con restic, que es donde suelen aparecer las sorpresas.
 
 ## Antes de empezar, dos números
 

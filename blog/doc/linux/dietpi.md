@@ -57,8 +57,6 @@ Al actualizar hay dos cosas distintas. `dietpi-update` actualiza DietPi y no se 
 
 En una máquina que hace diez cosas acabas mezclando lo que instaló DietPi con lo que pusiste a mano, y la gracia se pierde. Si ya gestionas todo con Ansible y cloud-init, un Debian limpio encaja mejor. En cambio, para una placa o una VM con uno o dos servicios, me parece la forma más barata de tener la instalación documentada.
 
-Las claves de `dietpi.txt` están contrastadas con el fichero del proyecto, sin una instalación hecha para este texto.
-
 ## Para seguir
 
 - [La página completa de DietPi](https://docs.frikiteam.es/doc/linux/dietpi/): Wi-Fi, x86 y Proxmox, mover el sistema a un SSD y fallos habituales.

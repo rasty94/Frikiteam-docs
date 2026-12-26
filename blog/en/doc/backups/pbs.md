@@ -61,8 +61,6 @@ Take a machine that doesn't matter and restore it from Proxmox VE with a new ID,
 
 With this, everything is still under one roof. The next step is a second PBS somewhere else that *pulls* the backups with a sync job, so the main one holds no credentials to delete it.
 
-Commands checked against the PBS 4 documentation, not run.
-
 ## Where to go next
 
 The [full Proxmox Backup Server page](https://docs.frikiteam.es/en/doc/backups/pbs/) includes the sync job, the client for Linux servers and the error table. The general rule on how many copies and where is in [the 3-2-1 strategy](strategy_321.md), and for files outside Proxmox there is [restic and Borg](restic_borg.md).

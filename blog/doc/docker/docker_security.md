@@ -75,8 +75,6 @@ trivy image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 miimagen:1.0
 
 Fija la versión de Trivy que uses. En marzo de 2026 se [publicaron versiones maliciosas](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23) con credenciales robadas, y un CI que tiraba de `latest` se las habría llevado.
 
-Los ejemplos no están probados de principio a fin. Ensáyalos donde puedas romper algo.
-
 ## Para seguir
 
 La [página completa de seguridad en Docker](https://docs.frikiteam.es/doc/docker/docker_security/) cubre seccomp, AppArmor, imágenes mínimas y firma. Si prefieres quitar de en medio el daemon con root, mira [Podman rootless](podman_rootless.md); y para aislar más el kernel, [gVisor y Kata](docker_runtime_security.md).

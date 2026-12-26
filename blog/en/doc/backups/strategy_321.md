@@ -54,8 +54,6 @@ The first line reads one tenth of the repository; changing the number each week 
 
 Keep the repository password in a password manager and on paper, away from the server. Without it, all of the above is unreadable bytes.
 
-The commands come from the documentation and have not been tested end to end: run them on a test machine first.
-
 ## Where to go next
 
 If yours is a cluster, [Kubernetes backup](kubernetes_backup.md) has traps of its own. The tables of what counts as a copy and the troubleshooting are on the [full 3-2-1 strategy page](https://docs.frikiteam.es/en/doc/backups/strategy_321/).

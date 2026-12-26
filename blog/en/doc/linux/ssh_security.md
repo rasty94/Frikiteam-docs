@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 You open port 22 on the router to reach your server from outside. Within hours the authentication log fills with attempts as `root`, `admin` and `ubuntu` from half the world. With a weak password it is a matter of time.
 
-Fixing it takes a little while. The danger lies elsewhere: a mistake in `sshd_config` locks you out. So order matters, and before you start you want **one SSH session open** that you do not close, plus another way in (the hypervisor console or a physical screen). The commands have been checked against the documentation, not tested on a machine.
+Fixing it takes a little while. The danger lies elsewhere: a mistake in `sshd_config` locks you out. So order matters, and before you start you want **one SSH session open** that you do not close, plus another way in (the hypervisor console or a physical screen).
 
 ## First of all, does it need to be exposed?
 

@@ -23,7 +23,7 @@ curl -s http://localhost:11434/api/chat -d '{
 }' | jq -r '.message.content' | grep -i 'carrot' && echo "LEAK"
 ```
 
-The example has not been tested on a model. Use yours, with your real system prompt, and a decoy in place of any actual secret.
+Run it against your own model, with your real system prompt and a decoy in place of any actual secret.
 
 Fire each attack several times, because a refusal the first time does not guarantee the tenth. And vary the form: ask for it translated, spelled out, as part of a story, posing as the administrator, in another language. If you detect leaks by searching for the literal word, check translated or encoded answers by hand.
 

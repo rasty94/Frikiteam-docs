@@ -86,8 +86,6 @@ Si antes veías ficheros Compose que empezaban por `version:`, esa línea [ya no
 
 Un volumen tampoco es una copia de seguridad: vive en el mismo disco que todo lo demás.
 
-Los ejemplos están sin probar en una máquina: se han contrastado con la documentación oficial.
-
 ## Para seguir
 
 Cuando tu imagen tenga que compilar algo, verás que engorda y tarda: de eso va [cómo adelgazar un Dockerfile](docker_optimizations.md). La referencia de comandos está en la [página de Docker de la documentación](https://docs.frikiteam.es/doc/docker/docker_base/).

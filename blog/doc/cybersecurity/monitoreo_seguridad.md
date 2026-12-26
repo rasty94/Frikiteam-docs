@@ -67,8 +67,6 @@ Cuando algo salte de verdad, deberías saber de antemano quién lo mira y qué h
 
 Para máquinas normales la herramienta habitual es Wazuh: un agente en cada equipo y un servidor central que correlaciona inicios de sesión, cambios en ficheros y vulnerabilidades. Si vas a instalarlo, ten en cuenta que [Wazuh 5.0 cambia el formato de las reglas y de la configuración](https://documentation.wazuh.com/current/migration-guide/index.html) respecto a la rama 4.x, así que muchos tutoriales que encuentres no valdrán tal cual.
 
-Los pasos están contrastados con el chart y las reglas oficiales, pero no probados en un clúster.
-
 ## Para seguir
 
 Cuando salte algo de verdad, ten a mano el [playbook de respuesta a incidentes](respuesta_incidentes.md). Reglas propias, métricas para Prometheus y Wazuh paso a paso están en la [página de monitorización de seguridad de la documentación](https://docs.frikiteam.es/doc/cybersecurity/monitoreo_seguridad/).

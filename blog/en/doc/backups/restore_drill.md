@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 The timer runs every night, the log says it finished fine and the repository grows as much as it should. Now imagine the disk dies tomorrow. Is the repository password anywhere other than that server? Was the `.env` in the backup? Is the dump complete? How long will it take you?
 
-You do not know until you do it. A restore drill is doing calmly, on another machine and with a clock, what you would do in a disaster. Here the rehearsal is a Docker service with PostgreSQL backed up with restic, which is where surprises usually show up. The procedure is checked against the documentation, not yet tested in a homelab.
+You do not know until you do it. A restore drill is doing calmly, on another machine and with a clock, what you would do in a disaster. Here the rehearsal is a Docker service with PostgreSQL backed up with restic, which is where surprises usually show up.
 
 ## Two numbers before you start
 

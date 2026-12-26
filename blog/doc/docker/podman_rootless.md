@@ -87,7 +87,7 @@ Con eso tus servicios arrancan con la máquina y siguen vivos sin que estés den
 
 Rootless reduce el daño de una fuga, no la impide: el kernel sigue siendo el mismo que el del host. Y hay cargas que no encajan, como las que necesitan montar un NFS o manipular la red del anfitrión. Para un servicio web, una base de datos o un proceso en segundo plano, sería mi punto de partida.
 
-Si tu guía habla de `slirp4netns`, es anterior a [Podman 6.0, que lo eliminó](https://github.com/containers/podman/blob/main/RELEASE_NOTES.md) junto con el soporte de cgroups v1. Pasos contrastados con la documentación, sin probar en una máquina.
+Si tu guía habla de `slirp4netns`, es anterior a [Podman 6.0, que lo eliminó](https://github.com/containers/podman/blob/main/RELEASE_NOTES.md) junto con el soporte de cgroups v1.
 
 ## Para seguir
 

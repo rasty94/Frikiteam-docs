@@ -8,8 +8,6 @@ You clone the template, change the name, adjust CPU and memory, set the IP and b
 
 [OpenTofu](https://opentofu.org/) turns those machines into a text file you can keep in Git. You write how many you want and what they look like, it shows you what is going to change and then does it. You need Proxmox VE 9, OpenTofu 1.10 or later and a [cloud-init template](cloud_init_templates.md). Here the template is VM 9000 on the `pve` node.
 
-The commands and code are checked against the documentation and have not been run on a machine.
-
 ## A token that only does this
 
 It is tempting to use the root user and forget about it. A dedicated user is better, with a token you can revoke without touching anything else. To talk to Proxmox we will use the [`bpg/proxmox`](https://github.com/bpg/terraform-provider-proxmox) provider, and this role covers cloning, configuring, starting and deleting machines. In the node shell:

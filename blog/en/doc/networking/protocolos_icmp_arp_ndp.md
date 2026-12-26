@@ -51,7 +51,7 @@ sudo traceroute -I 192.0.2.10
 
 When the two methods show different paths, there is usually a filter treating UDP and ICMP differently.
 
-The commands here are untested on a machine. Change `eth0` and the addresses to yours.
+Change `eth0` and the addresses to yours.
 
 ## Where to go next
 

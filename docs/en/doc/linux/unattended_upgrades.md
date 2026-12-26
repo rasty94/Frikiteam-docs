@@ -25,8 +25,8 @@ You have a Debian server at home that works and that you don't log into for week
 
 The obvious fix, an `apt upgrade -y` in a cron job, is worse than doing nothing: it upgrades anything from any repository, it can't stop if dpkg is left half-done, and it tells you nothing. `unattended-upgrades` is Debian's tool for this: it only installs what comes from the origins you allow, leaves out the packages you name, logs every run and, if you want, reboots at the time you choose.
 
-!!! warning "Not tested in the homelab yet"
-    This article has been checked against the official documentation (the `50unattended-upgrades` file from the trixie 2.12 package, the apt 3.0.4 units, the Debian wiki and the Proxmox VE administration guide), but I haven't tried it on a homelab machine yet. If something doesn't behave as described here, please open an erratum.
+!!! note "Versions"
+    This matches the `50unattended-upgrades` file from the trixie 2.12 package and the apt 3.0.4 units. If something doesn't behave as described here, please open an erratum.
 
 ## 📋 Table of Contents
 

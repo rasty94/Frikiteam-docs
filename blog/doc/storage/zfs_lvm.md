@@ -77,8 +77,6 @@ zfs send -R tank/vms@lunes | ssh nas zfs receive reserva/vms
 
 Con LVM esa copia la tienes que montar aparte, por ejemplo con [Proxmox Backup Server](../backups/pbs.md).
 
-Los ejemplos no están probados de principio a fin. Ensáyalos donde puedas romper algo.
-
 ## Para seguir
 
 La [página de ZFS y LVM en la documentación](https://docs.frikiteam.es/doc/storage/zfs_lvm/) tiene los comandos de ambos al completo, el envío incremental, el cifrado y la tabla de averías. Para decidir cuántas copias y dónde, la [estrategia 3-2-1](../backups/strategy_321.md).

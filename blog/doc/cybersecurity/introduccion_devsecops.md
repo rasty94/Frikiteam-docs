@@ -61,8 +61,6 @@ Un control que siempre falla acaba desactivado, y uno que nunca bloquea acaba ig
 
 Alguien tiene que ser dueño de esos avisos. Si llegan a un canal donde todos suponen que otro los lee, da igual la herramienta que hayas elegido.
 
-El pipeline no está probado en un repositorio. Está revisado contra la documentación de cada acción.
-
 ## Para seguir
 
 Para ver los escáneres con más detalle, sigue con [el escaneo de seguridad en CI](ci_security_scanning.md). Las fases y herramientas en conjunto están en la [introducción a DevSecOps](https://docs.frikiteam.es/doc/cybersecurity/introduccion_devsecops/).

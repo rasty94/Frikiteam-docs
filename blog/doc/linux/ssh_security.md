@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Abres el puerto 22 en el router para llegar a tu servidor desde fuera. En pocas horas el log de autenticación se llena de intentos como `root`, `admin` y `ubuntu` desde medio mundo. Con una contraseña débil es cuestión de tiempo.
 
-Arreglarlo lleva un rato. El peligro es otro: un error en `sshd_config` te deja fuera a ti. Por eso el orden importa, y antes de empezar conviene tener **una sesión SSH abierta** que no cierres y otra forma de entrar (la consola del hipervisor o una pantalla). Los comandos están contrastados con la documentación, sin probar en una máquina.
+Arreglarlo lleva un rato. El peligro es otro: un error en `sshd_config` te deja fuera a ti. Por eso el orden importa, y antes de empezar conviene tener **una sesión SSH abierta** que no cierres y otra forma de entrar (la consola del hipervisor o una pantalla).
 
 ## Antes de nada, ¿hace falta exponerlo?
 

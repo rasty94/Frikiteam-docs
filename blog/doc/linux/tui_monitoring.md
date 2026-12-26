@@ -71,8 +71,6 @@ Si quieres mirar una máquina desde fuera, `glances -w` levanta una web en el pu
 
 Lo que te toque diagnosticar dos veces, llévalo a Prometheus. La terminal no guarda histórico ni avisa.
 
-Los comandos salen de la documentación y no están probados de principio a fin: pásalos antes por una máquina de pruebas.
-
 ## Para seguir
 
 Las tablas de teclas y el diagrama de diagnóstico están en la [página completa de la documentación](https://docs.frikiteam.es/doc/linux/tui_monitoring/). Para tener histórico y alertas, el [stack de observabilidad](../monitoring/observability_stack.md).

@@ -63,8 +63,6 @@ Sin ella el repositorio son bytes aleatorios, y no hay soporte al que llamar. Gu
 
 Queda una decisión que se toma mirando el disco y conviene tomar mirando el calendario: cuánto conservas. Si alguien entra en enero y lo descubres en marzo, con 30 días de retención todas tus copias llevan ya lo que dejó dentro. Guarda más de lo que tardarías en darte cuenta, y prueba cualquier política nueva con `--dry-run` antes de aplicarla.
 
-Un aviso: los ejemplos están contrastados con la documentación, pero no probados de principio a fin en una máquina.
-
 ## Para seguir
 
 - [La guía completa: política IAM, script de verificación y checklist](https://docs.frikiteam.es/doc/cybersecurity/backup_seguro/)

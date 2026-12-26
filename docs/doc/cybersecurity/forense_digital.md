@@ -236,7 +236,7 @@ qm monitor 100
 # dump-guest-memory /var/tmp/vm100-mem.elf
 ```
 
-!!! warning "Depende de la versión y no está probado aquí"
+!!! warning "Depende de la versión"
     Según la documentación de QEMU, `dump-guest-memory` escribe un ELF que pueden leer `crash` o `gdb`, y con `-z`, `-l` o `-s` usa el formato kdump comprimido. Si Volatility lee ese volcado sin conversión depende de su versión: pruébalo en un laboratorio antes del día malo. El fichero se escribe en el **host**, así que necesita espacio libre allí y se debe mover y hashear de inmediato.
 
 Sea cual sea el método, el procedimiento es el mismo: copia el artefacto fuera del hipervisor, calcula el `sha256sum`, regístralo en la custodia y trabaja sobre la copia.

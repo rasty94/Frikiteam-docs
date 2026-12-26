@@ -12,7 +12,7 @@ Para que un volumen se vea por NFS tienen que cumplirse tres cosas: que cuelgue 
 
 ## El camino completo
 
-Estos comandos no están probados en una cabina; siguen la [referencia de la CLI](https://docs.netapp.com/us-en/ontap-cli/) y conviene contrastarlos con la ayuda (`?`) de tu versión. Se lanzan por SSH contra la gestión del cluster:
+Conviene contrastar estos comandos con la [referencia de la CLI](https://docs.netapp.com/us-en/ontap-cli/) y con la ayuda (`?`) de tu versión. Se lanzan por SSH contra la gestión del cluster:
 
 ```text
 volume create -vserver svm1 -volume vol_datos -aggregate aggr1_nodo1 -size 500GB -junction-path /vol_datos

@@ -82,7 +82,7 @@ Restoring has a trap. With AOF enabled, Redis loads the AOF and ignores the `dum
 
 Redis has changed license more than once and since version 8 [offers AGPLv3 among its options](https://redis.io/legal/licenses/). If you want a BSD license, the alternative is Valkey, which speaks the same protocol. Choose before you have data: Valkey [cannot read the files of Redis 7.4 or later](https://valkey.io/topics/migration/), so switching later means migrating the data some other way.
 
-The compose file is checked against the documentation and has not been brought up; before trusting it with anything, restart it and see that your keys are still there.
+Before trusting the compose file with anything, restart it and see that your keys are still there.
 
 ## Where to go next
 

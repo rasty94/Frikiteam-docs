@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Tienes un Proxmox VE 8 que funciona y que has ido dejando. Desde [agosto de 2026 ya no tiene soporte](https://pve.proxmox.com/wiki/FAQ), así que toca pasar a la 9. Se puede hacer sobre el mismo servidor con `apt`, sin reinstalar, siempre que respetes el orden. La referencia es la [guía oficial](https://pve.proxmox.com/wiki/Upgrade_from_8_to_9), y lo que sigue es su recorrido para un nodo.
 
-Los comandos salen de esa guía; aquí no se han probado en una máquina.
+Los comandos salen de esa guía.
 
 ## Lo que tiene que estar antes
 

@@ -94,8 +94,6 @@ For it to keep working when you close the terminal, run it as a systemd service,
 
 What I wouldn't do with this bot is give it tools to run commands on your machines. Answering questions is one thing; having a small model decide what gets executed on a server is a very different one.
 
-The script has not been tested against Telegram or a real Ollama.
-
 ## Where to go next
 
 To have it answer about your own documents, look at [local RAG](rag_basics.md). The Slack and Discord integrations are on the [chatbots page in the documentation](https://docs.frikiteam.es/en/doc/ai/chatbots_locales/).

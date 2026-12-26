@@ -25,9 +25,6 @@ You need a new VM to try something out. You upload the ISO, start the installer,
 
 Cloud images solve that: an already installed, generic disk that, on first boot, reads its configuration (user, keys, network) from an external source through **cloud-init**. Proxmox VE knows how to generate that source. You prepare the image once, turn it into a template, and every new VM is a clone plus three parameters.
 
-!!! warning "Not yet tested in the homelab"
-    The steps on this page have been checked against the official documentation (Proxmox VE wiki, `man qm`, cloud.debian.org, the cloud-init docs and the OpenTofu provider docs), but they have not yet been tested end to end in the homelab. If something does not behave as described, please open an erratum.
-
 !!! note "What this covers and what it doesn't"
     This page is about the **cloud-init VM template** and its lifecycle: building it, cloning it and customising it. Installing Proxmox itself is covered in [Proxmox VE](proxmox_base.md) and [Proxmox VE 9 on Debian 13](../curiosidades/proxmox_en_debian13.md); virtual networks, in [SDN](sdn.md).
 

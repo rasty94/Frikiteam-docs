@@ -95,8 +95,6 @@ The `handler` has to match the runtime name in containerd. If only some nodes ha
 
 Everything else is still needed: resource limits, a restricted network and no secrets within reach. A sandbox that can call your internal network is a problem even if it never escapes.
 
-None of this was run on a machine for this article; the commands come from each project's documentation.
-
 ## Where to go next
 
 The containerd and Kata configuration, with the comparison table, is in the [runtime security page of the documentation](https://docs.frikiteam.es/en/doc/docker/docker_runtime_security/).

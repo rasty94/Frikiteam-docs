@@ -73,7 +73,7 @@ http:
           - url: http://server:9000
 ```
 
-El segundo router es el que casi todo el mundo olvida. El regreso del login pasa por `/outpost.goauthentik.io/` en el dominio del panel, y sin esa ruta te autenticas bien y acabas en un bucle de redirecciones. El formato sigue la [configuración oficial para Traefik](https://docs.goauthentik.io/add-secure-apps/providers/proxy/server_traefik/), sin ejecutarlo aquí.
+El segundo router es el que casi todo el mundo olvida. El regreso del login pasa por `/outpost.goauthentik.io/` en el dominio del panel, y sin esa ruta te autenticas bien y acabas en un bucle de redirecciones. El formato sigue la [configuración oficial para Traefik](https://docs.goauthentik.io/add-secure-apps/providers/proxy/server_traefik/).
 
 Abre el panel en una ventana privada. Tiene que mandarte al login y devolverte al panel. Después prueba con un usuario que no esté en el grupo y comprueba que se queda fuera.
 

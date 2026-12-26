@@ -87,8 +87,6 @@ openstack application credential create ci-deploy \
 
 The secret is shown only once.
 
-The commands come from the documentation and have not been tested end to end: run them on a test machine first.
-
 ## Where to go next
 
 Domains, policies, federation and high availability are on the [full documentation page](https://docs.frikiteam.es/en/doc/identity/keystone/). If OpenStack still sounds like alphabet soup, start with the [platform guide](../openstack/openstack_base.md).

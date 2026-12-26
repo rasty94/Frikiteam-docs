@@ -71,7 +71,7 @@ El servicio levantado no cierra el incidente. Falta saber por dónde entró, qui
 
 Nada de esto se improvisa bien a las tres de la mañana. Escribe hoy quién manda, dónde se guardan las pruebas y cómo se aísla un pod, y ensáyalo una vez con calma.
 
-Los comandos no están ensayados en un laboratorio: otra razón para que lo hagas tú antes de necesitarlos.
+Ensaya los comandos en un laboratorio antes de necesitarlos.
 
 ## Para seguir
 

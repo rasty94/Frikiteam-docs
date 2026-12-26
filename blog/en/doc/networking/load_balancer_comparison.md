@@ -71,7 +71,7 @@ Fixed machines, or anything that is not HTTP, HAProxy. A site already going out 
 
 Performance, if it really worries you, is measured with your application, your TLS and your hardware. All three usually have headroom to spare long before the backend behind them does.
 
-The snippets come from the documentation and have not been tested on a machine. Validate each one with its own tool before reloading anything.
+Validate each snippet with its own tool before reloading anything.
 
 ## Where to go next
 

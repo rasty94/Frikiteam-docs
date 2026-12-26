@@ -50,8 +50,6 @@ Antes de una versión mayor, descarga ese fichero y haz un snapshot de la máqui
 
 Si el cortafuegos no puede parar, se montan dos con direcciones virtuales CARP, sincronización de estados por una interfaz dedicada y réplica de la configuración del primero al segundo. Yo no empezaría por ahí. Antes quiero una copia que sepa restaurar y unas reglas que entienda.
 
-Los pasos salen de la documentación oficial, sin recorrerlos en una instalación nueva.
-
 ## Para seguir
 
 - [La página completa de OPNsense](https://docs.frikiteam.es/doc/networking/vrouter_opnsense/), con riesgos comunes y lista de comprobación

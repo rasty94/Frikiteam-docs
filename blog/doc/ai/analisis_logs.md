@@ -71,7 +71,7 @@ La tentación siguiente es un bucle que lea, decida y reinicie cosas. Yo no lo h
 
 Una lista blanca de prefijos no lo resuelve: `kubectl scale --replicas=0` empieza por un comando permitido y te deja sin servicio. Que proponga el modelo y ejecute una persona.
 
-El script no está probado contra un modelo real. Antes de usarlo en una incidencia, pásale un log antiguo cuya causa ya conozcas.
+Antes de usarlo en una incidencia, pásale un log antiguo cuya causa ya conozcas.
 
 ## Para seguir
 

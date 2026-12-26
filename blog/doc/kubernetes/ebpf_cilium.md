@@ -93,7 +93,7 @@ El bloque `rules.dns` es el que más se olvida. Cilium averigua las IP de `api.e
 
 Reproduce el fallo con `hubble observe --namespace apps --verdict DROPPED --follow` abierto en otra terminal. La línea que aparezca es, literalmente, la regla que te falta. Si el destino es `kube-dns`, falta la de DNS; si es una IP de fuera, una de salida.
 
-Si no aparece nada raro y aun así la política no hace lo que esperas, revisa las etiquetas con `kubectl get pod --show-labels -n apps`. Un `endpointSelector` con una etiqueta mal escrita no selecciona ningún pod y tampoco protesta. Los manifiestos de arriba no están probados en un clúster; aplícalos primero en un namespace de pruebas.
+Si no aparece nada raro y aun así la política no hace lo que esperas, revisa las etiquetas con `kubectl get pod --show-labels -n apps`. Un `endpointSelector` con una etiqueta mal escrita no selecciona ningún pod y tampoco protesta. Aplica los manifiestos de arriba primero en un namespace de pruebas.
 
 Las peticiones HTTP (método y ruta) solo se ven cuando hay una regla L7 sobre ese puerto. Las anotaciones de visibilidad que aparecen en tutoriales antiguos [se eliminaron en Cilium 1.17](https://docs.cilium.io/en/stable/observability/visibility/). Y una regla L7 no solo observa: también restringe, y manda el tráfico por un proxy Envoy que añade latencia. Ponla donde quieras de verdad limitar qué se puede pedir.
 

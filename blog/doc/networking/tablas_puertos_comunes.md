@@ -64,7 +64,7 @@ docker run -d -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=cambia-esto postgres
 
 Y si solo lo usan otros contenedores, no publiques el puerto: basta con que compartan red.
 
-Cuando termines, repite el escaneo desde fuera. Es la única forma de saber que has cerrado lo que creías. Los comandos están contrastados con la documentación y sin probar en una máquina concreta.
+Cuando termines, repite el escaneo desde fuera. Es la única forma de saber que has cerrado lo que creías.
 
 ## Para seguir
 

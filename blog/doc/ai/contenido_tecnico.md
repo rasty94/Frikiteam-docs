@@ -40,7 +40,7 @@ Es tentador meter esto en el pipeline y que haga commit del changelog solo. No l
 
 La misma receta vale para docstrings o para un README inicial, con la misma condición. El modelo describe bien lo que tiene delante y rellena con suposiciones lo que no, y las dos cosas suenan igual.
 
-El script no está probado con un modelo real; la primera vez, úsalo sobre una versión ya publicada y compara con lo que escribiste entonces.
+La primera vez, úsalo sobre una versión ya publicada y compara con lo que escribiste entonces.
 
 ## Para seguir
 

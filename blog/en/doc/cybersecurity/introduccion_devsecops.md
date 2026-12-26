@@ -61,8 +61,6 @@ A check that always fails ends up disabled, and one that never blocks ends up ig
 
 Someone has to own those warnings. If they land in a channel where everyone assumes someone else reads them, it doesn't matter which tool you picked.
 
-The pipeline has not been tested on a repository. It was reviewed against each action's documentation.
-
 ## Where to go next
 
 For a closer look at the scanners, continue with [security scanning in CI](ci_security_scanning.md). The phases and tools as a whole are in the [introduction to DevSecOps](https://docs.frikiteam.es/en/doc/cybersecurity/introduccion_devsecops/).

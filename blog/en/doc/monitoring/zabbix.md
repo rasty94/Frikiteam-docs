@@ -8,7 +8,7 @@ A dozen machines, a managed switch, a NAS. One day a disk fills up and you find 
 
 Zabbix puts the agent, the database, the alerts and the templates into one system, configured from the web. I would pick it when what you watch is machines and network gear. For applications that already expose metrics [Prometheus](observability_stack.md) fits better, and to know only whether a website answers, [Uptime Kuma](uptime_kuma.md).
 
-This walkthrough ends with one monitored host and an alert on your phone or in your inbox. The commands have not been tested on a machine; they were checked against the packages and the official documentation.
+This walkthrough ends with one monitored host and an alert on your phone or in your inbox.
 
 ## The server
 

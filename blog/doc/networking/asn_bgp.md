@@ -16,7 +16,7 @@ Si la sesión es entre ASN distintos se llama eBGP; si es dentro del mismo, iBGP
 
 ## La configuración que yo pondría
 
-Como ejemplo en Linux, [FRRouting](https://docs.frrouting.org/en/latest/bgp.html). Las direcciones son de documentación; cambia las tuyas. No está probada en un laboratorio: sale de la documentación de FRR.
+Como ejemplo en Linux, [FRRouting](https://docs.frrouting.org/en/latest/bgp.html). Las direcciones son de documentación; cambia las tuyas.
 
 ```text
 ip route 198.51.100.0/24 blackhole

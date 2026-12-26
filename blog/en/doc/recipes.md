@@ -4,7 +4,7 @@ description: "What docker system prune really deletes, why Proxmox is not update
 updated: 2026-12-26
 ---
 
-You look up a command you rarely use, copy it and press Enter. It almost always does what you expected. These are some you should understand first, with the check I would put in front. They are verified against the documentation, untested on any particular machine.
+You look up a command you rarely use, copy it and press Enter. It almost always does what you expected. These are some you should understand first, with the check I would put in front.
 
 ## Cleaning up Docker
 

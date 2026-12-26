@@ -93,7 +93,7 @@ systemctl start restic-backup.service
 journalctl -u restic-backup.service -n 50
 ```
 
-La segunda línea `ExecStart` es la retención: siete diarias, cuatro semanales y doce mensuales. Sin ella el destino se llena sin avisar. Antes de dejarla puesta, lanza ese `forget` a mano con `--dry-run` y mira qué borraría. Las dos unidades están sin probar en una máquina; el `systemctl start` sirve para eso.
+La segunda línea `ExecStart` es la retención: siete diarias, cuatro semanales y doce mensuales. Sin ella el destino se llena sin avisar. Antes de dejarla puesta, lanza ese `forget` a mano con `--dry-run` y mira qué borraría. Ese `systemctl start` sirve para comprobar que todo funciona.
 
 Ten presente un límite. Con SFTP, quien entre en tu servidor puede borrar también las copias. Si eso te preocupa, y con ransomware debería, mira [`rest-server`](https://github.com/restic/rest-server) con `--append-only`: el cliente añade copias pero no puede borrarlas, y la retención se ejecuta desde el otro lado.
 

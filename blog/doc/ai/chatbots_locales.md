@@ -94,8 +94,6 @@ Para que siga funcionando cuando cierres la terminal, ejecútalo como servicio d
 
 Lo que no haría con este bot es darle herramientas para ejecutar comandos en tus máquinas. Que conteste preguntas es una cosa; que un modelo pequeño decida qué se ejecuta en un servidor, otra muy distinta.
 
-El script no está probado contra Telegram ni contra un Ollama real.
-
 ## Para seguir
 
 Para que conteste sobre tus propios documentos, mira el [RAG en local](rag_basics.md). Las integraciones con Slack y Discord están en la [página de chatbots de la documentación](https://docs.frikiteam.es/doc/ai/chatbots_locales/).

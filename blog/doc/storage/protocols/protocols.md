@@ -51,8 +51,6 @@ Un solo cliente no representa a diez. Lanza la prueba desde varios a la vez si e
 
 Cuando tengas los números, deja margen. Un 30 % por encima de tu pico de IOPS y de caudal es un punto de partida razonable, no una ley. Si varias cargas comparten cabina o clúster, un límite de QoS evita que la copia nocturna se coma a la base de datos.
 
-Un aviso: los ejemplos están contrastados con la documentación, pero no probados de principio a fin en una máquina.
-
 ## Para seguir
 
 Los perfiles de `fio` comentados uno a uno están en [el ejemplo de fio](examples/fio_example.md). El detalle de versiones de NFS, el fichero de trabajo y el ajuste en Kubernetes, en la [página completa de la documentación](https://docs.frikiteam.es/doc/storage/protocols/protocols/).

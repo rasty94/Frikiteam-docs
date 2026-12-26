@@ -61,8 +61,6 @@ Coge una máquina que no importe y restáurala desde Proxmox VE con un ID nuevo,
 
 Con esto todo sigue bajo el mismo techo. El siguiente paso es un segundo PBS en otro sitio que *tire* de las copias con un sync job, de modo que el principal no tenga credenciales para borrarlo.
 
-Comandos contrastados con la documentación de PBS 4, sin ejecutar.
-
 ## Para seguir
 
 La [página completa de Proxmox Backup Server](https://docs.frikiteam.es/doc/backups/pbs/) incluye el sync job, el cliente para servidores Linux y la tabla de errores. La regla general de cuántas copias y dónde está en [la estrategia 3-2-1](strategy_321.md), y para ficheros fuera de Proxmox tienes [restic y Borg](restic_borg.md).

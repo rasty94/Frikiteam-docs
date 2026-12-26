@@ -25,9 +25,6 @@ Necesitas una VM nueva para probar algo. Subes la ISO, arrancas el instalador, e
 
 Las imágenes cloud resuelven eso: un disco ya instalado y genérico que, en el primer arranque, lee su configuración (usuario, claves, red) desde una fuente externa mediante **cloud-init**. Proxmox VE sabe generar esa fuente. Preparas la imagen una vez, la conviertes en plantilla y cada VM nueva es un clon más tres parámetros.
 
-!!! warning "Sin probar todavía en el homelab"
-    Los pasos de esta página están contrastados con la documentación oficial (wiki de Proxmox VE, `man qm`, cloud.debian.org, documentación de cloud-init y del provider de OpenTofu), pero aún no se han probado de principio a fin en el homelab. Si algo no se comporta como se describe, abre una errata.
-
 !!! note "Qué cubre y qué no"
     Aquí se trata la **plantilla de VM con cloud-init** y su ciclo: crearla, clonarla y personalizarla. La instalación del propio Proxmox está en [Proxmox VE](proxmox_base.md) y en [Proxmox VE 9 sobre Debian 13](../curiosidades/proxmox_en_debian13.md); las redes virtuales, en [SDN](sdn.md).
 

@@ -4,7 +4,7 @@ description: "Qué borra de verdad docker system prune, por qué Proxmox no se a
 updated: 2026-12-26
 ---
 
-Buscas un comando que usas poco, lo copias y le das a Enter. Casi siempre hace lo que esperabas. Estos son de los que conviene entender antes, con la comprobación que yo pondría delante. Están contrastados con la documentación, sin probar en una máquina concreta.
+Buscas un comando que usas poco, lo copias y le das a Enter. Casi siempre hace lo que esperabas. Estos son de los que conviene entender antes, con la comprobación que yo pondría delante.
 
 ## Limpiar Docker
 

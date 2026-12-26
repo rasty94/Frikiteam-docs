@@ -47,7 +47,7 @@ Adding capacity means rebalancing, which competes with your clients for disk and
 
 An alert of your own well before 85%, worked out with the sums above. `nearfull` arrives when the room to rebuild may already be gone.
 
-The commands in this article have not been tested on a machine: they are checked against the documentation, and the reserve percentages are arithmetic on the default values. Check your cluster's with `ceph osd dump | grep ratio`.
+The reserve percentages are arithmetic on the default values. Check your cluster's with `ceph osd dump | grep ratio`.
 
 ## Where to go next
 

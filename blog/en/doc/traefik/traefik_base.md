@@ -94,10 +94,6 @@ When something doesn't work, `docker logs` on the Traefik container usually says
 
 And if you already run Nginx or HAProxy? If your services rarely change, stay where you are. Traefik pays off when containers come and go.
 
-The compose files follow the official Traefik documentation; they haven't been run on a machine for this article.
-
-The examples have not been tested end to end. Try them somewhere you can afford to break.
-
 ## Read next
 
 Middlewares, a secure dashboard, metrics and the troubleshooting table are on the [full documentation page](https://docs.frikiteam.es/en/doc/traefik/traefik_base/). If you use the socket, read [Docker security](../docker/docker_security.md) first.

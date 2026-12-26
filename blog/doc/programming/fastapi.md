@@ -115,8 +115,6 @@ Empieza con uno y mide. Cada worker carga la aplicación entera, así que cuatro
 
 Y antes de subir procesos, revisa que no tengas una llamada bloqueante dentro de una ruta `async`. Eso no se arregla con más workers.
 
-Los ficheros no están probados de punta a punta en un servidor: salen de la documentación de FastAPI, uvicorn y Podman.
-
 ## Para seguir
 
 La [página completa de FastAPI](https://docs.frikiteam.es/doc/programming/fastapi/) añade los ejemplos de Traefik y HAProxy, el pipeline de GitHub Actions y una tabla de averías. Para el servicio en sí, [Quadlets](../docker/quadlets.md).

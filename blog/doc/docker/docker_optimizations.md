@@ -94,8 +94,6 @@ Para la etapa final, Alpine es un buen punto de partida: es pequeña y tiene she
 
 Vuelve a ejecutar `docker image ls` y compara. Y reconstruye de vez en cuando con `docker build --pull`, o seguirás sobre la imagen base que descargaste la primera vez.
 
-Sin construir en una máquina: los fragmentos están contrastados con la documentación de Docker.
-
 ## Para seguir
 
 Una imagen pequeña no es un contenedor cerrado: el siguiente paso es [ejecutarlo con los permisos justos](docker_security.md). El resto de consejos, con los volúmenes y la configuración, está en la [página de optimización de la documentación](https://docs.frikiteam.es/doc/docker/docker_optimizations/).

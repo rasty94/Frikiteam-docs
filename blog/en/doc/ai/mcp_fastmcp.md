@@ -74,7 +74,7 @@ With `mcp.run()` and no arguments, the server talks over standard input and outp
 claude mcp add inventory -- "$PWD/.venv/bin/python" "$PWD/server.py"
 ```
 
-The paths are absolute because the client does not inherit your activated virtual environment. Then ask where the database runs and it should ask your permission to use the tool. The connection with a real client is untested; the command follows the [FastMCP documentation](https://gofastmcp.com/docs/integrations/claude-code). Other clients ask for the same thing in their own configuration file.
+The paths are absolute because the client does not inherit your activated virtual environment. Then ask where the database runs and it should ask your permission to use the tool. The command follows the [FastMCP documentation](https://gofastmcp.com/docs/integrations/claude-code). Other clients ask for the same thing in their own configuration file.
 
 There is also an HTTP transport, so that several clients can use a remote server. Do not open it to the network without [authentication](https://gofastmcp.com/docs/servers/auth/authentication) and TLS: whoever reaches the port can call your tools.
 

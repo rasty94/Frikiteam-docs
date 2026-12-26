@@ -91,7 +91,7 @@ Si lo activas así en un repositorio con años encima, el primer pull request fa
 
 Checkov mira seguridad. [TFLint](https://github.com/terraform-linters/tflint) mira errores de Terraform y, con el plugin de tu proveedor, cosas como un tipo de instancia que no existe. Lo añadiría después, cuando Checkov ya no dé ruido. Si ya usas Trivy, `trivy config` cubre buena parte de lo mismo que Checkov y no hace falta tener los dos.
 
-El flujo de CI y el `skip` no están probados en un repositorio real: antes de fiarte, sube un fallo a propósito y comprueba que el pull request se pone en rojo.
+Antes de fiarte del flujo de CI y del `skip`, sube un fallo a propósito y comprueba que el pull request se pone en rojo.
 
 ## Para seguir
 

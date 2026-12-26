@@ -65,8 +65,6 @@ sudo tailscale set --advertise-exit-node
 
 Se aprueba también en el panel, y en cada cliente se elige cuándo usarlo. En Linux es `sudo tailscale set --exit-node=<ip-del-exit-node>`, y se quita dejando el valor vacío.
 
-Los comandos salen de la documentación oficial y están sin probar en una máquina.
-
 ## Para seguir
 
 - [La instalación y sus opciones, incluidos los contenedores](https://docs.frikiteam.es/doc/networking/tailscale/)

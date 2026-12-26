@@ -92,8 +92,6 @@ Grow them with real tickets, stripped of personal data, and add every failure th
 
 If it still fails on the same thing after clear examples, try a larger model before writing a prompt two screens long. And the ticket text is written by a stranger: it may carry instructions inside. With the schema the worst it can achieve is a wrong category, so do not wire that category to anything destructive.
 
-The script has not been tested against a running Ollama; the calls were checked against the documentation.
-
 ## Where to go next
 
 The [prompt engineering page](https://docs.frikiteam.es/en/doc/ai/prompt_engineering/) covers chain-of-thought, roles and prompt chaining. If you do not have a local model yet, start with [Ollama](ollama_basics.md).

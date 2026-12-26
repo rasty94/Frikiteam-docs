@@ -95,7 +95,7 @@ Trivy is pinned to a commit rather than a tag on purpose. In March 2026 [the `tr
 
 What this workflow doesn't cover is the running application. That is what dynamic analysis is for, for instance the [ZAP baseline](https://www.zaproxy.org/docs/docker/baseline-scan/), which you run against a test environment of your own after deploying, never against other people's sites.
 
-The workflow has not been run: it was reviewed against each action's documentation. Try it on a branch first.
+Try the workflow on a branch first.
 
 ## Where to go next
 

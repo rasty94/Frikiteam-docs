@@ -59,7 +59,7 @@ For a standalone server with four rules, UFW is enough. If the machine acts as a
 
 An intrusion detector such as Suricata or Zeek is a different layer: it watches the traffic you let through. I would add it after the ports are in order and there is someone who is going to read the alerts.
 
-Commands checked against the documentation and not tested on a machine. The first time, do it where you have a console besides SSH.
+The first time, do it where you have a console besides SSH.
 
 ## Where to go next
 

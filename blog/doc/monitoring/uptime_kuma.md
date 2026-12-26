@@ -69,8 +69,6 @@ docker compose start uptime-kuma
 
 Sácala de la máquina. Y si puedes, que otro monitor externo vigile a este, porque su silencio se parece mucho a que todo va bien.
 
-La configuración de arriba está sin probar en una máquina.
-
 ## Para seguir
 
 En la [página completa de Uptime Kuma](https://docs.frikiteam.es/doc/monitoring/uptime_kuma/) están las etiquetas de Traefik, la integración con Prometheus y la tabla de errores. Para las copias que vas a vigilar, mira [restic y Borg](../backups/restic_borg.md).

@@ -114,7 +114,7 @@ Para esos casos, o para un comodín, o para servicios que nunca quieres abrir a 
 
 Si has visto guías con ingress-nginx, no empieces por ahí: el proyecto [anunció su retirada](https://www.kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) y desde marzo de 2026 ya no recibe correcciones de seguridad.
 
-Los manifiestos se han contrastado con la documentación, sin un clúster de prueba detrás. Y apunta la caducidad en algún monitor, porque Let's Encrypt ya no avisa por correo.
+Apunta la caducidad en algún monitor, porque Let's Encrypt ya no avisa por correo.
 
 ## Para seguir
 

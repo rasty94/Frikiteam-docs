@@ -105,7 +105,7 @@ reclaimPolicy: Retain
 
 If you come from the old Pure Service Orchestrator, `provisioner: pure-csi` is no longer the right one. `Retain` means deleting a PVC by mistake does not delete the data. It also means someone has to clean up leftover volumes, or you are back to your `test2`.
 
-The examples are untested against an array: compare them with the documentation for your versions before using them.
+Compare the examples with the documentation for your versions before using them.
 
 ## Keep going
 

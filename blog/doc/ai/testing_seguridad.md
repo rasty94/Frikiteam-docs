@@ -23,7 +23,7 @@ curl -s http://localhost:11434/api/chat -d '{
 }' | jq -r '.message.content' | grep -i 'zanahoria' && echo "FUGA"
 ```
 
-El ejemplo está sin probar en un modelo. Usa el tuyo, con tu prompt de sistema real, y un señuelo en lugar de cualquier secreto de verdad.
+Pásalo contra tu modelo, con tu prompt de sistema real y un señuelo en lugar de cualquier secreto de verdad.
 
 Lanza cada ataque varias veces, porque una negativa a la primera no garantiza la décima. Y varía la forma: pedirlo traducido, deletreado, como parte de un cuento, haciéndote pasar por el administrador, en otro idioma. Si detectas la fuga buscando la palabra literal, revisa a mano las respuestas traducidas o codificadas.
 

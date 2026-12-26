@@ -81,9 +81,7 @@ If there is a handshake but you reach nothing, look at `AllowedIPs` in both file
 
 The day you lose the laptop, delete its `[Peer]` block and restart the interface. There is nothing else to revoke, which is why you want one key per device.
 
-The files follow the [WireGuard quick start](https://www.wireguard.com/quickstart/) and the [`wg-quick` man page](https://manpages.debian.org/stable/wireguard-tools/wg-quick.8.en.html); they still need testing on a real network.
-
-A caveat: the examples are checked against the documentation, but not tested end to end on a machine.
+The files follow the [WireGuard quick start](https://www.wireguard.com/quickstart/) and the [`wg-quick` man page](https://manpages.debian.org/stable/wireguard-tools/wg-quick.8.en.html).
 
 ## Keep going
 

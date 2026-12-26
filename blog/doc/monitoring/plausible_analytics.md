@@ -59,8 +59,6 @@ docker compose up -d
 
 La primera vez te pide crear una cuenta. Hazlo en cuanto esté en línea. A partir de ahí el registro queda limitado a invitaciones, que es el valor por defecto.
 
-Esta receta está sin probar en un servidor: sigue la guía del repositorio y su wiki.
-
 ## Ponerlo en tu web
 
 Añade el sitio en el panel y te dará un fragmento de código para el `<head>`. Copia el que te muestre tu instancia, no uno de un tutorial. Si tu web es de MkDocs Material, se pega en un parcial de analítica personalizada; la [documentación lo explica](https://squidfunk.github.io/mkdocs-material/setup/setting-up-site-analytics/).

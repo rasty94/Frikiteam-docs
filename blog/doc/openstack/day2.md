@@ -69,8 +69,6 @@ Los scripts que borran "recursos huérfanos" en bucle son tentadores. Un puerto 
 
 Lo mismo con las contraseñas. Cambiar `database_password` en `passwords.yml` y lanzar un `reconfigure` no basta: [requiere pasos manuales](https://docs.openstack.org/kolla-ansible/latest/admin/password-rotation.html) antes.
 
-Los comandos salen de la documentación y no están probados de principio a fin: pásalos antes por una máquina de pruebas.
-
 ## Para seguir
 
 Si algo falla, empieza por [los problemas frecuentes de OpenStack](troubleshooting_openstack.md). La monitorización, las alertas, la capacidad y el resto de tareas periódicas están en la [página completa de operaciones día 2](https://docs.frikiteam.es/doc/openstack/day2/).

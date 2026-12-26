@@ -89,7 +89,7 @@ The reflex is CPU autoscaling, and it does not work. The GPU does the work: the 
 
 To scale on that you need Prometheus and [prometheus-adapter](https://github.com/kubernetes-sigs/prometheus-adapter). Before setting it up, consider that a new replica needs a free GPU and several minutes of loading. It can follow the morning ramp, not a thirty-second spike. If the load is steady, two fixed replicas are simpler.
 
-The manifest is a starting point that has not been tried on a cluster, so rehearse it where a mistake bothers nobody.
+The manifest is a starting point: rehearse it where a mistake bothers nobody.
 
 ## Where to go next
 

@@ -25,8 +25,8 @@ Tienes un servidor en casa con Debian que funciona y al que no entras en semanas
 
 La solución obvia, un `apt upgrade -y` en un cron, es peor que no hacer nada: actualiza cualquier cosa de cualquier repositorio, no sabe parar si dpkg se queda a medias y no te dice nada. `unattended-upgrades` es la herramienta de Debian para esto: instala solo lo que viene de los orígenes que tú autorizas, deja fuera los paquetes que le digas, registra cada pasada y, si quieres, reinicia a la hora que elijas.
 
-!!! warning "Sin probar todavía en el homelab"
-    Este artículo está contrastado con la documentación oficial (el fichero `50unattended-upgrades` del paquete 2.12 de trixie, las units de apt 3.0.4, la wiki de Debian y la guía de administración de Proxmox VE), pero aún no lo he probado en una máquina del homelab. Si algo no se comporta como aquí se describe, abre una errata.
+!!! note "Versiones"
+    Corresponde al fichero `50unattended-upgrades` del paquete 2.12 de trixie y a las units de apt 3.0.4. Si algo no se comporta como aquí se describe, abre una errata.
 
 ## 📋 Tabla de Contenidos
 

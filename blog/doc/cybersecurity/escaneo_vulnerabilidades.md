@@ -80,8 +80,6 @@ jobs:
 
 Pon la etiqueta que tengas desplegada de verdad. Si el registro es privado, el job necesitará credenciales. Y asegúrate de que el fallo le llega a alguien: un job en rojo que nadie mira no avisa de nada.
 
-Sin ejecutar en una máquina: comandos y opciones salen de la documentación de Trivy y de su acción.
-
 ## Para seguir
 
 Si todavía no bloqueas nada en los pull request, empieza por [un pipeline que falle cuando debe](ci_security_scanning.md). En un clúster, [Trivy Operator](trivy_operator.md) hace este repaso por ti. Las alternativas como Clair y Snyk están en la [página de escaneo de la documentación](https://docs.frikiteam.es/doc/cybersecurity/escaneo_vulnerabilidades/).

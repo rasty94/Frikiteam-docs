@@ -87,8 +87,6 @@ openstack application credential create ci-deploy \
 
 El secreto solo se muestra una vez.
 
-Los comandos salen de la documentación y no están probados de principio a fin: pásalos antes por una máquina de pruebas.
-
 ## Para seguir
 
 Dominios, políticas, federación y alta disponibilidad están en la [página completa de la documentación](https://docs.frikiteam.es/doc/identity/keystone/). Si OpenStack todavía te suena a sopa de nombres, empieza por la [guía de la plataforma](../openstack/openstack_base.md).

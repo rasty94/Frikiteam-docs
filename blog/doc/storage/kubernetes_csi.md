@@ -31,7 +31,7 @@ volumeBindingMode: WaitForFirstConsumer
 allowVolumeExpansion: true
 ```
 
-No está probado en un clúster; sigue la documentación del driver. El grupo de volúmenes `vg-data` tiene que existir en cada nodo.
+El grupo de volúmenes `vg-data` tiene que existir en cada nodo.
 
 ## Si no replica, replica el almacenamiento
 

@@ -67,8 +67,6 @@ La API local no pide contraseña. Con ese cambio, cualquiera que llegue al puert
 
 Ojo también con la imagen oficial de Docker: dentro del contenedor ya escucha en todas las interfaces, de modo que lo que publiques con `-p` queda expuesto igual. Con `-p 127.0.0.1:11434:11434` se queda en tu equipo.
 
-Los comandos no están probados en una máquina; se han contrastado con la documentación de Ollama.
-
 ## Para seguir
 
 Si las respuestas salen de una en una, mira [cómo saber si el modelo cabe en la GPU](model_optimization.md). Para darle acceso a tus propios documentos está el [RAG en local](rag_basics.md), y la [página de Ollama en la documentación](https://docs.frikiteam.es/doc/ai/ollama_basics/) recoge la gestión de modelos, Docker y Kubernetes.

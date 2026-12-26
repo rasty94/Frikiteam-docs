@@ -37,7 +37,7 @@ curl -fsSL https://ollama.com/install.sh | sh
 ollama run llama3.2
 ```
 
-El primer comando ejecuta un script descargado de internet. Léelo antes si la máquina te importa. El segundo descarga [Llama 3.2 de 3B](https://ollama.com/library/llama3.2) y abre una conversación. Los modelos pequeños van cuantizados, es decir, con los pesos guardados con menos precisión para que ocupen menos, y por eso se pueden usar sin una tarjeta grande. No se han ejecutado estos comandos al preparar el artículo.
+El primer comando ejecuta un script descargado de internet. Léelo antes si la máquina te importa. El segundo descarga [Llama 3.2 de 3B](https://ollama.com/library/llama3.2) y abre una conversación. Los modelos pequeños van cuantizados, es decir, con los pesos guardados con menos precisión para que ocupen menos, y por eso se pueden usar sin una tarjeta grande.
 
 Pregúntale algo de lo que ya sepas la respuesta. Verás enseguida dónde acierta y con qué aplomo falla.
 

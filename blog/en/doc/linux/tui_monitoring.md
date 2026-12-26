@@ -71,8 +71,6 @@ If you want to look at a machine from outside, `glances -w` starts a web page on
 
 Whatever you have to diagnose twice, move into Prometheus. The terminal keeps no history and raises no alerts.
 
-The commands come from the documentation and have not been tested end to end: run them on a test machine first.
-
 ## Read next
 
 The key tables and the diagnosis diagram are on the [full documentation page](https://docs.frikiteam.es/en/doc/linux/tui_monitoring/). For history and alerts, the [observability stack](../monitoring/observability_stack.md).

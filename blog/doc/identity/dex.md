@@ -100,8 +100,6 @@ curl https://dex.example.com/dex/.well-known/openid-configuration
 
 Si devuelve un JSON con el `issuer` que esperas, intenta entrar con un usuario normal. Después mira qué ha recibido la aplicación: el correo y los grupos son lo que suele faltar, y de ellos dependen los permisos. Deja una cuenta local de administrador en Grafana hasta que todo esto funcione.
 
-La configuración está contrastada con la documentación y el código de Dex, sin una prueba contra un Keystone real.
-
 ## Para seguir
 
 La [página de Dex de la documentación](https://docs.frikiteam.es/doc/identity/dex/) tiene los diagramas del flujo OIDC y la lista de integración. Si al leer esto has echado en falta gestión de usuarios, [Authentik](authentik.md) es el siguiente artículo que te toca.

@@ -66,7 +66,7 @@ spec:
 
 Watch the capitals. In the reports the severity is `HIGH`, but in the metric label it is `High`. A rule written with `HIGH` raises no error and never fires, which is the worst way to fail.
 
-Depending on how your Prometheus is configured, the rule and the `ServiceMonitor` may need a particular label to be picked up. Check in the interface that the metric exists before trusting the alert. The installation and the rule are untested on a cluster.
+Depending on how your Prometheus is configured, the rule and the `ServiceMonitor` may need a particular label to be picked up. Check in the interface that the metric exists before trusting the alert.
 
 ## What it does not do
 

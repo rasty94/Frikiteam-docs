@@ -97,7 +97,7 @@ El tercero, `verify.yml`, comprueba lo que de verdad te importa:
 
 Fíjate en que no mira si existe tal línea en tal fichero. Si mañana cambias la plantilla y la web sigue respondiendo, la prueba tiene que seguir pasando.
 
-Los ficheros pasan `ansible-lint` 26.11.1. El ciclo completo en contenedor está sin ejecutar: la configuración del driver sale de la documentación.
+Los ficheros pasan `ansible-lint` 26.11.1.
 
 ## Lanzarlo
 

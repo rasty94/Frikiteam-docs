@@ -101,7 +101,7 @@ kubectl auth can-i --list -n produccion \
 
 Con esto no tienes un clúster seguro, tienes uno que ya no está abierto de par en par. Faltan el cifrado de Secrets, el escaneo de imágenes, la auditoría de la API y las políticas propias con Kyverno o Gatekeeper. Yo no metería un motor de políticas hasta que Pod Security se te quede corto.
 
-Estos ejemplos están contrastados con la documentación y sin probar en un clúster. Ensáyalos en uno de pruebas.
+Ensaya estos ejemplos en un clúster de pruebas.
 
 ## Para seguir
 

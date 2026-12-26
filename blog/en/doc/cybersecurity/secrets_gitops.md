@@ -67,7 +67,7 @@ All three options end in an ordinary `Secret` inside the cluster. Whoever can re
 
 And if a password leaks, changing the encryption key is not enough. Change it in the database or in the service that uses it, because the old value is already out.
 
-The commands have not been tried on a machine; rehearse them first with a made-up value.
+Rehearse the commands first with a made-up value.
 
 ## Where to go next
 

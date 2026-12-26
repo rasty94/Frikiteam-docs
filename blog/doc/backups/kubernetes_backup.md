@@ -78,8 +78,6 @@ velero restore create prueba \
 
 Mira que los datos estén y que ningún Ingress choque con producción. La prueba buena es en un clúster vacío, apuntando al mismo bucket en modo solo lectura. Ahí descubres si las credenciales del bucket existían en algún sitio que no fuera el clúster que acabas de perder.
 
-Un aviso: los ejemplos están contrastados con la documentación, pero no probados de principio a fin en una máquina.
-
 ## Para seguir
 
 Antes de decidir dónde va cada copia, repasa la [regla 3-2-1](strategy_321.md). La restauración de etcd, k3s con S3 y los hooks de consistencia están en la [página completa de backup de Kubernetes](https://docs.frikiteam.es/doc/backups/kubernetes_backup/).

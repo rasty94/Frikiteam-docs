@@ -91,7 +91,7 @@ If you enable it like this on a repository with years behind it, the first pull 
 
 Checkov looks at security. [TFLint](https://github.com/terraform-linters/tflint) looks at Terraform errors and, with your provider's plugin, things such as an instance type that does not exist. I would add it later, once Checkov stops being noisy. If you already use Trivy, `trivy config` covers much of the same ground as Checkov and you do not need both.
 
-The CI workflow and the `skip` have not been tried on a real repository: before you trust them, push a failure on purpose and check that the pull request turns red.
+Before you trust the CI workflow and the `skip`, push a failure on purpose and check that the pull request turns red.
 
 ## Where to go next
 

@@ -77,8 +77,6 @@ If the service changes IP, lower the DNS TTL a few days before. And decide in ad
 
 The best use of a free afternoon is to import a copy and boot it on an isolated network. Missing drivers show up there, with nobody waiting. When the real switch comes, check services, clock and mounts inside the guest, and outside it that backup and monitoring point at the new machine.
 
-A caveat: the examples are checked against the documentation, but not tested end to end on a machine.
-
 ## Where to go next
 
 The [migration page in the documentation](https://docs.frikiteam.es/en/doc/proxmox/migration_guide/) has the requirements in detail and a table of symptoms and fixes. If you are still setting Proxmox up, start with [Proxmox VE](proxmox_base.md).

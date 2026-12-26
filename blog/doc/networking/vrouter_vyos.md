@@ -83,8 +83,6 @@ Eso te devuelve el router entero como una lista de órdenes `set`. Guárdala en 
 
 Decide una cosa desde el principio: si el repositorio manda, lo que alguien cambie a mano se pierde o se trae al repositorio. Dos fuentes de verdad son ninguna.
 
-La sintaxis está contrastada con la documentación oficial, sin ejecutarla en un router.
-
 ## Para seguir
 
 Si vas a hablar BGP con alguien, lee antes [ASN y BGP](asn_bgp.md). OSPF, BGP, despliegue en Proxmox y una tabla de averías están en la [página de VyOS de la documentación](https://docs.frikiteam.es/doc/networking/vrouter_vyos/).

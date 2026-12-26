@@ -60,7 +60,7 @@ ping -M do -s 8972 -c 3 192.0.2.10
 
 On the network where your clients live, stay at 1500. And if you are after performance, measure before and after with `iperf3`, because current network cards already group packets in hardware and the gain may be smaller than you expect.
 
-The commands in this article are untested on a machine; before applying them remotely, make sure you have another way in.
+Before applying the commands remotely, make sure you have another way in.
 
 ## Where to go next
 

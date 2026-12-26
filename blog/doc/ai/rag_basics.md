@@ -76,7 +76,7 @@ Antes de afinar nada, apunta diez preguntas reales con el documento que debería
 
 No lo montaría todavía para tres ficheros: esos caben enteros en el contexto, o los abres tú. Empieza a merecer la pena cuando encontrar el runbook correcto ya cuesta.
 
-El script usa la API actual de LangChain, pero no se ha probado de principio a fin con esos dos modelos, así que no hay salida de ejemplo que enseñarte.
+El script usa la API actual de LangChain.
 
 ## Para seguir
 

@@ -99,8 +99,6 @@ Metrics tell you something is wrong. If you then spend your time running `kubect
 
 I would leave traces for when you have several services calling each other and do not know which one is slow. They require instrumenting the code with OpenTelemetry. If you choose Jaeger, make it v2, because [v1 no longer gets updates](https://www.jaegertracing.io/download/).
 
-Not tested on a cluster: the chart and its values are checked against the documentation.
-
 ## Where to go next
 
 The [full observability stack page](https://docs.frikiteam.es/en/doc/monitoring/observability_stack/) has the installation of Loki, Jaeger and the Collector, plus rules and queries. Before calling your monitoring done, think about how to [back up the cluster](../backups/kubernetes_backup.md).

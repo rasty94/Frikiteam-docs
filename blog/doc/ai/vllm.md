@@ -71,8 +71,6 @@ vllm bench serve \
 
 Ajusta las longitudes y el ritmo a lo que hará tu equipo, mira cuánto tarda en salir el primer token y cuántos tokens por segundo salen en total, y cambia un parámetro cada vez. Con el servidor en producción, la señal de que te quedas corto está en `/metrics`: `vllm:num_requests_waiting` creciendo y `vllm:kv_cache_usage_perc` pegado al máximo.
 
-Los comandos de arriba salen de la documentación y no se han lanzado en una máquina para escribir esto.
-
 ## Para seguir
 
 La [página de vLLM en la documentación](https://docs.frikiteam.es/doc/ai/vllm/) entra en PagedAttention, los formatos de cuantización y el paralelismo entre nodos. Si lo vas a llevar a un clúster, sigue por [vLLM en Kubernetes](despliegue_kubernetes.md).

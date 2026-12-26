@@ -71,7 +71,7 @@ The next temptation is a loop that reads, decides and restarts things. I would n
 
 A prefix allowlist does not solve it: `kubectl scale --replicas=0` starts with an allowed command and leaves you without a service. Let the model propose and a person execute.
 
-The script has not been tried against a real model. Before using it in an incident, feed it an old log whose cause you already know.
+Before using it in an incident, feed it an old log whose cause you already know.
 
 ## Where to go next
 

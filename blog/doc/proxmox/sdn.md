@@ -105,8 +105,6 @@ Yo empezaría por VLAN siempre que el switch lo permita, porque cada capa de enc
 
 Sea cual sea, la prueba final es la misma: migra una máquina de un nodo a otro y mira que sigue en su red.
 
-Los comandos y ficheros salen de la documentación y están sin probar en un clúster.
-
 ## Para seguir
 
 - [La página completa de SDN](https://docs.frikiteam.es/doc/proxmox/sdn/), con IPAM, EVPN, cortafuegos y una tabla de diagnóstico

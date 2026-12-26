@@ -79,7 +79,7 @@ Argo CD checks the repository every few minutes. If the wait bothers you, a webh
 
 The `default` project allows deploying from any repository to any namespace. For several teams or environments, create an `AppProject` that limits sources and destinations. And do not keep secrets in plain text in that repository: decide how you are going to [encrypt them or bring them from outside](../cybersecurity/secrets_gitops.md) before you need the first one.
 
-These manifests are checked against the documentation and have not been tested on a cluster. Start with one you can break.
+Start with a cluster you can break.
 
 ## Where to go next
 

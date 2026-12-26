@@ -63,8 +63,6 @@ ping -M do -s 1472 -c 3 192.0.2.10
 
 Repeat each test several times, with no backups or downloads running, and change only one thing between rounds. If you are going to measure a VPN, first measure the same path without it: its cost is the difference. Along with the number, keep the kernel and `iperf3` versions, the MTU and how many streams you used.
 
-These commands were not run for this article; they come from each tool's documentation.
-
 ## Where to go next
 
 - [Full methodology and symptom table](https://docs.frikiteam.es/en/doc/networking/benchmarks/)

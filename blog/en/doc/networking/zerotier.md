@@ -58,7 +58,7 @@ drop;
 
 The odd part has a reason. The [rules engine](https://docs.zerotier.com/rules/) keeps no state, so it does not know that a packet is the reply to your SSH. If you only accept destination port 22, the way back is lost. That is why only new connection attempts are cut and the rest of TCP goes through. UDP is left out, DNS included; add it if you need it.
 
-This rule set is untested on a real network: check it with your own machines before relying on it.
+Check these rules with your own machines before relying on them.
 
 ## If yours are containers
 

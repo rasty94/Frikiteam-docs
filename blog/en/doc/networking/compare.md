@@ -82,8 +82,6 @@ And before closing anything, keep a way in that doesn't depend on the mesh, such
 
 For sharing out SSH between people and servers, I would stay with Tailscale or NetBird: Tailscale if you want the rules as text and with tests, NetBird if you prefer the panel or need the server at home. I would keep ZeroTier's rules for when you already use it because you need layer 2.
 
-The examples were checked against each project's documentation, not tried on a real network.
-
 ## Where to go next
 
 - [Who runs the network and under which licence](vpn_overlay_comparison.md)

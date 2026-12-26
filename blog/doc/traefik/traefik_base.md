@@ -94,10 +94,6 @@ Cuando algo no salga, `docker logs` del contenedor de Traefik suele decirlo. Un 
 
 ¿Y si ya tienes Nginx o HAProxy? Si tus servicios cambian poco, quédate donde estás. Traefik compensa cuando aparecen y desaparecen contenedores.
 
-El compose sigue la documentación oficial de Traefik; no se ha levantado en una máquina para este artículo.
-
-Los ejemplos no están probados de principio a fin. Ensáyalos donde puedas romper algo.
-
 ## Para seguir
 
 Middlewares, panel seguro, métricas y la tabla de averías están en la [página completa de la documentación](https://docs.frikiteam.es/doc/traefik/traefik_base/). Si usas el socket, lee antes [seguridad en Docker](../docker/docker_security.md).

@@ -101,7 +101,7 @@ kubectl auth can-i --list -n produccion \
 
 This does not give you a secure cluster; it gives you one that is no longer wide open. Secret encryption, image scanning, API auditing and custom policies with Kyverno or Gatekeeper are still missing. I would not add a policy engine until Pod Security falls short.
 
-These examples are checked against the documentation and untested on a cluster. Try them on a test one.
+Try these examples on a test cluster.
 
 ## Where to go next
 

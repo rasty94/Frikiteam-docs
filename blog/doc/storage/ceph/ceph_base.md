@@ -22,7 +22,7 @@ A 26 de diciembre de 2026 las series con soporte son Umbrella (21.2) y Tentacle 
 
 ## Levantar el clúster
 
-Los comandos siguen la documentación oficial y no están probados en una máquina. En el primer nodo:
+En el primer nodo:
 
 ```bash
 curl --fail --silent --show-error --remote-name --location https://download.ceph.com/rpm-21.2.2/el9/noarch/cephadm

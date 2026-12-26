@@ -41,7 +41,7 @@ lm_eval --model gguf --model_args base_url=http://127.0.0.1:8080 \
         --tasks hellaswag --limit 100
 ```
 
-`--limit` recorta el número de ejemplos y la propia herramienta lo reserva para pruebas: sirve para ver que todo funciona, y la cifra que salga no es comparable con las publicadas. Los comandos de este artículo están contrastados con la documentación y sin probar en una máquina.
+`--limit` recorta el número de ejemplos y la propia herramienta lo reserva para pruebas: sirve para ver que todo funciona, y la cifra que salga no es comparable con las publicadas.
 
 ## Decidir
 

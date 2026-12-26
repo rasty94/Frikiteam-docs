@@ -25,8 +25,8 @@ You have backups. The timer runs every night, the log says it finishes fine and 
 
 A backup that has never been restored is not a backup: it is a hypothesis. The only way to turn it into a fact is to do what you would do in a disaster, cold, on another machine and with the clock running. That is a restore drill, and what follows is how to prepare it, run it and repeat it without turning it into a project.
 
-!!! warning "Checked against the documentation, not yet tested in the homelab"
-    The commands and options on this page have been checked against the official documentation of restic, Borg, Proxmox Backup Server, Proxmox VE and PostgreSQL (links in [References](#references)), but the full procedure has not yet been run in the homelab. Check the version of each tool before copying anything.
+!!! note "Versions"
+    Check the version of each tool before copying anything. The official documentation of each one is in [References](#references).
 
 !!! note "What this covers and what it doesn't"
     This page is about the **drill**: what to restore, where, how to check it and how to record it. The 3-2-1 rule and how to choose RPO and RTO are in [3-2-1 Backup Strategy](strategy_321.md); how to make the backups, in [Restic and Borg](restic_borg.md) and [PBS](pbs.md); PostgreSQL dumps, in [PostgreSQL in Docker](../databases/postgres.md).

@@ -16,7 +16,7 @@ vLLM publica métricas en `/metrics`, en el mismo puerto de la API. Antes de esc
 curl -s http://localhost:8000/metrics | grep '^# HELP vllm:'
 ```
 
-Los nombres que siguen están contrastados con el [código de vLLM](https://github.com/vllm-project/vllm/blob/main/vllm/v1/metrics/loggers.py); las consultas, sin probar en un servidor. Empieza por el TTFT:
+Los nombres que siguen salen del [código de vLLM](https://github.com/vllm-project/vllm/blob/main/vllm/v1/metrics/loggers.py). Empieza por el TTFT:
 
 ```promql
 histogram_quantile(

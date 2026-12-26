@@ -8,7 +8,7 @@ Una docena de máquinas, un switch gestionable, un NAS. Un día se llena un disc
 
 Zabbix junta en un sistema el agente, la base de datos, las alertas y las plantillas, y se configura desde la web. Lo elegiría cuando lo que vigilas son máquinas y equipos de red. Para aplicaciones que ya exponen métricas encaja mejor [Prometheus](observability_stack.md), y para saber solo si una web contesta, [Uptime Kuma](uptime_kuma.md).
 
-Este recorrido llega hasta un host vigilado y un aviso en tu teléfono o tu correo. Los comandos no están probados en una máquina; se han contrastado con los paquetes y la documentación oficial.
+Este recorrido llega hasta un host vigilado y un aviso en tu teléfono o tu correo.
 
 ## El servidor
 

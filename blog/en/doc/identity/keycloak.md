@@ -103,8 +103,6 @@ The dump is also your way back when upgrading. Keycloak changes the schema when 
 
 Finally, leave a local emergency account in each application, stored in your password manager. The day Keycloak will not start, you will want it.
 
-The whole setup is untested on this version: it comes from the Keycloak and Grafana documentation.
-
 ## Keep going
 
 The [full Keycloak page](https://docs.frikiteam.es/en/doc/identity/keycloak/) covers mappers, LDAP federation and a troubleshooting table. If it feels like too much for your home, look at [Authentik](authentik.md).

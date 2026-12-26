@@ -76,8 +76,6 @@ These are example targets, not results from any product. Start from what your li
 
 Leave a continuous `ping` running, power off the active router and time how long traffic takes to come back. Also check whether open sessions, such as a download or an SSH connection, survive the switch. Do it three times, at an hour when a failure bothers nobody.
 
-A caveat: the examples are checked against the documentation, but not tested end to end on a machine.
-
 ## Next
 
 The [full template](https://docs.frikiteam.es/en/doc/networking/vrouter_benchmark_template/) has the table for several runs, target profiles for home, small business and ISP, and a report model. If you are still choosing, there is the [round-up of virtual routers](vrouters.md).

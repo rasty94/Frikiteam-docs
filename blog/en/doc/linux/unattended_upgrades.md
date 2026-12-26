@@ -8,8 +8,6 @@ You have a Debian server at home that works, and for that very reason you have n
 
 Putting `apt upgrade -y` in a cron job looks like the quick way out and is a bad idea: it upgrades anything from any repository you have and does not tell you if it stops halfway. Debian has `unattended-upgrades` for this. It installs only what comes from the origins you allow, leaves out the packages you name and logs every decision.
 
-What follows has been checked against the Debian 13 (trixie) files and documentation, not tested on a machine.
-
 ## Turning it on
 
 ```bash

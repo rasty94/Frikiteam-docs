@@ -78,8 +78,6 @@ curl -v http://localhost:8080/health
 
 Si el pod está en `CrashLoopBackOff` y los eventos no mencionan ninguna probe, deja los tiempos como están: la aplicación se cae sola.
 
-Sin probar en un clúster: contrastado con la documentación de Kubernetes.
-
 ## Para seguir
 
 La [página de probes de la documentación](https://docs.frikiteam.es/doc/kubernetes/probes/) tiene la tabla de problemas habituales. Si aún estás montando tu primer despliegue, empieza por [Kubernetes desde cero](kubernetes_base.md).

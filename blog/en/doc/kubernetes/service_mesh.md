@@ -57,8 +57,6 @@ spec:
 
 If you apply this from the start, you instantly cut off clients that are not in the mesh.
 
-Untested on a cluster: the steps come from the documentation.
-
 ## Where to go next
 
 The [full comparison in the documentation](https://docs.frikiteam.es/en/doc/kubernetes/service_mesh/) has the installation of all three, authorization policies and traffic splitting. Before installing anything, read the [Istio ambient guide](https://istio.io/latest/docs/ambient/getting-started/).

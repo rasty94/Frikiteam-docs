@@ -70,8 +70,6 @@ The best evidence is usually the one that is no longer on the machine. Whoever h
 
 The other thing is the USB stick: AVML downloaded, your trusted binaries and a full rehearsal on a throwaway machine. Nobody compiles anything at three in the morning.
 
-The examples have not been tested end to end. Try them somewhere you can afford to break.
-
 ## Where to go next
 
 Chain of custody, the timeline, YARA and the Volatility plugins are on the [full documentation page](https://docs.frikiteam.es/en/doc/cybersecurity/forense_digital/). How to run the rest of the incident, who decides what and when to contain, is in [Incident response](respuesta_incidentes.md).

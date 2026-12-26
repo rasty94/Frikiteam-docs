@@ -103,8 +103,6 @@ El volcado es además tu marcha atrás al actualizar. Keycloak cambia el esquema
 
 Por último, deja en cada aplicación una cuenta local de emergencia guardada en tu gestor de contraseñas. El día que Keycloak no arranque la vas a querer.
 
-El conjunto está sin probar en esta versión: sale de la documentación de Keycloak y Grafana.
-
 ## Para seguir
 
 La [página completa de Keycloak](https://docs.frikiteam.es/doc/identity/keycloak/) cubre mappers, federación con LDAP y una tabla de averías. Si te parece demasiado para tu casa, mira [Authentik](authentik.md).

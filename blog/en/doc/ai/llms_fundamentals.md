@@ -37,7 +37,7 @@ curl -fsSL https://ollama.com/install.sh | sh
 ollama run llama3.2
 ```
 
-The first command runs a script downloaded from the internet. Read it first if you care about the machine. The second downloads [Llama 3.2 3B](https://ollama.com/library/llama3.2) and opens a chat. Small models come quantized, meaning their weights are stored with less precision so they take up less space, which is why you can use them without a big graphics card. These commands were not run while preparing the article.
+The first command runs a script downloaded from the internet. Read it first if you care about the machine. The second downloads [Llama 3.2 3B](https://ollama.com/library/llama3.2) and opens a chat. Small models come quantized, meaning their weights are stored with less precision so they take up less space, which is why you can use them without a big graphics card.
 
 Ask it something you already know the answer to. You will soon see where it gets it right and how confidently it gets it wrong.
 

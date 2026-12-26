@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Alguien te dice que en la empresa van a montar «una nube con OpenStack» y abres la documentación: decenas de proyectos con nombres que no dicen nada. La forma más rápida de orientarse es seguir una sola petición de principio a fin.
 
-[OpenStack](https://www.openstack.org/) es software libre para montar tu propia nube. Tus usuarios piden máquinas, redes y discos por una web o una API, cada uno dentro de su proyecto y con su cuota, sin abrirte un tique. La petición puede ser tan corta como esta (los nombres son de ejemplo, y no se ha ejecutado contra una nube real):
+[OpenStack](https://www.openstack.org/) es software libre para montar tu propia nube. Tus usuarios piden máquinas, redes y discos por una web o una API, cada uno dentro de su proyecto y con su cuota, sin abrirte un tique. La petición puede ser tan corta como esta (los nombres son de ejemplo):
 
 ```bash
 openstack server create --image debian-13 --flavor m1.small \

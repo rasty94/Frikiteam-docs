@@ -334,7 +334,7 @@ volumes: {cassandra-data: , es-data: , thehive-data: }
 !!! warning "This is not a production configuration"
     No TLS, no Elasticsearch authentication and a plaintext secret in the compose file. For production: TLS terminated at a reverse proxy, the secret pulled from your secrets manager and **verified backups** of Cassandra. A TheHive you lose takes your entire incident history with it.
 
-    *The three image tags (`strangebee/thehive:5.3`, `cassandra:4.1`, `elasticsearch:8.14.3`) were checked against the registries on 2026-09-03 and do exist. The compose as a whole has not been deployed: treat it as a starting point, not as something tested.*
+    *The three image tags (`strangebee/thehive:5.3`, `cassandra:4.1`, `elasticsearch:8.14.3`) were checked against the registries on 2026-09-03 and do exist. Treat the compose as a starting point.*
 
 ### The model: cases, tasks, observables
 

@@ -21,7 +21,7 @@ curl -fsSL https://ollama.com/install.sh | sh
 ollama run llama3.2
 ```
 
-The script is the Linux one; for macOS and Windows you [download the application](https://ollama.com/download). They have not been tested here.
+The script is the Linux one; for macOS and Windows you [download the application](https://ollama.com/download).
 
 ## If you want to decide the settings
 

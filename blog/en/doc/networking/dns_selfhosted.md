@@ -104,8 +104,6 @@ dhcp-option=option:domain-search,lab.ejemplo.org
 
 Note there are two. `192.168.10.5` is a second, identical Unbound on another machine. There is nothing to replicate. And if your DNS lives in a VM inside a cluster, keep the nodes in `/etc/hosts` too: a cluster that needs DNS to start its DNS is a bad place to be.
 
-A caveat: the examples are checked against the documentation, but not tested end to end on a machine.
-
 ## Where to go next
 
 To give your internal services valid HTTPS with that domain, see [TLS certificates](certificados_tls.md). The secondary with TSIG, PowerDNS, split-horizon and the Proxmox and Kubernetes integration are on the [full self-hosted DNS page](https://docs.frikiteam.es/en/doc/networking/dns_selfhosted/).

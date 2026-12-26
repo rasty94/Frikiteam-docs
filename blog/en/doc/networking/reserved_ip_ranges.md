@@ -54,8 +54,6 @@ And for writing documentation or examples there are `192.0.2.0/24`, `198.51.100.
 
 In IPv6 the equivalent of private addresses is ULA, which in practice starts with `fd`. Generate the next 40 bits at random, as [RFC 4193](https://www.rfc-editor.org/rfc/rfc4193) asks, and you will avoid the `fd00::/48` anyone would pick.
 
-The Docker configuration in this article is untested on a machine.
-
 ## Where to go next
 
 If you have to slice up your block, continue with [VLSM](vlsm_profundidad.md). The list of reserved ranges, with their RFCs and the setup on Cisco, netplan and Windows, is on the [full reserved ranges page](https://docs.frikiteam.es/en/doc/networking/reserved_ip_ranges/).

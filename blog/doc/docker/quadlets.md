@@ -104,7 +104,7 @@ Si la imagen de esa etiqueta cambia en el registro, Podman la descarga y reinici
 
 Aquí elegiría con cuidado. Con una etiqueta fija como `1.4.2` no hay nada que actualizar, y con `latest` aceptas cualquier cambio a cualquier hora. Para lo de casa, una etiqueta de versión menor suele ser buen punto medio. Para lo que no puede caerse, actualiza tú.
 
-Los ejemplos están contrastados con la documentación de Podman, sin una ejecución propia detrás: pruébalos primero en una máquina que puedas romper. Y no metas contraseñas en `Environment=`, porque se leen con `podman inspect`; usa `Secret=`.
+Prueba primero los ejemplos en una máquina que puedas romper. Y no metas contraseñas en `Environment=`, porque se leen con `podman inspect`; usa `Secret=`.
 
 ## Para seguir
 

@@ -60,8 +60,6 @@ Y un error que rompe cosas: bloquear ICMPv6 entero, como se hacía con el ping. 
 
 No desactivaría IPv6 solo porque incomoda. Escribiría las mismas reglas para los dos protocolos, probaría los puertos desde fuera por IPv6 y publicaría el registro AAAA al final, cuando lo anterior esté hecho. Si en tu red no tienes IPv6 ni lo vas a tener a corto plazo, basta con entender las `fe80` y no alarmarte al verlas.
 
-Los ejemplos no están probados de principio a fin. Ensáyalos donde puedas romper algo.
-
 ## Para seguir
 
 Los tipos de dirección, multicast y los mecanismos de transición están en la [página completa de la documentación](https://docs.frikiteam.es/doc/networking/ipv6_addressing/). Para entender cómo se encuentran los vecinos sin ARP, mira [ICMP, ARP y NDP](protocolos_icmp_arp_ndp.md).

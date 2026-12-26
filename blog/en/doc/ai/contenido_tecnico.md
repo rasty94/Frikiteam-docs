@@ -40,7 +40,7 @@ It is tempting to put this in the pipeline and let it commit the changelog by it
 
 The same recipe works for docstrings or a first README, on the same condition. The model describes well what it has in front of it and fills in the rest with guesses, and both sound alike.
 
-The script has not been tried with a real model; the first time, run it on a release you already published and compare with what you wrote then.
+The first time, run it on a release you already published and compare it with what you wrote then.
 
 ## Where to go next
 

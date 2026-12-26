@@ -67,7 +67,7 @@ Las tres opciones terminan en un `Secret` normal dentro del cluster. Quien pueda
 
 Y si una contraseña se filtra, cambiar la clave de cifrado no basta. Cámbiala en la base de datos o en el servicio que la usa, porque el valor antiguo ya está fuera.
 
-Los comandos no están probados en una máquina; ensáyalos primero con un valor inventado.
+Ensaya los comandos primero con un valor inventado.
 
 ## Para seguir
 

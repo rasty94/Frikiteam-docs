@@ -12,7 +12,7 @@ For a volume to be visible over NFS three things have to be true: it hangs from 
 
 ## The whole path
 
-These commands have not been tested on an array; they follow the [CLI reference](https://docs.netapp.com/us-en/ontap-cli/) and are worth checking against the help (`?`) of your version. You run them over SSH against cluster management:
+It is worth checking these commands against the [CLI reference](https://docs.netapp.com/us-en/ontap-cli/) and the help (`?`) of your version. You run them over SSH against cluster management:
 
 ```text
 volume create -vserver svm1 -volume vol_datos -aggregate aggr1_nodo1 -size 500GB -junction-path /vol_datos

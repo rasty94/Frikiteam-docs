@@ -61,8 +61,6 @@ Keep in mind that the copy is still a Kubernetes Secret, so the encryption at re
 
 What no tool solves is the inventory. Before choosing, write down which secrets you have, who uses them and how each one is changed. If there is one you don't know how to change without stopping the service, start with that one.
 
-The commands have not been tested on a machine; they were checked against the documentation.
-
 ## Where to go next
 
 If you deploy with GitOps, read [secrets in GitOps with SOPS, Sealed Secrets and ESO](secrets_gitops.md). The full comparison is on the [secrets management page](https://docs.frikiteam.es/en/doc/cybersecurity/gestion_secretos/).

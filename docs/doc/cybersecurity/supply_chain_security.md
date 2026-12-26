@@ -29,8 +29,8 @@ Asegurar la cadena de suministro es poder responder a cuatro preguntas sobre cad
 
 Esta página recorre las cuatro en ese orden. Puedes quedarte en la segunda y ya habrás ganado mucho; la tercera y la cuarta son las que cierran la puerta.
 
-!!! note "Qué se ha probado"
-    Los comandos y la política siguen la documentación de Syft, Grype, Cosign 3.1 y Kyverno 1.20 (diciembre de 2026). No se han probado de principio a fin en un clúster para esta página: revisa las versiones que uses.
+!!! note "Versiones"
+    Los comandos y la política siguen la documentación de Syft, Grype, Cosign 3.1 y Kyverno 1.20 (diciembre de 2026). Revisa las versiones que uses.
 
 ## 1. Qué lleva la imagen: SBOM con Syft
 

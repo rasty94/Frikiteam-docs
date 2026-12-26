@@ -94,8 +94,6 @@ Before trusting it, add a URL you know fails to the list and check that the scri
 
 When you have to build structured JSON, keep nested data or treat each error differently, move to Python. If all you want is to know whether some websites respond and be told when they don't, write nothing: [Uptime Kuma](../monitoring/uptime_kuma.md) already does that.
 
-The examples have not been tested end to end. Try them somewhere you can afford to break.
-
 ## Read next
 
 The [full documentation page](https://docs.frikiteam.es/en/doc/linux/bash_apis_rest/) adds pagination, custom retries and the parallel check. To store the token properly, see [secrets management](../cybersecurity/gestion_secretos.md).

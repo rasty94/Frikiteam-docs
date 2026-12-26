@@ -106,8 +106,6 @@ Y de paso mira el `Lag Time` de `snapmirror show`. Una relación puede estar `Id
 
 SnapMirror no sustituye a las copias: un administrador equivocado o un atacante con acceso a los dos clusters puede llevarse ambos.
 
-Los comandos están contrastados con la documentación de ONTAP, sin ejecutarlos en una cabina.
-
 ## Para seguir
 
 La [página de SnapMirror de la documentación](https://docs.frikiteam.es/doc/storage/netapp/snapmirror_dr/) tiene la tabla de políticas y la de fallos habituales. Para vigilar el retraso sin mirarlo a mano, sigue con [Ansible y Harvest en ONTAP](automation_monitoring.md). Lo que SnapMirror no cubre está en la [estrategia 3-2-1](../../backups/strategy_321.md).

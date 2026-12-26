@@ -94,8 +94,6 @@ Antes de fiarte, mete en la lista una URL que sepas que falla y comprueba que el
 
 Cuando tengas que construir JSON con estructura, guardar datos anidados o tratar cada error de una manera, pásate a Python. Si solo quieres saber si unas webs responden y que te avisen, no escribas nada: [Uptime Kuma](../monitoring/uptime_kuma.md) ya lo hace.
 
-Los ejemplos no están probados de principio a fin. Ensáyalos donde puedas romper algo.
-
 ## Para seguir
 
 La [página completa de la documentación](https://docs.frikiteam.es/doc/linux/bash_apis_rest/) añade paginación, reintentos propios y el chequeo en paralelo. Para guardar el token como es debido, [gestión de secretos](../cybersecurity/gestion_secretos.md).

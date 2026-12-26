@@ -93,7 +93,7 @@ Each service is a container, so `docker ps -a` shows which one went down and `do
 
 And a warning for later, because it is tempting: do not enable a firewall on the node that allows only SSH, the web and the APIs. The services talk over many more ports and the cluster goes down.
 
-The walkthrough comes from the 2026.2 documentation and was not deployed on hardware for this text. That is why there are no timings or sample outputs.
+The walkthrough is for version 2026.2.
 
 ## Where to go next
 

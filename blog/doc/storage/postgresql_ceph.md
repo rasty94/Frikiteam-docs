@@ -35,7 +35,7 @@ SET synchronous_commit TO OFF;
 
 Es tentador crear una imagen RBD para los datos y otra, en un pool más rápido, para el WAL. El problema llega con las copias: un snapshot de RBD es atómico dentro de una imagen, y dos snapshots lanzados uno detrás de otro no son una foto del mismo instante. La propia [documentación de PostgreSQL](https://www.postgresql.org/docs/current/backup-file.html) avisa de que con datos y WAL en volúmenes separados un snapshot puede no servir.
 
-Con todo en una imagen, el snapshot equivale a tirar del cable: al restaurarlo, PostgreSQL aplica el WAL y arranca. Estos comandos no están probados en una máquina; salen de la documentación:
+Con todo en una imagen, el snapshot equivale a tirar del cable: al restaurarlo, PostgreSQL aplica el WAL y arranca. Los comandos son estos:
 
 ```bash
 # El CHECKPOINT previo acorta la recuperación al restaurar

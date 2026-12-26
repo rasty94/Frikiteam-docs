@@ -92,8 +92,6 @@ Amplíalas con tickets reales, sin datos personales, y añade cada fallo que apa
 
 Si después de ejemplos claros sigue fallando en lo mismo, prueba un modelo mayor antes de escribir un prompt de dos pantallas. Y el texto del ticket lo escribe un desconocido: puede traer instrucciones dentro. Con el esquema lo peor que consigue es una categoría equivocada, así que no conectes esa categoría a nada destructivo.
 
-El script no está probado contra un Ollama en marcha; las llamadas se han contrastado con la documentación.
-
 ## Para seguir
 
 La [página de prompt engineering](https://docs.frikiteam.es/doc/ai/prompt_engineering/) desarrolla chain-of-thought, roles y encadenado de prompts. Si todavía no tienes un modelo local, empieza por [Ollama](ollama_basics.md).

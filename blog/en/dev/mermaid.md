@@ -43,7 +43,7 @@ The usual cause is a reserved character inside a node. Put the label in quotes, 
 
 If `mmdc` doesn't even start in a container or in CI, what is failing is Chromium. The repository passes it `-p puppeteer-config.json` with `--no-sandbox`. Use it only to render your own diagrams in a disposable environment, because it turns off a browser protection.
 
-The single-diagram snippets are checked against the documentation, untested; the script and the CI job are the ones in this repository.
+The script and the CI job are the ones in this repository.
 
 ## Where to go next
 

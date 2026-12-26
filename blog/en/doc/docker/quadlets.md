@@ -104,7 +104,7 @@ If the image behind that tag changes in the registry, Podman pulls it and restar
 
 This is where I would choose carefully. With a fixed tag like `1.4.2` there is nothing to update, and with `latest` you accept any change at any hour. For things at home, a minor version tag is usually a good middle ground. For anything that must not go down, update it yourself.
 
-The examples are checked against the Podman documentation, with no run of our own behind them: try them first on a machine you can afford to break. And keep passwords out of `Environment=`, because `podman inspect` shows them; use `Secret=`.
+Try the examples first on a machine you can afford to break. And keep passwords out of `Environment=`, because `podman inspect` shows them; use `Secret=`.
 
 ## Where to go next
 

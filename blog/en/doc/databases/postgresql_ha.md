@@ -91,4 +91,4 @@ One last thing. Before any maintenance that restarts PostgreSQL, `patronictl pau
 
 The full configuration, PgBouncer, the monitoring queries and the test ladder are in the [full documentation page](https://docs.frikiteam.es/en/doc/databases/postgresql_ha/). For what HA does not cover, [Secure Backup](../cybersecurity/backup_seguro.md).
 
-This configuration has not been deployed: rehearse it with the tests above before trusting it.
+Rehearse the configuration with the tests above before trusting it.

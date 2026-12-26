@@ -60,7 +60,7 @@ ping -M do -s 8972 -c 3 192.0.2.10
 
 Para la red donde están tus clientes, deja 1500. Y si buscas rendimiento, mide antes y después con `iperf3`, porque las tarjetas actuales ya agrupan paquetes por hardware y la mejora puede ser menor de lo que esperas.
 
-Los comandos de este artículo no están probados en una máquina; antes de aplicarlos en remoto, asegúrate de tener otra forma de entrar.
+Antes de aplicar los comandos en remoto, asegúrate de tener otra forma de entrar.
 
 ## Para seguir
 

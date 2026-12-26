@@ -99,8 +99,6 @@ Las métricas te dicen que algo va mal. Si después pasas el rato haciendo `kube
 
 Las trazas las dejaría para cuando tengas varios servicios que se llaman entre sí y no sepas cuál es el lento. Exigen instrumentar el código con OpenTelemetry. Si eliges Jaeger, que sea la v2, porque [la v1 ya no recibe actualizaciones](https://www.jaegertracing.io/download/).
 
-Sin probar en un clúster: el chart y sus valores están contrastados con la documentación.
-
 ## Para seguir
 
 La [página completa del stack de observabilidad](https://docs.frikiteam.es/doc/monitoring/observability_stack/) tiene la instalación de Loki, Jaeger y el Collector, además de reglas y consultas. Antes de dar por buena tu monitorización, piensa en cómo [respaldar el clúster](../backups/kubernetes_backup.md).

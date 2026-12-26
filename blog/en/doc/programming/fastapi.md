@@ -115,8 +115,6 @@ Start with one and measure. Each worker loads the whole application, so four wor
 
 And before adding processes, make sure you do not have a blocking call inside an `async` route. More workers will not fix that.
 
-These files have not been tested end to end on a server: they come from the FastAPI, uvicorn and Podman documentation.
-
 ## Keep going
 
 The [full FastAPI page](https://docs.frikiteam.es/en/doc/programming/fastapi/) adds the Traefik and HAProxy examples, the GitHub Actions pipeline and a troubleshooting table. For the service itself, [Quadlets](../docker/quadlets.md).

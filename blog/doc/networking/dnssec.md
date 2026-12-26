@@ -65,8 +65,6 @@ Hay dos momentos delicados. El primero es cambiar de proveedor de DNS con el DS 
 
 Antes de migrar de proveedor, el mismo orden: fuera DS, esperar, mover, volver a firmar.
 
-Los comandos salen de la documentación y no están probados de principio a fin: pásalos antes por una máquina de pruebas.
-
 ## Para seguir
 
 Si todavía no tienes tu zona montada, empieza por el [DNS propio](dns_selfhosted.md). Los tipos de registro, NSEC3 y la rotación de claves están en la [página de DNSSEC de la documentación](https://docs.frikiteam.es/doc/networking/dnssec/).

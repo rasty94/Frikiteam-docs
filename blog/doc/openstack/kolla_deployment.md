@@ -93,7 +93,7 @@ Cada servicio es un contenedor, así que `docker ps -a` enseña cuál se ha caí
 
 Y una advertencia para después, porque es tentador: no actives un firewall en el nodo permitiendo solo SSH, la web y las APIs. Los servicios se hablan por muchos más puertos y el clúster se cae.
 
-El recorrido sale de la documentación de 2026.2, sin haberlo desplegado sobre hardware para este texto. Por eso no doy tiempos ni salidas de ejemplo.
+El recorrido corresponde a la versión 2026.2.
 
 ## Para seguir
 

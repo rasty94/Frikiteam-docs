@@ -104,8 +104,6 @@ dhcp-option=option:domain-search,lab.ejemplo.org
 
 Fíjate en que van dos. El `192.168.10.5` es un segundo Unbound, idéntico, en otra máquina. No hay nada que replicar. Y si tu DNS vive en una VM de un clúster, deja los nodos también en `/etc/hosts`: un clúster que necesita DNS para arrancar el DNS es un mal sitio donde estar.
 
-Un aviso: los ejemplos están contrastados con la documentación, pero no probados de principio a fin en una máquina.
-
 ## Para seguir
 
 Para que tus servicios internos tengan HTTPS válido con ese dominio, mira los [certificados TLS](certificados_tls.md). El secundario con TSIG, PowerDNS, split-horizon y la integración con Proxmox y Kubernetes están en la [página completa de DNS propio](https://docs.frikiteam.es/doc/networking/dns_selfhosted/).

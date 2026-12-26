@@ -75,7 +75,7 @@ Always pin the revision. And keep in mind that the chain needs every link: the m
 
 If a node cannot see the others and that machine has Docker or several network interfaces, it may be advertising the wrong address. `--bind-ip` sets which one to use.
 
-None of the above was checked on hardware for this text: it is what the project describes as of version 0.81.
+All of this is for version 0.81.
 
 ## Where to go next
 

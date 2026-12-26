@@ -76,8 +76,6 @@ Son objetivos de ejemplo, no resultados de ningún producto. Parte de lo que con
 
 Deja un `ping` continuo, apaga el router activo y cuenta cuánto tarda en volver el tráfico. Comprueba además si las sesiones abiertas, como una descarga o un SSH, sobreviven al salto. Hazlo tres veces y en un horario en el que un fallo no moleste a nadie.
 
-Un aviso: los ejemplos están contrastados con la documentación, pero no probados de principio a fin en una máquina.
-
 ## Para seguir
 
 La [plantilla completa](https://docs.frikiteam.es/doc/networking/vrouter_benchmark_template/) trae la tabla para varias corridas, perfiles de objetivos para casa, pyme e ISP y un modelo de informe. Si todavía estás eligiendo, tienes el [repaso a los routers virtuales](vrouters.md).

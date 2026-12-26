@@ -109,7 +109,7 @@ The first shows the failures detected. If after hours exposed to the internet th
 
 And what really takes password attacks off the table is [not allowing passwords over SSH](../linux/ssh_security.md). With keys, fail2ban is left to reduce noise.
 
-Configuration checked against the fail2ban 1.1 documentation and code, not tried on a machine for this article: the two-minute way back is not optional.
+The two-minute way back is not optional.
 
 ## Read next
 

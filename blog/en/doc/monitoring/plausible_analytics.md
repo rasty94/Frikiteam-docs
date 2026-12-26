@@ -59,8 +59,6 @@ docker compose up -d
 
 The first time it asks you to create an account. Do it as soon as it is online. From then on registration is limited to invitations, which is the default.
 
-This recipe has not been tried on a server: it follows the repository guide and its wiki.
-
 ## Put it on your website
 
 Add the site in the dashboard and it will give you a snippet for the `<head>`. Copy the one your instance shows, not one from a tutorial. If your site runs on MkDocs Material, it goes in a custom analytics partial; the [documentation explains it](https://squidfunk.github.io/mkdocs-material/setup/setting-up-site-analytics/).

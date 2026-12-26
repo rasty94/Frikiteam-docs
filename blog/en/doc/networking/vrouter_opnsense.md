@@ -50,8 +50,6 @@ Before a major version, download that file and take a snapshot of the machine. A
 
 If the firewall cannot stop, you run two with CARP virtual addresses, state synchronization over a dedicated interface and configuration replication from the first to the second. I would not start there. First I want a backup I know how to restore and rules I understand.
 
-The steps come from the official documentation and have not been walked through on a fresh install.
-
 ## Keep going
 
 - [The full OPNsense page](https://docs.frikiteam.es/en/doc/networking/vrouter_opnsense/), with common risks and a checklist

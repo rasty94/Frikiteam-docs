@@ -100,8 +100,6 @@ curl https://dex.example.com/dex/.well-known/openid-configuration
 
 If it returns JSON with the `issuer` you expect, try logging in with an ordinary user. Then look at what the application received: email and groups are what usually go missing, and permissions depend on them. Keep a local admin account in Grafana until all of this works.
 
-The configuration was checked against Dex's documentation and code, with no test against a real Keystone.
-
 ## Further reading
 
 The [Dex page in the documentation](https://docs.frikiteam.es/en/doc/identity/dex/) has the OIDC flow diagrams and the integration checklist. If you found yourself missing user management while reading, [Authentik](authentik.md) is your next article.

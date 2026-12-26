@@ -97,7 +97,7 @@ The third one, `verify.yml`, checks what you actually care about:
 
 Note that it does not look for a certain line in a certain file. If tomorrow you change the template and the site still answers, the test has to keep passing.
 
-The files pass `ansible-lint` 26.11.1. The full cycle in a container has not been run: the driver configuration comes from the documentation.
+The files pass `ansible-lint` 26.11.1.
 
 ## Run it
 

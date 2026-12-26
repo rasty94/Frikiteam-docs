@@ -87,8 +87,6 @@ kubectl logs <name> --previous
 
 When you are done, `kind delete cluster` removes everything.
 
-The manifests and commands are untested on a machine; they have been reviewed against the documentation.
-
 ## Where to go next
 
 The [Kubernetes page in the documentation](https://docs.frikiteam.es/en/doc/kubernetes/kubernetes_base/) goes over the cluster architecture and the concepts left out here. The next practical step is [probes](probes.md), and for a cluster at home, [k3s with Ingress and cert-manager](k3s_ingress_certmanager.md).

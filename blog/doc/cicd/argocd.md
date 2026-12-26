@@ -79,7 +79,7 @@ Argo CD revisa el repositorio cada pocos minutos. Si la espera molesta, un webho
 
 El proyecto `default` permite desplegar desde cualquier repositorio a cualquier namespace. Para varios equipos o entornos, crea un `AppProject` que limite orígenes y destinos. Y no guardes secretos en claro en ese repositorio: decide cómo los vas a [cifrar o traer de fuera](../cybersecurity/secrets_gitops.md) antes de que haga falta el primero.
 
-Estos manifiestos están contrastados con la documentación y sin probar en un clúster. Empieza por uno que puedas romper.
+Empieza por un clúster que puedas romper.
 
 ## Para seguir
 

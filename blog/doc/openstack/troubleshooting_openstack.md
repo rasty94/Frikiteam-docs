@@ -73,8 +73,6 @@ Editar el fichero dentro del contenedor dura hasta el siguiente arranque.
 
 Y una advertencia para las prisas: con la instancia en `ERROR` es tentador borrar ports o forzar estados de volúmenes. Forzar un estado cambia la base de datos, no lo que pasa en el hipervisor, y puede dejarte dos sitios escribiendo en el mismo disco.
 
-Las órdenes no están probadas en un clúster: se han contrastado con la documentación y el código de OpenStack.
-
 ## Para seguir
 
 La [guía completa de troubleshooting](https://docs.frikiteam.es/doc/openstack/troubleshooting_openstack/) recorre Keystone, Neutron, Cinder, Glance y Heat. Para lo que conviene vigilar antes de que falle, [operaciones de día 2](day2.md).

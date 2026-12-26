@@ -87,8 +87,6 @@ kubectl logs <nombre> --previous
 
 Cuando termines, `kind delete cluster` lo borra todo.
 
-Los manifiestos y comandos están sin probar en una máquina; se han revisado contra la documentación.
-
 ## Para seguir
 
 La [página de Kubernetes de la documentación](https://docs.frikiteam.es/doc/kubernetes/kubernetes_base/) repasa la arquitectura del clúster y los conceptos que han quedado fuera. El siguiente paso práctico son las [probes](probes.md), y para un clúster en casa, [k3s con Ingress y cert-manager](k3s_ingress_certmanager.md).

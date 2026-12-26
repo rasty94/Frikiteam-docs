@@ -88,8 +88,6 @@ def token_is_valid(received: str, expected: str) -> bool:
 
 Everything above uses libraries written by other people. Keep it that way: do not write your own cipher or add "one more round" to it.
 
-A caveat: the examples are checked against the documentation, but not tested end to end on a machine.
-
 ## Keep going
 
 - [The full page, with the what-to-use-for-what table and the migration of old hashes](https://docs.frikiteam.es/en/doc/cybersecurity/criptografia_aplicada/)

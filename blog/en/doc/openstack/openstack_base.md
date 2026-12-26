@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Someone tells you the company is going to build "a cloud with OpenStack" and you open the documentation: dozens of projects with names that say nothing. The quickest way to find your bearings is to follow a single request from start to finish.
 
-[OpenStack](https://www.openstack.org/) is free software for building your own cloud. Your users ask for machines, networks and disks through a web UI or an API, each inside their project and with their quota, without opening a ticket with you. The request can be as short as this (the names are examples, and it has not been run against a real cloud):
+[OpenStack](https://www.openstack.org/) is free software for building your own cloud. Your users ask for machines, networks and disks through a web UI or an API, each inside their project and with their quota, without opening a ticket with you. The request can be as short as this (the names are examples):
 
 ```bash
 openstack server create --image debian-13 --flavor m1.small \

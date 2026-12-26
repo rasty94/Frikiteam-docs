@@ -73,8 +73,6 @@ Editing the file inside the container lasts until the next start.
 
 And a warning for when you are in a hurry: with the instance in `ERROR` it is tempting to delete ports or force volume states. Forcing a state changes the database, not what happens on the hypervisor, and it can leave two places writing to the same disk.
 
-The commands have not been tested on a cluster: they were checked against the OpenStack documentation and source code.
-
 ## Keep going
 
 The [full troubleshooting guide](https://docs.frikiteam.es/en/doc/openstack/troubleshooting_openstack/) walks through Keystone, Neutron, Cinder, Glance and Heat. For what to watch before it fails, [day 2 operations](day2.md).

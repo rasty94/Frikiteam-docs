@@ -78,7 +78,7 @@ El crecimiento automático va en [su propio módulo](https://docs.ansible.com/pr
 
 > Aquí hay una trampa. Si el volumen crece solo por encima de 550 GB, el playbook sigue diciendo 500 y en la siguiente ejecución intentará encogerlo, porque la diferencia pasa del 10 % que el módulo tolera por defecto. Antes de relanzar, actualiza `size`. Y pasa siempre `--check --diff` primero.
 
-El playbook está contrastado con el código de la colección, sin lanzarlo contra una cabina. Pruébalo en un volumen que no le importe a nadie.
+Prueba el playbook en un volumen que no le importe a nadie.
 
 ## Que mire otro
 

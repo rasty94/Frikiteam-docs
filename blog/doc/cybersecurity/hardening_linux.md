@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Acabas de instalar el servidor y quieres ponerle ya lo que venía a hacer. Si lo dejas para después, el endurecimiento no llega nunca, y las listas de ochenta puntos que circulan por ahí tampoco ayudan: aplicadas de golpe rompen cosas y no sabes cuál de ellas ha sido.
 
-Yo lo haría en este orden, comprobando cada paso antes del siguiente. Los ejemplos son para Debian y Ubuntu, con las diferencias de RHEL y Rocky donde importan, y están contrastados con la documentación, sin probar en una máquina.
+Yo lo haría en este orden, comprobando cada paso antes del siguiente. Los ejemplos son para Debian y Ubuntu, con las diferencias de RHEL y Rocky donde importan.
 
 ## Parches, y que sigan llegando
 

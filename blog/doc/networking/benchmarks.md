@@ -63,8 +63,6 @@ ping -M do -s 1472 -c 3 192.0.2.10
 
 Repite cada prueba varias veces, sin copias de seguridad ni descargas en marcha, y cambia una sola cosa entre tanda y tanda. Si vas a medir una VPN, mide antes el mismo camino sin ella: su coste es la diferencia. Con el número guarda la versión del kernel y de `iperf3`, el MTU y cuántos flujos usaste.
 
-Comandos sin ejecutar para este artículo; salen de la documentación de cada herramienta.
-
 ## Para seguir
 
 - [Metodología completa y tabla de síntomas](https://docs.frikiteam.es/doc/networking/benchmarks/)

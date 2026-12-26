@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Lanzaste el script dentro de un `tmux`, o con un `nohup` que «de momento» funcionaba. Un día el servidor se reinicia, el script no vuelve y nadie se entera hasta que alguien pregunta por qué no hay copias desde hace tres semanas. Al investigar no hay logs ni código de salida.
 
-systemd ya está supervisando todo lo demás que corre en esa máquina. Meter tu script en ese circuito cuesta un fichero de texto. Los ejemplos están contrastados con la documentación, sin probar en una máquina.
+systemd ya está supervisando todo lo demás que corre en esa máquina. Meter tu script en ese circuito cuesta un fichero de texto.
 
 ## El fichero mínimo
 

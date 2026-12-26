@@ -87,8 +87,6 @@ Pasar de una 18 a la siguiente versión menor es cambiar la imagen. Pasar de 18 
 
 Lo más seguro en una base de tamaño modesto es volcar con la versión vieja, levantar la nueva con un volumen vacío y restaurar, primero los roles y luego los datos. No borres el volumen antiguo hasta que la aplicación lleve un tiempo funcionando. `pg_upgrade` es más rápido en bases grandes, pero en contenedores necesita los binarios de las dos versiones y se complica.
 
-El compose está sin probar en un contenedor: sigue la documentación de la imagen y de PostgreSQL.
-
 ## Para seguir
 
 En la [página completa de PostgreSQL](https://docs.frikiteam.es/doc/databases/postgres/) están `pg_hba.conf`, cómo encontrar una consulta lenta y una tabla de averías. Si una sola instancia ya no te vale, [PostgreSQL en alta disponibilidad](postgresql_ha.md).

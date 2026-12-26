@@ -77,4 +77,4 @@ And if these two rules work for you, do not write twenty more in one go. Watch f
 
 Log collection, file monitoring, agent groups and retention are in the [full documentation page](https://docs.frikiteam.es/en/doc/monitoring/wazuh_logs/). What to do when the alert is real, in [Incident Response](../cybersecurity/respuesta_incidentes.md).
 
-These rules are untested on a manager: run them through `wazuh-logtest` first.
+Run the rules through `wazuh-logtest` first.

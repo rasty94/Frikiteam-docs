@@ -67,8 +67,6 @@ The local API asks for no password. With that change, anyone who reaches the por
 
 Watch out with the official Docker image too: inside the container it already listens on every interface, so whatever you publish with `-p` is just as exposed. With `-p 127.0.0.1:11434:11434` it stays on your machine.
 
-The commands have not been tested on a machine; they were checked against the Ollama documentation.
-
 ## Where to go next
 
 If the answers come out one word at a time, see [how to tell whether the model fits on the GPU](model_optimization.md). To give it access to your own documents there is [local RAG](rag_basics.md), and the [Ollama page in the documentation](https://docs.frikiteam.es/en/doc/ai/ollama_basics/) covers model management, Docker and Kubernetes.

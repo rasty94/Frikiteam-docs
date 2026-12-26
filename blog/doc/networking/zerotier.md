@@ -58,7 +58,7 @@ drop;
 
 La parte rara tiene explicación. El [motor de reglas](https://docs.zerotier.com/rules/) no guarda estado, así que no sabe que un paquete es la respuesta a tu SSH. Si solo aceptas el puerto 22 de destino, la vuelta se pierde. Por eso se cortan únicamente los intentos de conexión nueva y se deja pasar el resto de TCP. El UDP queda fuera, DNS incluido; añádelo si lo necesitas.
 
-Este conjunto de reglas no está probado en una red real: compruébalo con tus equipos antes de fiarte de él.
+Comprueba estas reglas con tus equipos antes de fiarte de ellas.
 
 ## Si lo tuyo son contenedores
 

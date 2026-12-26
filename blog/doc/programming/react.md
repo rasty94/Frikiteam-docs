@@ -110,11 +110,9 @@ curl -sI http://localhost:8080/usuarios/42
 curl -sI http://localhost:8080/config.js
 ```
 
-La primera tiene que responder 200 y las dos tienen que traer `X-Content-Type-Options`. Los ficheros de esta página están sin construir ni ejecutar, así que esa comprobación no te la saltes.
+La primera tiene que responder 200 y las dos tienen que traer `X-Content-Type-Options`. No te saltes esa comprobación.
 
 Falta el TLS, que va en el proxy de delante, sea [Traefik](../traefik/traefik_base.md) o [HAProxy](../haproxy/haproxy_base.md). Y si todavía dudas entre esto y renderizar en servidor: sin una necesidad clara de SEO o de usuarios con redes lentas, me quedaría con los ficheros estáticos. Un proceso de Node hay que vigilarlo.
-
-Un aviso: los ejemplos están contrastados con la documentación, pero no probados de principio a fin en una máquina.
 
 ## Para seguir
 

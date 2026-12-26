@@ -70,8 +70,6 @@ La mejor evidencia suele ser la que ya no está en la máquina. Los logs locales
 
 Lo otro es el USB: AVML descargado, tus binarios de confianza y un ensayo completo en una máquina de usar y tirar. A las tres de la mañana no se compila nada.
 
-Los ejemplos no están probados de principio a fin. Ensáyalos donde puedas romper algo.
-
 ## Para seguir
 
 La cadena de custodia, la línea temporal, YARA y los plugins de Volatility están en la [página completa de la documentación](https://docs.frikiteam.es/doc/cybersecurity/forense_digital/). Cómo se organiza el resto del incidente, quién decide qué y cuándo se contiene, en [Respuesta a incidentes](respuesta_incidentes.md).

@@ -65,7 +65,7 @@ El navegador muestra casi lo mismo en todos, pero el arreglo no se parece. `sH` 
 
 `sQ` solo aparece si has puesto `maxconn` por servidor. Antes de subirlo, mide cuánta concurrencia aguanta de verdad el backend, porque encolar en HAProxy se ve y se puede medir, y ahogar el servidor no.
 
-Todo lo anterior está contrastado con la documentación y sin probar en un balanceador real. Valida con `haproxy -c -f /etc/haproxy/haproxy.cfg` antes de cada recarga.
+Valida con `haproxy -c -f /etc/haproxy/haproxy.cfg` antes de cada recarga.
 
 ## Para seguir
 

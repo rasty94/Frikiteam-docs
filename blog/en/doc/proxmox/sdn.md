@@ -105,8 +105,6 @@ I would start with VLAN whenever the switch allows it, because every layer of en
 
 Whichever you pick, the final test is the same: migrate a machine from one node to another and check that it is still on its network.
 
-The commands and files come from the documentation and are untested on a cluster.
-
 ## Keep going
 
 - [The full SDN page](https://docs.frikiteam.es/en/doc/proxmox/sdn/), with IPAM, EVPN, firewall and a troubleshooting table

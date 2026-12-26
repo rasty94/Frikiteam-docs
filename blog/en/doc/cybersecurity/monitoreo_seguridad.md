@@ -67,8 +67,6 @@ When something does fire for real, you should already know who looks at it and w
 
 For ordinary machines the usual tool is Wazuh: an agent on each host and a central server that correlates logins, file changes and vulnerabilities. If you are going to install it, bear in mind that [Wazuh 5.0 changes the format of rules and configuration](https://documentation.wazuh.com/current/migration-guide/index.html) compared with the 4.x branch, so many tutorials you find will not work as they are.
 
-The steps are checked against the official chart and rules, but untested on a cluster.
-
 ## Where to go next
 
 For when something fires for real, keep the [incident response playbook](respuesta_incidentes.md) at hand. Custom rules, Prometheus metrics and Wazuh step by step are on the [security monitoring page of the documentation](https://docs.frikiteam.es/en/doc/cybersecurity/monitoreo_seguridad/).

@@ -73,7 +73,7 @@ Necesitas antes el CUDA Toolkit o el SDK de Vulkan, y los binarios quedan en `bu
 
 Si nada de esto te apetece decidirlo, quédate con [Ollama](ollama_basics.md). No tiene mérito pelearse con los ajustes de un modelo que ya te iba bien.
 
-Comandos sin probar en una máquina, contrastados con la documentación del proyecto, que cambia deprisa: si una opción no existe en tu versión, mira `llama-server --help`.
+El proyecto cambia deprisa: si una opción no existe en tu versión, mira `llama-server --help`.
 
 ## Para seguir
 

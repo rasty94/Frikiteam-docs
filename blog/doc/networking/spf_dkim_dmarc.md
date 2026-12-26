@@ -60,7 +60,7 @@ dig +short TXT _dmarc.example.com
 
 Y envía un mensaje a un buzón externo para leer en sus cabeceras el resultado de `spf`, `dkim` y `dmarc`.
 
-Los registros y comandos de aquí no están probados con un dominio real. Y ten presente el límite: esto protege tu dominio exacto, no impide que alguien registre uno parecido.
+Ten presente el límite: esto protege tu dominio exacto, no impide que alguien registre uno parecido.
 
 ## Para seguir
 

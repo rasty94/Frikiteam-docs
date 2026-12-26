@@ -30,7 +30,7 @@ La evaluación de LLMs es crucial porque:
 ## 📊 Benchmarks Estándar
 
 !!! warning "Con Ollama no salen estos benchmarks"
-    MMLU, HellaSwag y TruthfulQA MC1 puntúan cada opción por su probabilidad y necesitan *logprobs*, que el `/v1/completions` de Ollama [no devuelve](https://github.com/ollama/ollama/blob/main/docs/api/openai-compatibility.mdx). Los ejemplos usan el `llama-server` de llama.cpp, [como explica lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness#evaluating-gguf-models-served-by-llamacpp). Sin probar en una máquina.
+    MMLU, HellaSwag y TruthfulQA MC1 puntúan cada opción por su probabilidad y necesitan *logprobs*, que el `/v1/completions` de Ollama [no devuelve](https://github.com/ollama/ollama/blob/main/docs/api/openai-compatibility.mdx). Los ejemplos usan el `llama-server` de llama.cpp, [como explica lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness#evaluating-gguf-models-served-by-llamacpp).
 
 ### MMLU (Massive Multitask Language Understanding)
 ```bash

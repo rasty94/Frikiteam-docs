@@ -66,8 +66,6 @@ Si alguien tiene que acordarse de lanzarlo, el mes de más lío no se lanzará. 
 
 El destino importa tanto como el escaneo. Si quien administra el servidor puede reescribir los informes sobre ese servidor, valen poco. Un bucket con [S3 Object Lock en modo compliance](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) impide borrarlos o sobrescribirlos durante el plazo que fijes, también a la cuenta raíz. Por eso mismo, prueba con un plazo corto antes de poner años.
 
-Los comandos de esta página están contrastados con la documentación, sin ejecutar sobre un host real.
-
 ## Para seguir
 
 Empieza ya, aunque el informe salga feo: el histórico es lo único que no se puede fabricar después. La [página completa de cumplimiento](https://docs.frikiteam.es/doc/cybersecurity/cumplimiento_auditoria/) cubre RGPD en la infraestructura, accesos con auditd, retención de logs y la lista previa a la auditoría. Para aplicar los controles en sí, [hardening de Linux](hardening_linux.md).

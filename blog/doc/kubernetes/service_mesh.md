@@ -57,8 +57,6 @@ spec:
 
 Si aplicas esto de entrada, cortas al instante a los clientes que no estén en el mesh.
 
-Sin probar en un clúster: los pasos salen de la documentación.
-
 ## Para seguir
 
 La [comparativa completa en la documentación](https://docs.frikiteam.es/doc/kubernetes/service_mesh/) tiene la instalación de los tres, políticas de autorización y reparto de tráfico. Antes de instalar nada, la [guía de ambient de Istio](https://istio.io/latest/docs/ambient/getting-started/).

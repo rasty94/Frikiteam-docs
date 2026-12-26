@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 You have just installed the server and want to put on it what it came to do. If you leave hardening for later it never happens, and the eighty-item lists going around do not help either: applied all at once they break things and you do not know which one did it.
 
-I would do it in this order, checking each step before the next. The examples are for Debian and Ubuntu, with the RHEL and Rocky differences where they matter, and have been checked against the documentation, not tested on a machine.
+I would do it in this order, checking each step before the next. The examples are for Debian and Ubuntu, with the RHEL and Rocky differences where they matter.
 
 ## Patches, and keep them coming
 

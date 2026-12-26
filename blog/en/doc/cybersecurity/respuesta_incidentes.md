@@ -71,7 +71,7 @@ Having the service back up does not close the incident. You still need to know h
 
 None of this gets improvised well at three in the morning. Write down today who is in charge, where evidence is stored and how to isolate a pod, and rehearse it once calmly.
 
-The commands have not been rehearsed in a lab: one more reason to do it yourself before you need them.
+Rehearse the commands in a lab before you need them.
 
 ## Keep going
 

@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 You have a server with a freshly installed Debian 13, partitioned the way you wanted, and you want it to be a hypervisor too. It can be done.
 
-If you do not have that reason, use the Proxmox ISO. It is the recommended route and saves you everything that follows. Installing on top of Debian makes sense when you need a partition layout the installer does not give you. This follows the [official guide](https://pve.proxmox.com/wiki/Install_Proxmox_VE_on_Debian_13_Trixie), not tested on a machine here.
+If you do not have that reason, use the Proxmox ISO. It is the recommended route and saves you everything that follows. Installing on top of Debian makes sense when you need a partition layout the installer does not give you. This follows the [official guide](https://pve.proxmox.com/wiki/Install_Proxmox_VE_on_Debian_13_Trixie).
 
 Start from a minimal amd64 Debian, with a static IP, no desktop and administrator access.
 

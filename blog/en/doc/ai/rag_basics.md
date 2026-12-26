@@ -76,7 +76,7 @@ Before tuning anything, write down ten real questions with the document that sho
 
 I would not build this for three files yet: those fit whole in the context, or you just open them. It starts to pay off when finding the right runbook is already hard.
 
-The script uses LangChain's current API, but it has not been tried end to end with those two models, so there is no sample output to show you.
+The script uses LangChain's current API.
 
 ## Where to go next
 

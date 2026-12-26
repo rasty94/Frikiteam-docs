@@ -51,8 +51,6 @@ Muchas guías antiguas hablan de `convert.py` y `./quantize`; esos nombres ya no
 
 La poda y la destilación también reducen modelos, pero implican entrenar. Para ejecutar en casa uno que ya existe no te hacen falta: elige tamaño, cuantización y contexto, por ese orden, y mira `ollama ps` después de cada cambio.
 
-Los ejemplos no están probados de principio a fin. Ensáyalos donde puedas romper algo.
-
 ## Para seguir
 
 - [Optimización de modelos en la documentación](https://docs.frikiteam.es/doc/ai/model_optimization/), con las técnicas que aquí no entran y vLLM para servir a varios usuarios

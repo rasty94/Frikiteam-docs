@@ -82,7 +82,7 @@ Restaurar tiene una trampa. Con AOF activado, Redis carga el AOF e ignora el `du
 
 Redis ha cambiado de licencia más de una vez y desde la versión 8 [ofrece AGPLv3 entre sus opciones](https://redis.io/legal/licenses/). Si quieres una licencia BSD, la alternativa es Valkey, que habla el mismo protocolo. Elige antes de tener datos: Valkey [no puede leer los ficheros de Redis 7.4 o posterior](https://valkey.io/topics/migration/), así que cambiar más tarde obliga a migrar los datos de otra forma.
 
-El compose está contrastado con la documentación y sin levantar; antes de confiarle nada, reinícialo y mira que tus claves siguen ahí.
+Antes de confiarle nada al compose, reinícialo y mira que tus claves siguen ahí.
 
 ## Para seguir
 

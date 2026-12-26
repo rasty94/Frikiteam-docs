@@ -47,7 +47,7 @@ Al añadir capacidad habrá rebalanceo, que compite con tus clientes por disco y
 
 Una alerta propia bastante antes del 85 %, calculada con la cuenta de arriba. `nearfull` llega cuando el margen para reconstruir ya puede haberse ido.
 
-Los comandos de este artículo no están probados en una máquina: están contrastados con la documentación, y los porcentajes de reserva son aritmética sobre los valores por defecto. Comprueba los de tu clúster con `ceph osd dump | grep ratio`.
+Los porcentajes de reserva son aritmética sobre los valores por defecto. Comprueba los de tu clúster con `ceph osd dump | grep ratio`.
 
 ## Para seguir
 

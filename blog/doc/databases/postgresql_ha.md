@@ -91,4 +91,4 @@ Una última cosa. Antes de cualquier mantenimiento que reinicie PostgreSQL, `pat
 
 La configuración completa, PgBouncer, las consultas de monitorización y la escalera de pruebas están en la [página completa de la documentación](https://docs.frikiteam.es/doc/databases/postgresql_ha/). Para lo que HA no cubre, [Backup Seguro](../cybersecurity/backup_seguro.md).
 
-Configuración sin desplegar: ensáyala con las pruebas de arriba antes de confiar en ella.
+Ensaya la configuración con las pruebas de arriba antes de confiar en ella.

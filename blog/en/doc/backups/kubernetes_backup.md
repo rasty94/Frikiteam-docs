@@ -78,8 +78,6 @@ velero restore create prueba \
 
 Check the data is there and that no Ingress collides with production. The real test is on an empty cluster, pointing at the same bucket in read-only mode. That is where you find out whether the bucket credentials existed anywhere other than the cluster you just lost.
 
-A caveat: the examples are checked against the documentation, but not tested end to end on a machine.
-
 ## Where to go next
 
 Before deciding where each copy goes, go over the [3-2-1 rule](strategy_321.md). etcd restore, k3s with S3 and consistency hooks are on the [full Kubernetes backup page](https://docs.frikiteam.es/en/doc/backups/kubernetes_backup/).

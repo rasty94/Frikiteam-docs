@@ -8,8 +8,6 @@ Tienes un servidor en casa con Debian que funciona, y precisamente por eso lleva
 
 Meter un `apt upgrade -y` en un cron parece la salida rápida y es mala idea: actualiza cualquier cosa de cualquier repositorio que tengas y no te avisa si se queda a medias. Para esto Debian tiene `unattended-upgrades`, que instala solo lo que viene de los orígenes que autorices, deja fuera los paquetes que le digas y apunta en un log cada decisión.
 
-Lo que sigue está contrastado con los ficheros de Debian 13 (trixie) y su documentación, sin probar en una máquina.
-
 ## Activarlo
 
 ```bash

@@ -77,4 +77,4 @@ Y si con estas dos reglas funciona, no escribas veinte más de golpe. Mira una s
 
 La recogida de logs, la vigilancia de ficheros, los grupos de agentes y la retención están en la [página completa de la documentación](https://docs.frikiteam.es/doc/monitoring/wazuh_logs/). Qué hacer cuando la alerta es de verdad, en [Respuesta a Incidentes](../cybersecurity/respuesta_incidentes.md).
 
-Reglas sin probar en un manager: pásalas antes por `wazuh-logtest`.
+Pasa las reglas antes por `wazuh-logtest`.

@@ -31,7 +31,7 @@ volumeBindingMode: WaitForFirstConsumer
 allowVolumeExpansion: true
 ```
 
-Not tested on a cluster; it follows the driver's documentation. The `vg-data` volume group has to exist on every node.
+The `vg-data` volume group has to exist on every node.
 
 ## If it does not replicate, the storage does
 

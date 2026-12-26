@@ -23,8 +23,6 @@ for i in $(seq 20); do
 done | sort | uniq -c
 ```
 
-Sin probar en una máquina: contrastado con la documentación de la API.
-
 Fíjate en dónde va `temperature`. En la API de Ollama los parámetros del modelo van [dentro de `options`](https://github.com/ollama/ollama/blob/main/docs/api.md). Si la pones suelta en el JSON, puedes pasarte una tarde comparando temperaturas que nunca se aplicaron.
 
 Después baja la temperatura a 0 y repite. También puedes fijar `"seed"` en `options` para intentar que la salida sea reproducible. No des por hecho que seguirá siendo idéntica al cambiar de versión del modelo, del programa que lo sirve o de máquina.

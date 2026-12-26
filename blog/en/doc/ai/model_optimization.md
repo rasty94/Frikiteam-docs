@@ -51,8 +51,6 @@ Plenty of old guides mention `convert.py` and `./quantize`; those are no longer 
 
 Pruning and distillation also shrink models, but they involve training. To run an existing one at home you don't need them: choose size, quantization and context, in that order, and look at `ollama ps` after each change.
 
-The examples have not been tested end to end. Try them somewhere you can afford to break.
-
 ## Keep going
 
 - [Model optimization in the docs](https://docs.frikiteam.es/en/doc/ai/model_optimization/), with the techniques left out here and vLLM to serve several users

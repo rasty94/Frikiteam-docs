@@ -50,10 +50,6 @@ This is the detail to have clear the day a key leaks. Revoking it, or letting it
 
 NetBird creates a [`Default` policy](https://docs.netbird.io/manage/access-control) that lets everything talk to everything. While it exists, putting the server in `servers` restricts nothing. Write the policies you need between groups, check that they work and then delete the default one. There is an [example that leaves SSH to administrators only](compare.md).
 
-All of this comes from the documentation and the client's source code, without running it on a server.
-
-The commands are checked against the documentation, but untested on a machine.
-
 ## Where to go next
 
 - [Installation, startup and containers](https://docs.frikiteam.es/en/doc/networking/netbird/)

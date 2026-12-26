@@ -52,7 +52,7 @@ A red cross that can be ignored ends up ignored. In the repository settings you 
 
 When you want to deploy, do it in a second job with `needs: test`, so nothing goes out that has not passed the tests.
 
-The example has not been run as written in a repository. The Python version and the test command are what you will have to swap for yours.
+The Python version and the test command are what you will have to swap for yours.
 
 ## Where to go next
 

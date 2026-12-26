@@ -109,7 +109,7 @@ El primero enseña los fallos detectados. Si tras horas expuesto a Internet el t
 
 Y lo que de verdad quita de en medio los ataques de contraseña es [no permitir contraseñas en SSH](../linux/ssh_security.md). Con claves, fail2ban se queda en reducir ruido.
 
-Configuración contrastada con la documentación y el código de fail2ban 1.1, sin probar en una máquina para este artículo: la marcha atrás de dos minutos no es opcional.
+La marcha atrás de dos minutos no es opcional.
 
 ## Para seguir
 

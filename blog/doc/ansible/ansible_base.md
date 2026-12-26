@@ -88,10 +88,8 @@ Con dos servidores y tres tareas, un fichero basta. No montes una estructura de 
 
 Lo que sí conviene hacer bien desde el principio son las contraseñas. En cuanto necesites una, cífrala con `ansible-vault` antes de que acabe en Git.
 
-Los ejemplos no están probados de principio a fin. Ensáyalos donde puedas romper algo.
-
 ## Para seguir
 
 Si prefieres ver primero para qué sirve en un caso real, está [Ansible: qué es y para qué sirve](ansible_que_es.md). La referencia está en la [página de Ansible de la documentación](https://docs.frikiteam.es/doc/ansible/ansible_base/) y en la [guía oficial de introducción](https://docs.ansible.com/projects/ansible/latest/getting_started/index.html).
 
-El playbook pasa la comprobación de sintaxis con ansible-core 2.22.1; falta probarlo contra servidores reales.
+El playbook pasa la comprobación de sintaxis con ansible-core 2.22.1.

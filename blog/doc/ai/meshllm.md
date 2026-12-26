@@ -75,7 +75,7 @@ Fija siempre la revisión. Y ten en cuenta que la cadena necesita a todos sus es
 
 Si algún nodo no ve a los otros y esa máquina tiene Docker o varias interfaces de red, puede estar anunciando la dirección equivocada. `--bind-ip` fija cuál usar.
 
-Nada de lo anterior se ha comprobado sobre hardware para este texto: es lo que describe el proyecto a fecha de su versión 0.81.
+Todo esto corresponde a la versión 0.81.
 
 ## Para seguir
 

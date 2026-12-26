@@ -82,8 +82,6 @@ Clustering and high availability need [at least three nodes, or two with a QDevi
 
 The firewall does deserve some time early on, but carefully: before enabling it at datacenter level, check that your management network still reaches ports 8006 and 22.
 
-The examples have not been tested end to end. Try them somewhere you can afford to break.
-
 ## Keep going
 
 - [The full guide: installation, networking, Ceph, certificates and tools](https://docs.frikiteam.es/en/doc/proxmox/proxmox_base/)

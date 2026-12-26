@@ -66,8 +66,6 @@ If someone has to remember to run it, in the busiest month it will not run. Put 
 
 The destination matters as much as the scan. If whoever administers the server can rewrite the reports about that server, they are worth little. A bucket with [S3 Object Lock in compliance mode](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) prevents them being deleted or overwritten for the period you set, even by the root account. For that very reason, try a short period before setting years.
 
-The commands here come from the documentation and have not been run against a real host.
-
 ## Next
 
 Start now, even if the report looks ugly: history is the one thing you cannot manufacture later. The [full compliance page](https://docs.frikiteam.es/en/doc/cybersecurity/cumplimiento_auditoria/) covers GDPR on infrastructure, access auditing with auditd, log retention and the pre-audit checklist. For applying the controls themselves, [Linux hardening](hardening_linux.md).

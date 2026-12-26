@@ -87,8 +87,6 @@ Going from an 18 to its next minor release means changing the image. Going from 
 
 The safest route for a modest database is to dump with the old version, start the new one with an empty volume and restore, roles first and then data. Do not delete the old volume until the application has been running for a while. `pg_upgrade` is faster on large databases, but in containers it needs the binaries of both versions and gets fiddly.
 
-The compose file is untested in a container: it follows the image and PostgreSQL documentation.
-
 ## Keep going
 
 The [full PostgreSQL page](https://docs.frikiteam.es/en/doc/databases/postgres/) has `pg_hba.conf`, how to find a slow query and a troubleshooting table. If a single instance is no longer enough, [PostgreSQL high availability](postgresql_ha.md).

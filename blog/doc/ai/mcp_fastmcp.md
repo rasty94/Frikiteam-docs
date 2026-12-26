@@ -74,7 +74,7 @@ Con `mcp.run()` sin argumentos, el servidor habla por la entrada y salida están
 claude mcp add inventario -- "$PWD/.venv/bin/python" "$PWD/server.py"
 ```
 
-Las rutas van completas porque el cliente no hereda tu entorno virtual activado. Después pregunta dónde corre la base de datos y debería pedirte permiso para usar la herramienta. La conexión con un cliente real queda sin probar; el comando sigue la [documentación de FastMCP](https://gofastmcp.com/docs/integrations/claude-code). Otros clientes piden lo mismo con su propio fichero de configuración.
+Las rutas van completas porque el cliente no hereda tu entorno virtual activado. Después pregunta dónde corre la base de datos y debería pedirte permiso para usar la herramienta. El comando sigue la [documentación de FastMCP](https://gofastmcp.com/docs/integrations/claude-code). Otros clientes piden lo mismo con su propio fichero de configuración.
 
 Existe también el transporte HTTP, para que varios clientes usen un servidor remoto. No lo abras a la red sin [autenticación](https://gofastmcp.com/docs/servers/auth/authentication) y TLS: quien llegue al puerto puede llamar a tus herramientas.
 

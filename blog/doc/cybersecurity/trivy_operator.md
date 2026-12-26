@@ -66,7 +66,7 @@ spec:
 
 Ojo con las mayúsculas. En los informes la severidad es `HIGH`, pero en la etiqueta de la métrica es `High`. Una regla escrita con `HIGH` no da error y no dispara nunca, que es la peor forma de fallar.
 
-Según cómo esté configurado tu Prometheus, la regla y el `ServiceMonitor` pueden necesitar alguna etiqueta concreta para que los recoja. Comprueba en la interfaz que la métrica existe antes de dar la alerta por buena. La instalación y la regla están sin probar en un clúster.
+Según cómo esté configurado tu Prometheus, la regla y el `ServiceMonitor` pueden necesitar alguna etiqueta concreta para que los recoja. Comprueba en la interfaz que la métrica existe antes de dar la alerta por buena.
 
 ## Lo que no hace
 

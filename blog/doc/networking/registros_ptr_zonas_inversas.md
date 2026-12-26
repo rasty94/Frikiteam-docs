@@ -64,7 +64,7 @@ Valida así antes de recargar, y sube el número de serie en cada cambio.
 
 Si tienes un bloque público propio más pequeño que un `/24`, la delegación necesita el truco de la [RFC 2317](https://www.rfc-editor.org/rfc/rfc2317), que tiene que montar tu proveedor contigo.
 
-Un PTR correcto no basta para que el correo llegue: es el requisito previo. La configuración de esta página no está probada en un servidor.
+Un PTR correcto no basta para que el correo llegue: es el requisito previo.
 
 ## Para seguir
 

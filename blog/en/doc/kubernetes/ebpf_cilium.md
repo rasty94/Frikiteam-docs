@@ -93,7 +93,7 @@ The `rules.dns` block is the one people forget. Cilium learns the IPs behind `ap
 
 Reproduce the failure with `hubble observe --namespace apps --verdict DROPPED --follow` open in another terminal. The line that shows up is, literally, the rule you're missing. If the destination is `kube-dns`, you're missing the DNS rule; if it's an outside IP, an egress one.
 
-If nothing odd shows up and the policy still doesn't do what you expect, check the labels with `kubectl get pod --show-labels -n apps`. An `endpointSelector` with a misspelt label selects no pods and doesn't complain either. The manifests above haven't been tried on a cluster; apply them to a test namespace first.
+If nothing odd shows up and the policy still doesn't do what you expect, check the labels with `kubectl get pod --show-labels -n apps`. An `endpointSelector` with a misspelt label selects no pods and doesn't complain either. Apply the manifests above to a test namespace first.
 
 HTTP requests (method and path) only show up when there's an L7 rule on that port. The visibility annotations you'll find in old tutorials [were removed in Cilium 1.17](https://docs.cilium.io/en/stable/observability/visibility/). And an L7 rule doesn't just observe: it also restricts, and it sends the traffic through an Envoy proxy that adds latency. Put it where you really want to limit what can be requested.
 

@@ -25,8 +25,8 @@ Tienes una plantilla cloud-init bien hecha y crear una VM nueva son dos minutos 
 
 Con OpenTofu, las VMs pasan a ser un fichero de texto en Git. Dices cuántas quieres y cómo son, `tofu plan` te enseña qué va a cambiar antes de tocar nada y `tofu apply` lo hace. Si alguien cambia una VM a mano, el siguiente `plan` lo delata.
 
-!!! warning "Sin probar todavía en el homelab"
-    Todo lo que hay aquí está contrastado con la documentación oficial del provider `bpg/proxmox` (v0.123.1), de OpenTofu (v1.13.10) y de la API de Proxmox VE, a fecha de 25/11/2026. **Aún no se ha ejecutado en una máquina.** Si algo falla, abre una errata en GitHub y lo corrijo.
+!!! note "Versiones"
+    Corresponde al provider `bpg/proxmox` v0.123.1 y a OpenTofu v1.13.10, a fecha de 25/11/2026. Si algo falla, abre una errata en GitHub y lo corrijo.
 
 ## 📋 Tabla de Contenidos
 

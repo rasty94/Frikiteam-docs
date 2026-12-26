@@ -82,8 +82,6 @@ Y antes de cerrar nada, deja una vía de entrada que no dependa de la malla, com
 
 Para repartir SSH entre personas y servidores, yo me quedaría con Tailscale o NetBird: Tailscale si quieres las reglas en texto y con pruebas, NetBird si prefieres el panel o necesitas el servidor en tu casa. Las reglas de ZeroTier las reservaría para cuando ya lo usas porque necesitas capa 2.
 
-Los ejemplos están contrastados con la documentación de cada proyecto, sin probar en una red real.
-
 ## Para seguir
 
 - [Quién gobierna la red y con qué licencia](vpn_overlay_comparison.md)

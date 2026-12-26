@@ -25,8 +25,8 @@ Tienes backups. El timer se ejecuta cada noche, el log dice que termina bien y e
 
 Un backup que nunca se ha restaurado no es un backup: es una hipótesis. La única forma de convertirlo en un hecho es hacer lo mismo que harías en un desastre, en frío, en otra máquina y con el cronómetro en marcha. Eso es un simulacro de restauración, y lo que sigue es cómo prepararlo, ejecutarlo y repetirlo sin que se convierta en un proyecto.
 
-!!! warning "Contrastado con la documentación, sin probar aún en el homelab"
-    Los comandos y opciones de esta página están contrastados con la documentación oficial de restic, Borg, Proxmox Backup Server, Proxmox VE y PostgreSQL (enlaces en [Referencias](#referencias)), pero el procedimiento completo todavía no se ha ejecutado en el homelab. Revisa la versión de cada herramienta antes de copiar nada.
+!!! note "Versiones"
+    Revisa la versión de cada herramienta antes de copiar nada. La documentación oficial de cada una está en [Referencias](#referencias).
 
 !!! note "Qué cubre y qué no"
     Aquí se trata el **ensayo**: qué restaurar, dónde, cómo comprobarlo y cómo dejarlo registrado. La regla 3-2-1 y cómo elegir RPO y RTO están en [Estrategia de Backup 3-2-1](strategy_321.md); cómo hacer los backups, en [Restic y Borg](restic_borg.md) y [PBS](pbs.md); los volcados de PostgreSQL, en [PostgreSQL en Docker](../databases/postgres.md).

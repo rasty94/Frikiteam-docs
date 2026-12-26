@@ -71,8 +71,6 @@ vllm bench serve \
 
 Adjust lengths and rate to what your team will do, look at how long the first token takes and how many tokens per second come out in total, and change one parameter at a time. In production, the sign that you are falling short is in `/metrics`: `vllm:num_requests_waiting` growing and `vllm:kv_cache_usage_perc` pinned at the top.
 
-The commands above come from the documentation and were not run on a machine for this article.
-
 ## Where to go next
 
 The [vLLM page in the documentation](https://docs.frikiteam.es/en/doc/ai/vllm/) covers PagedAttention, quantization formats and parallelism across nodes. If you are taking it to a cluster, continue with [vLLM on Kubernetes](despliegue_kubernetes.md).

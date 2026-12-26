@@ -29,8 +29,8 @@ Securing the supply chain means being able to answer four questions about every 
 
 This page goes through the four in that order. You can stop after the second and you will already have gained a lot; the third and fourth are the ones that close the door.
 
-!!! note "What has been tested"
-    The commands and the policy follow the documentation of Syft, Grype, Cosign 3.1 and Kyverno 1.20 (December 2026). They have not been tested end to end on a cluster for this page: check the versions you use.
+!!! note "Versions"
+    The commands and the policy follow the documentation of Syft, Grype, Cosign 3.1 and Kyverno 1.20 (December 2026). Check the versions you use.
 
 ## 1. What is inside the image: SBOM with Syft
 

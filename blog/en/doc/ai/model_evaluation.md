@@ -41,7 +41,7 @@ lm_eval --model gguf --model_args base_url=http://127.0.0.1:8080 \
         --tasks hellaswag --limit 100
 ```
 
-`--limit` cuts the number of examples and the tool itself reserves it for testing: it is good for seeing that everything works, and the figure you get is not comparable with published ones. The commands in this article are checked against the documentation and not tested on a machine.
+`--limit` cuts the number of examples and the tool itself reserves it for testing: it is good for seeing that everything works, and the figure you get is not comparable with published ones.
 
 ## Deciding
 

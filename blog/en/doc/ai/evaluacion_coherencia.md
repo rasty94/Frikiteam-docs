@@ -23,8 +23,6 @@ for i in $(seq 20); do
 done | sort | uniq -c
 ```
 
-Not tested on a machine: checked against the API documentation.
-
 Note where `temperature` goes. In the Ollama API, model parameters go [inside `options`](https://github.com/ollama/ollama/blob/main/docs/api.md). Put it loose in the JSON and you can spend an afternoon comparing temperatures that were never applied.
 
 Then lower the temperature to 0 and repeat. You can also set `"seed"` in `options` to try to make the output reproducible. Do not assume it will stay identical when you change the model version, the program serving it or the machine.

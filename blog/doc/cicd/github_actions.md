@@ -52,7 +52,7 @@ Un aspa roja que se puede ignorar acaba ignorada. En los ajustes del repositorio
 
 Cuando quieras desplegar, hazlo en un segundo trabajo con `needs: test`, para que no salga nada que no haya pasado las pruebas.
 
-El ejemplo no se ha ejecutado tal cual en un repositorio. La versión de Python y el comando de tests son los que tendrás que cambiar por los tuyos.
+La versión de Python y el comando de tests son los que tendrás que cambiar por los tuyos.
 
 ## Para seguir
 

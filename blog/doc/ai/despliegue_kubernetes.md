@@ -89,7 +89,7 @@ El reflejo es un autoescalado por CPU, y no sirve. Quien trabaja es la GPU: la C
 
 Para escalar con eso necesitas Prometheus y [prometheus-adapter](https://github.com/kubernetes-sigs/prometheus-adapter). Antes de montarlo, piensa que una réplica nueva necesita una GPU libre y varios minutos de carga. Sirve para seguir la subida de la mañana, no un pico de treinta segundos. Si la carga es estable, dos réplicas fijas son más sencillas.
 
-El manifiesto es un punto de partida sin probar en un clúster, así que ensáyalo donde un error no moleste a nadie.
+El manifiesto es un punto de partida: ensáyalo donde un error no moleste a nadie.
 
 ## Para seguir
 

@@ -50,8 +50,6 @@ Tampoco les afecta la [caducidad periódica de sesión](https://docs.netbird.io/
 
 NetBird crea una [política `Default`](https://docs.netbird.io/manage/access-control) que permite que todo hable con todo. Mientras exista, meter el servidor en `servers` no restringe nada. Escribe las políticas que necesitas entre grupos, comprueba que funcionan y entonces borra la de por defecto. Tienes un [ejemplo para dejar el SSH solo a los administradores](compare.md).
 
-Todo esto sale de la documentación y del código del cliente, sin haberlo ejecutado en un servidor.
-
 ## Para seguir
 
 - [Instalación, arranque y contenedores](https://docs.frikiteam.es/doc/networking/netbird/)

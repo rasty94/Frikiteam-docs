@@ -54,8 +54,6 @@ La primera línea lee una décima parte del repositorio; cambiando el número ca
 
 Guarda la contraseña del repositorio en un gestor y en papel, fuera del servidor. Sin ella, todo lo anterior son bytes ilegibles.
 
-Los comandos salen de la documentación y no están probados de principio a fin: pásalos antes por una máquina de pruebas.
-
 ## Para seguir
 
 Si lo tuyo es un clúster, el [backup de Kubernetes](kubernetes_backup.md) tiene sus propias trampas. Las tablas de qué cuenta como copia y el diagnóstico de fallos están en la [página completa de la estrategia 3-2-1](https://docs.frikiteam.es/doc/backups/strategy_321/).

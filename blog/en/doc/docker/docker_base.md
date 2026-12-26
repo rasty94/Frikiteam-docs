@@ -86,8 +86,6 @@ If you have seen Compose files starting with `version:`, that line [is no longer
 
 A volume is not a backup either: it lives on the same disk as everything else.
 
-The examples have not been tried on a machine: they were checked against the official documentation.
-
 ## Where to go next
 
 Once your image has to compile something, you will see it get fat and slow: that is what [slimming down a Dockerfile](docker_optimizations.md) is about. The command reference is in the [Docker page of the documentation](https://docs.frikiteam.es/en/doc/docker/docker_base/).

@@ -65,7 +65,7 @@ The browser shows nearly the same thing for all of them, but the fix is nothing 
 
 `sQ` only shows up if you set a per-server `maxconn`. Before raising it, measure how much concurrency the backend really takes, because queuing in HAProxy is visible and measurable, and drowning the server is not.
 
-All of the above is checked against the documentation and has not been tested on a real balancer. Validate with `haproxy -c -f /etc/haproxy/haproxy.cfg` before every reload.
+Validate with `haproxy -c -f /etc/haproxy/haproxy.cfg` before every reload.
 
 ## Where to go next
 

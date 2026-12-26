@@ -95,7 +95,7 @@ Trivy está fijada a un commit y no a una etiqueta a propósito. En marzo de 202
 
 Lo que no cubre este workflow es la aplicación en marcha. Para eso está el análisis dinámico, por ejemplo el [baseline de ZAP](https://www.zaproxy.org/docs/docker/baseline-scan/), que se lanza contra un entorno de pruebas tuyo después de desplegar, nunca contra sitios ajenos.
 
-El workflow está sin ejecutar: se ha revisado contra la documentación de cada acción. Estrénalo en una rama.
+Estrena el workflow en una rama.
 
 ## Para seguir
 

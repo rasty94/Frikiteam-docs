@@ -95,8 +95,6 @@ El `handler` tiene que coincidir con el nombre del runtime en containerd. Si sol
 
 Sigue haciendo falta todo lo demás: límites de recursos, red restringida y ningún secreto a mano. Un sandbox que puede llamar a tu red interna es un problema aunque no escape nunca.
 
-Nada de esto se ha ejecutado en una máquina para este artículo; los comandos salen de la documentación de cada proyecto.
-
 ## Para seguir
 
 La configuración de containerd y de Kata, con la tabla comparativa, está en la [página de seguridad en ejecución de la documentación](https://docs.frikiteam.es/doc/docker/docker_runtime_security/).

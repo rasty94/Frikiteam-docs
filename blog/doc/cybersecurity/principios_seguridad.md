@@ -90,7 +90,7 @@ Hay una trampa peor. Las NetworkPolicy solo se cumplen si el plugin de red del c
 
 No apliques las tres cosas a todo a la vez. Elige un servicio expuesto a internet, en un namespace de pruebas, y ve en este orden: token, `securityContext` y red. Cada paso rompe cosas distintas y así sabes cuál ha sido.
 
-Ninguno de estos cierres sustituye a actualizar la aplicación vulnerable. Lo que hacen es que el fallo se quede donde ocurrió. Los manifiestos no están probados en un cluster: están contrastados con la documentación de Kubernetes.
+Ninguno de estos cierres sustituye a actualizar la aplicación vulnerable. Lo que hacen es que el fallo se quede donde ocurrió.
 
 ## Para seguir
 

@@ -65,8 +65,6 @@ There are two delicate moments. The first is moving to another DNS provider with
 
 Before changing providers, same order: remove the DS, wait, move, sign again.
 
-The commands come from the documentation and have not been tested end to end: run them on a test machine first.
-
 ## Where to go next
 
 If you do not have your zone set up yet, start with [your own DNS](dns_selfhosted.md). Record types, NSEC3 and key rotation are on the [DNSSEC documentation page](https://docs.frikiteam.es/en/doc/networking/dnssec/).

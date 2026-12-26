@@ -62,8 +62,6 @@ Many migration scripts do the opposite: they stop the old, bring up the new and 
 
 Do not uninstall the old one that day. Switched off and with its configuration intact, it comes back with a `systemctl enable --now`.
 
-The commands come from the documentation and have not been tested end to end: run them on a test machine first.
-
 ## Keep going
 
 - [The full phased plan, with scripts and alerts](https://docs.frikiteam.es/en/doc/networking/vpn_to_mesh_migration/)

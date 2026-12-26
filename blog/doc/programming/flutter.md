@@ -106,8 +106,6 @@ Si aun así ofuscas para incomodar, añade `--split-debug-info` y guarda los sí
 
 Por la web, si tienes elección. Se corrige en minutos y no hay claves que custodiar. Para Android, resuelve la firma y la copia del keystore el primer día, antes de repartir el primer APK: cambiar de clave después obliga a desinstalar.
 
-Los comandos salen de la documentación y no están probados de principio a fin: pásalos antes por una máquina de pruebas.
-
 ## Para seguir
 
 La [página de Flutter en producción de la documentación](https://docs.frikiteam.es/doc/programming/flutter/) tiene la caché de dependencias en CI, la distribución a testers, el tamaño del artefacto y una tabla de fallos. Para poner la web detrás de un proxy, mira [Traefik](../traefik/traefik_base.md).

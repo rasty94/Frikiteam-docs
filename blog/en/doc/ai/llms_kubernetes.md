@@ -74,7 +74,7 @@ With a free GPU I would do something else: treat the new model as a separate ser
 
 With no spare GPU there is no shortcut: announce the outage, pick the hour and keep `Recreate`.
 
-The chart described here comes in pieces and has not been tried on a cluster. Use it to decide its shape, not to copy and sync.
+The chart described here comes in pieces. Use it to decide its shape, not to copy and sync.
 
 ## Where to go next
 

@@ -54,8 +54,6 @@ Si las dos te dan la latencia y el throughput que tu uso necesita, el rendimient
 
 Si tener el plano de control en tu casa es un requisito, yo empezaría por NetBird, porque el propio proyecto publica sus servidores. En Tailscale ese camino pasa por Headscale, un proyecto independiente. Si no quieres administrar nada y solo entrar a tus máquinas, el servicio gestionado de cualquiera de los dos te vale, y la prueba de una tarde te dirá si hay alguna diferencia en tu red.
 
-Los comandos salen de la documentación y no están probados de principio a fin: pásalos antes por una máquina de pruebas.
-
 ## Para seguir
 
 - [Scripts y metodología completa](https://docs.frikiteam.es/doc/networking/tailscale_netbird_performance/)

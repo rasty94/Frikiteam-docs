@@ -8,8 +8,6 @@ You need a machine to try something. You upload the ISO, answer the installer, w
 
 Debian publishes [cloud images](https://cloud.debian.org/images/cloud/): preinstalled disks that on first boot read from outside who you are, what network they have and what to do. cloud-init does that, and Proxmox knows how to [generate the data it expects](https://pve.proxmox.com/wiki/Cloud-Init_Support). You prepare the image once, turn it into a template and every new machine is a clone.
 
-Steps checked against the documentation; not tested end to end on a machine.
-
 ## The image and the base VM
 
 On the Proxmox node, download the `genericcloud` variant, meant for virtual machines, and verify the checksum:

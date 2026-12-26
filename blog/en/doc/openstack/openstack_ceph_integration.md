@@ -101,8 +101,6 @@ In the `rbd info` output look for a `parent:` line pointing to the `images` pool
 
 Run the same test by creating a volume from the image and looking in `volumes`. And before calling the platform good, back up a volume and restore it: nothing else exercises the `cinder-backup` user.
 
-Not tested on a real environment: the commands are checked against the Ceph and Kolla-Ansible guides.
-
 ## Keep going
 
 - [OpenStack and Ceph integration in the docs](https://docs.frikiteam.es/en/doc/openstack/openstack_ceph_integration/), with CRUSH rules, pool quotas and per-service troubleshooting

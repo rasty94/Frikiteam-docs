@@ -106,8 +106,6 @@ While you're at it, check `Lag Time` in `snapmirror show`. A relationship can be
 
 SnapMirror doesn't replace backups: a mistaken administrator or an attacker with access to both clusters can take out both.
 
-The commands were checked against the ONTAP documentation, without running them on an array.
-
 ## Further reading
 
 The [SnapMirror page in the documentation](https://docs.frikiteam.es/en/doc/storage/netapp/snapmirror_dr/) has the policy table and the common failures table. To watch the lag without checking by hand, continue with [Ansible and Harvest on ONTAP](automation_monitoring.md). What SnapMirror doesn't cover is in the [3-2-1 strategy](../../backups/strategy_321.md).

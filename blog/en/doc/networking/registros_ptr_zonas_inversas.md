@@ -64,7 +64,7 @@ Validate like this before reloading, and bump the serial number on every change.
 
 If you own a public block smaller than a `/24`, delegation needs the trick in [RFC 2317](https://www.rfc-editor.org/rfc/rfc2317), which your provider has to set up with you.
 
-A correct PTR is not enough to get mail delivered: it is the prerequisite. The configuration on this page is untested on a server.
+A correct PTR is not enough to get mail delivered: it is the prerequisite.
 
 ## Where to go next
 

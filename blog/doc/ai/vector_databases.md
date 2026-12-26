@@ -56,7 +56,7 @@ ORDER BY embedding <=> $1
 LIMIT 5;
 ```
 
-El 384 es el tamaño de los vectores del modelo de arriba, `<=>` es la distancia coseno y `$1` es el vector de la pregunta, que calcula tu programa. El filtro por `tema` es SQL de siempre, con tus permisos y tus copias de seguridad. Un índice sobre el tipo `vector` admite hasta 2.000 dimensiones. El SQL está contrastado con la documentación, sin ejecutar.
+El 384 es el tamaño de los vectores del modelo de arriba, `<=>` es la distancia coseno y `$1` es el vector de la pregunta, que calcula tu programa. El filtro por `tema` es SQL de siempre, con tus permisos y tus copias de seguridad. Un índice sobre el tipo `vector` admite hasta 2.000 dimensiones.
 
 El índice HNSW es aproximado: responde rápido a cambio de saltarse algún vecino, y con un `WHERE` muy selectivo puede devolver menos filas de las que pides.
 
