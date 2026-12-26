@@ -1,13 +1,13 @@
 ---
 title: "CI Security Scanning: SAST, DAST y Contenedores"
 description: "Cómo integrar SAST, DAST y escaneo de contenedores en pipelines CI/CD para frenar vulnerabilidades antes de desplegar."
-updated: 2026-10-11
+updated: 2026-12-26
 tags: ['cybersecurity', 'ci-cd', 'devsecops', 'containers', 'vulnerability-scanning']
 difficulty: intermediate
 estimated_time: 5 min
 category: Ciberseguridad
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
 ---
@@ -30,6 +30,10 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+  security-events: write
+
 jobs:
   sast:
     runs-on: ubuntu-latest
@@ -37,8 +41,9 @@ jobs:
       image: semgrep/semgrep
     steps:
       - uses: actions/checkout@v7
-      - run: semgrep scan --config p/ci --sarif --output semgrep.sarif
+      - run: semgrep scan --config p/ci --error --sarif --output semgrep.sarif
       - uses: github/codeql-action/upload-sarif@v4
+        if: always()
         with:
           sarif_file: semgrep.sarif
 
@@ -49,13 +54,16 @@ jobs:
       - name: Build image
         run: docker build -t myapp:${{ github.sha }} .
       - name: Trivy scan
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: myapp:${{ github.sha }}
           severity: HIGH,CRITICAL
+          exit-code: 1
+          limit-severities-for-sarif: true
           format: sarif
           output: trivy.sarif
       - uses: github/codeql-action/upload-sarif@v4
+        if: always()
         with:
           sarif_file: trivy.sarif
 
@@ -70,6 +78,7 @@ jobs:
           output_format: sarif
           output_file_path: results.sarif
       - uses: github/codeql-action/upload-sarif@v4
+        if: always()
         with:
           sarif_file: results.sarif
 ```
@@ -82,9 +91,9 @@ jobs:
 ## DAST con OWASP ZAP
 
 ```bash
-docker run -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+docker run -v "$(pwd)":/zap/wrk/:rw -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
   -t https://staging.myapp.example.com \
-  -r zap-report.html --minlevel WARN
+  -r zap-report.html -l WARN
 ```
 
 ## Buenas Prácticas

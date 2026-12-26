@@ -2,12 +2,12 @@
 title: "Escaneo de Vulnerabilidades"
 description: "Escaneo de vulnerabilidades en imágenes Docker, contenedores y dependencias con Trivy, Clair y Snyk integrados en CI/CD."
 tags: ['cybersecurity', 'vulnerability-scanning']
-updated: 2026-01-24
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 5 min
 category: Ciberseguridad
 status: published
-last_reviewed: 2026-01-25
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Linux intermedio"
@@ -37,10 +37,9 @@ Escáner rápido y versátil para vulnerabilidades en contenedores, imágenes, f
 # Usando brew (macOS)
 brew install trivy
 
-# O descarga binaria
-wget https://github.com/aquasecurity/trivy/releases/latest/download/trivy_$(uname -s)-$(uname -m).tar.gz
-tar -xzf trivy_*.tar.gz
-sudo mv trivy /usr/local/bin/
+# O el script oficial, con la versión fijada
+curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+  | sudo sh -s -- -b /usr/local/bin v0.77.0
 ```
 
 #### Uso Básico
@@ -49,8 +48,8 @@ sudo mv trivy /usr/local/bin/
 # Escanear imagen Docker
 trivy image nginx:latest
 
-# Escanear contenedor corriendo
-trivy container my-container
+# Escanear la imagen de un contenedor en marcha
+trivy image "$(docker inspect --format '{{.Image}}' my-container)"
 
 # Escanear filesystem
 trivy fs /path/to/project
@@ -69,9 +68,9 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run Trivy
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
@@ -85,11 +84,7 @@ Escáner estático de vulnerabilidades en imágenes de contenedores, desarrollad
 
 Clair requiere una base de datos PostgreSQL y es más complejo de configurar. Se recomienda usar Trivy para casos simples.
 
-```bash
-# Usando Docker
-docker run -d --name clair-db -e POSTGRES_PASSWORD=password postgres:13
-docker run -d --name clair --link clair-db:postgres -p 6060:6060 quay.io/projectquay/clair:latest
-```
+La puesta en marcha (PostgreSQL más un fichero de configuración) está en la [guía oficial](https://github.com/quay/clair/blob/main/Documentation/howto/getting_started.md); cada release incluye además el cliente `clairctl`.
 
 ### Snyk
 

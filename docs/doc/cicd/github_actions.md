@@ -2,12 +2,12 @@
 title: "Introducción a GitHub Actions"
 description: "Primeros pasos con GitHub Actions: workflows, eventos, jobs, steps y un ejemplo práctico de build y tests en Python."
 tags: ['ci-cd', 'automation']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 5 min
 category: DevOps
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Conocimientos básicos de DevOps"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -36,9 +36,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.x"
       - name: Install dependencies
@@ -52,14 +52,13 @@ jobs:
 
 ## Ejemplo: Despliegue de MkDocs
 
-Este es el workflow usado en este mismo repositorio para desplegar la documentación:
+Versión reducida del despliegue de esta documentación (el [workflow real](https://github.com/rasty94/Frikiteam-docs/blob/main/.github/workflows/docs-ci.yml) valida antes de publicar):
 
 ```yaml
 name: ci
 on:
   push:
     branches:
-      - master
       - main
 permissions:
   contents: write
@@ -67,8 +66,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.x"
       - run: pip install -r requirements.txt

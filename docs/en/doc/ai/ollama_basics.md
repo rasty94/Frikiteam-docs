@@ -4,8 +4,8 @@ description: "Complete Ollama guide: installation, local model management, REST 
 keywords: "ollama, llm, local models, docker, api, devops"
 tags: ['ai', 'ollama', 'llm', 'docker', 'api']
 category: Artificial Intelligence
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 status: published
 estimated_time: 17 min
@@ -27,17 +27,12 @@ Ollama is a tool that simplifies running Large Language Models (LLMs) locally. T
 brew install ollama
 
 # Or using the official script
-curl -fsSL https://ollama.ai/install.sh | sh
+curl -fsSL https://ollama.com/install.sh | sh
 ```
 
 ### Linux
 ```bash
-# Ubuntu/Debian
-curl -fsSL https://ollama.ai/install.sh | sh
-
-# Or using the package
-sudo apt update
-sudo apt install ollama
+curl -fsSL https://ollama.com/install.sh | sh
 ```
 
 ### Windows
@@ -51,7 +46,6 @@ winget install Ollama.Ollama
 ### Installation verification
 ```bash
 ollama --version
-# Output: ollama version is 0.1.x
 ```
 
 ## 🚀 Getting Started
@@ -72,10 +66,10 @@ sudo systemctl start ollama # Linux
 ollama list
 
 # Download a small model to start
-ollama pull llama2:7b
+ollama pull llama3.2
 
 # Popular models
-ollama pull llama2          # 7B parameters, good balance
+ollama pull llama3.2          # 3B parameters, good balance
 ollama pull codellama       # Specialized in code
 ollama pull mistral         # Efficient model
 ollama pull phi             # Very small, fast
@@ -84,7 +78,7 @@ ollama pull phi             # Very small, fast
 ### Run a model
 ```bash
 # Interactive mode
-ollama run llama2
+ollama run llama3.2
 
 # Once inside, you can ask questions:
 # >>> What is Kubernetes?
@@ -97,9 +91,8 @@ ollama run llama2
 ### Run specific models
 ```bash
 # Models with different sizes
-ollama run llama2:13b      # Smarter, slower
-ollama run llama2:7b       # Balance speed/intelligence
-ollama run llama2:3.2b     # Very fast, less intelligent
+ollama run llama3.2:3b      # Smarter, slower
+ollama run llama3.2:1b     # Very fast, less intelligent
 
 # Specialized models
 ollama run codellama       # For code generation
@@ -122,7 +115,7 @@ import requests
 
 response = requests.post('http://localhost:11434/api/generate',
     json={
-        'model': 'llama2',
+        'model': 'llama3.2',
         'prompt': 'Explain Docker in 3 lines',
         'stream': False
     })
@@ -136,16 +129,16 @@ print(response.json()['response'])
 ollama list
 
 # View detailed information
-ollama show llama2
+ollama show llama3.2
 
 # Remove a model
-ollama rm llama2:7b
+ollama rm llama3.2
 
 # Copy a model with new name
-ollama cp llama2 my-custom-model
+ollama cp llama3.2 my-custom-model
 
 # Create custom model
-echo 'FROM llama2
+echo 'FROM llama3.2
 PARAMETER temperature 0.8
 PARAMETER top_p 0.9' > Modelfile
 
@@ -160,21 +153,9 @@ ollama create my-model -f Modelfile
 export OLLAMA_MODELS=/opt/ollama/models
 
 # Custom port
+# The API has no authentication: with 0.0.0.0 anyone who reaches the port can use it.
+# Restrict access in the firewall.
 export OLLAMA_HOST=0.0.0.0:8080
-
-# GPU (if available)
-export OLLAMA_GPU_LAYERS=35  # For large models
-```
-
-### System Configuration
-```yaml
-# ~/.ollama/config.yaml (if exists)
-models:
-  - name: llama2
-    parameters:
-      temperature: 0.7
-      top_p: 0.9
-      max_tokens: 2048
 ```
 
 ## 🔧 DevOps Integration
@@ -185,11 +166,11 @@ FROM ollama/ollama:latest
 
 # Pre-download models
 RUN ollama serve & sleep 5 && \
-    ollama pull llama2:7b && \
+    ollama pull llama3.2 && \
     ollama pull codellama:7b
 
 EXPOSE 11434
-CMD ["ollama", "serve"]
+CMD ["serve"]
 ```
 
 ### In Kubernetes
@@ -235,7 +216,7 @@ spec:
 # setup_ollama.sh
 
 # Install Ollama
-curl -fsSL https://ollama.ai/install.sh | sh
+curl -fsSL https://ollama.com/install.sh | sh
 
 # Start service
 sudo systemctl enable ollama
@@ -245,7 +226,7 @@ sudo systemctl start ollama
 sleep 10
 
 # Download essential models
-ollama pull llama2:7b
+ollama pull llama3.2
 ollama pull codellama:7b
 ollama pull mistral:7b
 
@@ -273,7 +254,7 @@ ps aux | grep ollama
 curl http://localhost:11434/api/tags
 
 # Free GPU memory
-ollama stop all-models
+ollama stop llama3.2
 ```
 
 ### Performance metrics
@@ -293,10 +274,10 @@ watch -n 1 nvidia-smi
 ### 1. Log analysis
 ```bash
 # Analyze application logs
-cat app.log | ollama run llama2 "Analyze these logs and find errors:"
+cat app.log | ollama run llama3.2 "Analyze these logs and find errors:"
 
 # Kubernetes troubleshooting
-kubectl logs pod-name | ollama run llama2 "Explain these K8s errors:"
+kubectl logs pod-name | ollama run llama3.2 "Explain these K8s errors:"
 ```
 
 ### 2. Code generation
@@ -305,13 +286,13 @@ kubectl logs pod-name | ollama run llama2 "Explain these K8s errors:"
 ollama run codellama "Create a bash script for PostgreSQL backup"
 
 # IaC configurations
-ollama run llama2 "Generate Terraform configuration for an EKS cluster"
+ollama run llama3.2 "Generate Terraform configuration for an EKS cluster"
 ```
 
 ### 3. Documentation
 ```bash
 # Create README
-ollama run llama2 "Create a README.md for a user REST API"
+ollama run llama3.2 "Create a README.md for a user REST API"
 
 # Document code
 ollama run codellama "Document this Python function:"
@@ -320,7 +301,7 @@ ollama run codellama "Document this Python function:"
 ## References
 
 - [Official Documentation](https://github.com/ollama/ollama)
-- [Available Models](https://ollama.ai/library)
-- [API Reference](https://github.com/ollama/ollama/blob/main/docs/api.md)
+- [Available Models](https://ollama.com/library)
+- [API Reference](https://docs.ollama.com/api)
 - [Discord Community](https://discord.gg/ollama)
 - [Introduction to Large Language Models (LLMs)](llms_fundamentals.md)

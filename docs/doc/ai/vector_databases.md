@@ -1,13 +1,13 @@
 ---
 title: "Vector Databases para IA"
-description: "Introducción práctica a las bases de datos vectoriales para IA: embeddings, índices HNSW/IVF y comparativa de Qdrant, Chroma y pgvector."
-updated: 2026-10-11
+description: "Introducción práctica a las bases de datos vectoriales para IA: embeddings, índices HNSW/IVF y comparativa de Chroma, Milvus, Weaviate, Pinecone y Qdrant."
+updated: 2026-12-26
 tags: ['ai', 'vector-db']
 difficulty: beginner
 estimated_time: 28 min
 category: Inteligencia Artificial
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Python básico"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -34,7 +34,7 @@ Cuando quieres buscar en tu documentación o en miles de logs por *significado* 
 ### Ejemplo Práctico
 ```python
 # Búsqueda tradicional
-SELECT * FROM docs WHERE title = 'Kubernetes'
+# SELECT * FROM docs WHERE title = 'Kubernetes'
 
 # Búsqueda vectorial (semántica)
 query_vector = embed("contenedores y orquestación")
@@ -55,7 +55,7 @@ results = vector_db.search(query_vector, top_k=5)
 
 **Instalación y Uso:**
 ```python
-pip install chromadb
+# pip install chromadb
 
 import chromadb
 
@@ -86,7 +86,7 @@ results = collection.query(
 **Descripción**: Vector DB de alto rendimiento para producción a escala.
 
 **Características:**
-- Soporte para billones de vectores
+- Soporte para miles de millones de vectores
 - GPU acceleration
 - Distribución horizontal nativa
 - Múltiples índices (HNSW, IVF, SCANN)
@@ -155,7 +155,7 @@ results = collection.search(
 **Instalación con Docker:**
 ```bash
 docker run -d \
-  -p 8080:8080 -p 50051:50051 \
+  -p 127.0.0.1:8080:8080 -p 127.0.0.1:50051:50051 \
   -e QUERY_DEFAULTS_LIMIT=25 \
   -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true \
   -e PERSISTENCE_DATA_PATH='/var/lib/weaviate' \
@@ -246,7 +246,8 @@ results = index.query(
 
 **Instalación con Docker:**
 ```bash
-docker run -p 6333:6333 qdrant/qdrant
+# Sin autenticación por defecto: publica el puerto solo en local
+docker run -p 127.0.0.1:6333:6333 qdrant/qdrant
 ```
 
 **Uso:**
@@ -309,7 +310,7 @@ results = client.query_points(
 ### 3. LSH (Locality-Sensitive Hashing)
 - **Ventajas**: Escalabilidad extrema
 - **Desventajas**: Menor precisión
-- **Uso**: Búsquedas aproximadas en billones de vectores
+- **Uso**: Búsquedas aproximadas en miles de millones de vectores
 
 ## Arquitectura en Kubernetes
 
@@ -473,7 +474,7 @@ results = collection.query(
 from sentence_transformers import CrossEncoder
 
 # 1. Búsqueda vectorial inicial (rápida, top 100)
-candidates = collection.query(query_vector, n_results=100)
+candidates = collection.query(query_embeddings=[query_vector], n_results=100)["documents"][0]
 
 # 2. Reranking con cross-encoder (preciso, top 10)
 reranker = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')

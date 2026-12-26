@@ -1,221 +1,129 @@
 ---
 title: "MCP (Model Context Protocol) and FastMCP"
-description: "Quick MCP guide: a protocol for sharing context between model clients and servers, with FastMCP as a lightweight implementation"
+description: "What the Model Context Protocol (MCP) is and how to create, test and connect a server with the FastMCP library"
 keywords: "mcp, model context protocol, fastmcp, llm, api, devops"
 tags: ["ai", "llm", "mcp", "api"]
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
-estimated_time: 10 min
+estimated_time: 6 min
 category: Artificial Intelligence
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Basic understanding of LLMs"
-  - "Basic Python or Node.js"
+  - "Basic Python"
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
 ---
 
-# MCP (Model Context Protocol) and FastMCP — quick guide
+# MCP (Model Context Protocol) and FastMCP
 
-Summary
+## What MCP is
 
-- What MCP is: a simple protocol that lets clients and _model-serving_ backends share context, conversations and metadata in a standard way (requests/responses, streaming, health, session control).
-- What FastMCP is: a lightweight, teaching-oriented implementation (the example used here) for standing up a minimal MCP server and connecting Python/Node.js clients.
+The [Model Context Protocol](https://modelcontextprotocol.io/specification/latest) is an open protocol, based on JSON-RPC messages, for connecting applications that use models to external data sources and tools. The application (host) opens one client per MCP server.
 
-Who this guide is for
+A server can offer:
 
-- Infra/DevOps engineers who want to expose an LLM through an interoperable API.
-- Developers who need a quick local server for testing and prototyping.
+- **Tools**: functions the model decides to call.
+- **Resources**: data to be read.
+- **Prompts**: reusable templates.
 
----
+The standard defines two transports: **stdio** (the client starts the server as a local process) and **Streamable HTTP** (remote server, several clients).
 
-## 1 — The idea in a nutshell (2 minutes) 💡
+MCP is not an inference API: it does not serve models, it gives them access to context and actions.
 
-- MCP defines a common set of endpoints and behaviours: health, open/close session, send context, request inference (without mandating any particular model).
-- Implementations may use HTTP/JSON, SSE or WebSocket for streaming.
+## What FastMCP is
 
-## 2 — Use cases
-
-- RAG service: orchestrate context from the vector DB and request answers from the model.
-- Multi-turn chat with context persisted server-side.
-- Gateway for enforcing policies (caching, rate limiting, auditing) in front of the model.
-
-## 3 — Minimal design (outline)
-
-- Endpoints (recommended minimum):
-  - GET /mcp/health → {status: "ok"}
-  - POST /mcp/session → creates a session, returns session_id
-  - POST /mcp/{session_id}/context → adds context (metadata, documents)
-  - POST /mcp/{session_id}/prompt → {prompt, params} → returns {response, tokens, metadata}
-  - (optional) /mcp/{session_id}/stream → streaming via SSE/WS
-
-Payloads: plain JSON; include `client_id`, `api_key` (where applicable) and `trace_id` for observability.
-
-## 4 — Quickstart: minimal server (FastMCP) — Python (copy/paste) ✅
-
-Minimum requirements: Python 3.11+, virtualenv
-
-Quick commands:
-
-1. python -m venv .venv && source .venv/bin/activate
-2. pip install fastapi[all] uvicorn httpx
-3. Create `fastmcp.py` (snippet below) and run `uvicorn fastmcp:app --reload --port 8080`
-
-Snippet (file `fastmcp.py`):
-
-```python
-from fastapi import FastAPI, WebSocket, HTTPException
-from pydantic import BaseModel
-import uuid
-
-app = FastAPI()
-SESSIONS = {}
-
-class Prompt(BaseModel):
-    prompt: str
-    params: dict | None = None
-
-@app.get('/mcp/health')
-async def health():
-    return {"status": "ok"}
-
-@app.post('/mcp/session')
-async def create_session():
-    sid = str(uuid.uuid4())
-    SESSIONS[sid] = {"history": []}
-    return {"session_id": sid}
-
-@app.post('/mcp/{sid}/context')
-async def add_context(sid: str, payload: dict):
-    if sid not in SESSIONS:
-        raise HTTPException(status_code=404, detail="session not found")
-    SESSIONS[sid]["history"].append({"type": "context", **payload})
-    return {"ok": True}
-
-@app.post('/mcp/{sid}/prompt')
-async def prompt(sid: str, body: Prompt):
-    if sid not in SESSIONS:
-        raise HTTPException(status_code=404, detail="session not found")
-    # This is where you would plug in the real LLM; for simplicity we just echo
-    resp = {
-        "response": f"ECHO: {body.prompt}",
-        "tokens": len(body.prompt.split()),
-        "metadata": {"engine": "fastmcp-demo"}
-    }
-    SESSIONS[sid]["history"].append({"type": "user", "text": body.prompt})
-    SESSIONS[sid]["history"].append({"type": "assistant", "text": resp["response"]})
-    return resp
-
-# Optional: WebSocket for streaming
-@app.websocket('/mcp/{sid}/stream')
-async def stream_ws(websocket: WebSocket, sid: str):
-    await websocket.accept()
-    try:
-        while True:
-            msg = await websocket.receive_json()
-            prompt = msg.get('prompt', '')
-            # Simulate chunked streaming
-            for chunk in (prompt[i:i+8] for i in range(0, len(prompt), 8)):
-                await websocket.send_json({"delta": chunk})
-    finally:
-        await websocket.close()
-```
-
-How to try it out (examples):
+[FastMCP](https://gofastmcp.com/getting-started/welcome) is a Python library for writing MCP servers and clients without implementing the protocol by hand. It requires Python 3.11 or later.
 
 ```bash
-# Create a session
-curl -sX POST http://localhost:8080/mcp/session | jq
-
-# Send a prompt (replace <SESSION> with the id returned above)
-curl -sX POST http://localhost:8080/mcp/<SESSION>/prompt \
-  -d '{"prompt":"hello world"}' -H 'Content-Type: application/json' | jq
-
-# Test streaming (WebSocket)
-websocat -t ws://localhost:8080/mcp/<SESSION>/stream -n '{"prompt":"hello streaming"}'
+python3 -m venv .venv
+source .venv/bin/activate
+pip install fastmcp
 ```
 
----
+## Server
 
-## 5 — Python client (connecting to FastMCP)
-
-Install: pip install httpx
+File `server.py`:
 
 ```python
-import httpx
+from fastmcp import FastMCP
 
-base = "http://localhost:8080/mcp"
-with httpx.Client() as c:
-    sid = c.post(f"{base}/session").json()["session_id"]
-    print('session', sid)
-    r = c.post(f"{base}/{sid}/prompt", json={"prompt":"Explain MCP in one sentence"})
-    print(r.json())
+mcp = FastMCP("inventory")
+
+SERVICES = {"web": "nginx on web1", "db": "postgresql on db1"}
+
+
+@mcp.tool
+def where_runs(service: str) -> str:
+    """Return which machine a service runs on."""
+    return SERVICES.get(service, "unknown service")
+
+
+@mcp.resource("inventory://services")
+def services() -> dict:
+    """All services and their machines."""
+    return SERVICES
+
+
+@mcp.prompt
+def diagnose(service: str) -> str:
+    """Template to diagnose a service."""
+    return f"Diagnose the service {service}. First look up where it runs."
+
+
+if __name__ == "__main__":
+    mcp.run()
 ```
 
-## 6 — Node.js client (quick example)
+The name, parameters and description of each tool come from the function, its type annotations and its docstring.
 
-Install: npm init -y && npm i node-fetch@2
+## Test in memory
 
-```js
-const fetch = require("node-fetch");
-(async () => {
-  const base = "http://localhost:8080/mcp";
-  const sid = (
-    await (await fetch(base + "/session", { method: "POST" })).json()
-  ).session_id;
-  const resp = await (
-    await fetch(`${base}/${sid}/prompt`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ prompt: "Summarise MCP" }),
-    })
-  ).json();
-  console.log(resp);
-})();
+File `check.py`, next to the server:
+
+```python
+import asyncio
+
+from fastmcp import Client
+
+from server import mcp
+
+
+async def main():
+    async with Client(mcp) as client:
+        print([t.name for t in await client.list_tools()])
+        result = await client.call_tool("where_runs", {"service": "db"})
+        print(result.data)
+
+
+asyncio.run(main())
 ```
 
-## 7 — Docker (optional)
+## Connect a local client
 
-Suggested Dockerfile:
+With Claude Code, from the project folder (untested against a real client; see the [integration docs](https://gofastmcp.com/docs/integrations/claude-code)):
 
-```dockerfile
-FROM python:3.11-slim
-WORKDIR /app
-COPY fastmcp.py .
-RUN pip install fastapi uvicorn
-CMD ["uvicorn","fastmcp:app","--host","0.0.0.0","--port","8080"]
+```bash
+claude mcp add inventory -- "$PWD/.venv/bin/python" "$PWD/server.py"
 ```
 
-## 8 — Best practices (production) ⚠️
+## HTTP transport
 
-- Always use TLS (terminated at NGINX/ALB or in a sidecar).
-- Authentication: API keys or mTLS; validate `client_id` and scopes.
-- Rate limiting and caching for frequent prompts.
-- Observability: `trace_id`, metrics (latency, tokens), structured logs.
-- Data protection: never store PII without consent, and encrypt it if persisted.
+Replace the final call with this one to serve on `http://127.0.0.1:8000/mcp`:
 
-## 9 — Useful extensions
+```python
+mcp.run(transport="http", host="127.0.0.1", port=8000)
+```
 
-- Add SSE/WS to stream responses token by token.
-- Implement cost controls (max_tokens, sampling) at the gateway level.
-- Middleware that automatically injects context from a vector DB.
+!!! warning "Before exposing it"
+    Do not listen on other interfaces without [authentication](https://gofastmcp.com/docs/servers/auth/authentication) and TLS: whoever reaches the port can call the tools.
 
-## 10 — Wiring it into a RAG pipeline (summary)
+## Security
 
-1. Retrieve the relevant docs from the vector DB.
-2. Call `/mcp/{sid}/context` with those documents.
-3. Call `/mcp/{sid}/prompt` asking for the synthesis.
-4. Store the conversation and metrics for auditing.
-
----
-
-## Resources and next steps
-
-- Run the `fastmcp.py` server locally and wire it to an MCP client or a RAG pipeline.
-- For production: add authentication, TLS and deploy on Kubernetes using `Deployment` + `Ingress` (or behind a reverse proxy such as HAProxy/Nginx).
-
-> Note: FastMCP in this guide is a teaching implementation. For a production gateway, integrate it with your model provider (OpenAI/Anthropic/llama-servers) or with a local runtime (vLLM, Ollama, etc.).
+- Start with read-only tools and validate the arguments.
+- Do not expose a tool that runs arbitrary commands.
+- Keep user confirmation on the ones that change something: the model may have read malicious text (prompt injection).
 
 ## References
 
@@ -223,6 +131,4 @@ CMD ["uvicorn","fastmcp:app","--host","0.0.0.0","--port","8080"]
 - [FastMCP: documentation](https://gofastmcp.com/getting-started/welcome)
 - [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 - [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-- [FastAPI](../programming/fastapi.md)
-- [Docker - Containers](../docker/docker_base.md)
 - [Introduction to Large Language Models (LLMs)](llms_fundamentals.md)

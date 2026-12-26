@@ -3,12 +3,12 @@ title: "Storage en Kubernetes: Ceph RBD vs Longhorn vs OpenEBS"
 description: "Comparativa práctica de almacenamiento persistente en Kubernetes vía CSI: Ceph RBD/CephFS con Rook, Longhorn y OpenEBS. Arquitectura, StorageClasses, snapshots, expansión, benchmarks fio reproducibles y operación día 2."
 keywords: "Kubernetes, CSI, storage, PersistentVolume, StorageClass, Ceph, Rook, RBD, CephFS, Longhorn, OpenEBS, Mayastor, snapshots, Velero, fio"
 tags: ['storage', 'kubernetes', 'ceph']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 36 min
 category: Almacenamiento
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Fundamentos de Kubernetes"
   - "Conceptos básicos de almacenamiento"
@@ -131,12 +131,12 @@ helm install openebs openebs/openebs \
 
 | Aspecto | Ceph RBD/CephFS (Rook) | Longhorn | OpenEBS (Mayastor / LocalPV) |
 |---------|------------------------|----------|------------------------------|
-| **Licencia** | LGPL / Apache 2.0 | Apache 2.0 (CNCF graduated) | Apache 2.0 (CNCF sandbox) |
+| **Licencia** | LGPL / Apache 2.0 | Apache 2.0 (CNCF incubating) | Apache 2.0 (CNCF sandbox) |
 | **Complejidad operativa** | ⭐⭐⭐⭐⭐ (alta) | ⭐⭐ (baja) | ⭐⭐⭐ / ⭐ |
 | **RWO** | ✅ RBD | ✅ | ✅ |
 | **RWX** | ✅ CephFS (nativo) | ⚠️ vía share-manager NFS | ❌ Mayastor / ❌ LocalPV |
 | **Snapshots CSI** | ✅ RBD + CephFS | ✅ | ✅ Mayastor / ✅ LVM+ZFS |
-| **Clones** | ✅ CoW nativo | ✅ | ✅ |
+| **Clones** | ✅ CoW nativo | ✅ | ✅ Mayastor, ⚠️ LVM no clona volúmenes |
 | **Expansión online** | ✅ | ✅ | ✅ Mayastor, ⚠️ LVM |
 | **Backup nativo** | ✅ RBD mirror / export | ✅ a S3/NFS integrado | ⚠️ depende del motor |
 | **Erasure coding** | ✅ | ❌ | ❌ |
@@ -277,6 +277,8 @@ apiVersion: snapshot.storage.k8s.io/v1
 kind: VolumeSnapshotClass
 metadata:
   name: ceph-rbd-snap
+  labels:
+    velero.io/csi-volumesnapshot-class: "true"
 driver: rook-ceph.rbd.csi.ceph.com
 parameters:
   clusterID: rook-ceph
@@ -454,12 +456,12 @@ graph TD
 
 ### Backup con Velero
 
-Velero respalda objetos de Kubernetes **y** volúmenes. Para lo segundo, la vía moderna es el *CSI snapshot data movement*, que copia el snapshot al object storage y funciona igual con los tres backends.
+Velero respalda objetos de Kubernetes **y** volúmenes. Para lo segundo, la vía moderna es el *CSI snapshot data movement*, que copia el snapshot al object storage y funciona con los drivers que sepan restaurar desde snapshot (OpenEBS LocalPV LVM [no lo hace con volúmenes thick](https://github.com/openebs/lvm-localpv)). Desde Velero 1.14 el soporte CSI [va incluido](https://velero.io/docs/main/csi/), sin plugin aparte, y la versión del plugin de AWS debe [casar con la de Velero](https://github.com/velero-io/velero-plugin-for-aws).
 
 ```bash
 velero install \
   --provider aws \
-  --plugins velero/velero-plugin-for-aws:v1.11.0,velero/velero-plugin-for-csi:v0.7.0 \
+  --plugins velero/velero-plugin-for-aws:v1.15.0 \
   --bucket velero-backups \
   --secret-file ./credentials-velero \
   --backup-location-config region=eu-west-1,s3Url=https://s3.example.com,s3ForcePathStyle=true \
@@ -476,7 +478,7 @@ velero restore create --from-backup postgres-daily --wait
 ```
 
 !!! tip "Consistencia de aplicación"
-    Un snapshot de volumen es *crash-consistent*, no *application-consistent*. Para bases de datos añade hooks de Velero que hagan `CHECKPOINT` / `FLUSH TABLES WITH READ LOCK` antes del snapshot:
+    Un snapshot de volumen es *crash-consistent*, no *application-consistent*. Para bases de datos añade hooks de Velero que hagan `CHECKPOINT` antes del snapshot:
 
     ```yaml
     annotations:

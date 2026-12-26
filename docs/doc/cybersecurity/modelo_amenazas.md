@@ -2,12 +2,12 @@
 title: "Modelo de Amenazas"
 description: "Cómo construir un modelo de amenazas en infraestructura cloud y DevOps usando OWASP Top 10 y MITRE ATT&CK para priorizar riesgos."
 tags: ['cybersecurity', 'devsecops']
-updated: 2026-11-23
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 2 min
 category: Ciberseguridad
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Linux intermedio"
@@ -37,18 +37,20 @@ Un modelo de amenazas es un proceso estructurado para identificar, cuantificar y
 
 ## Amenazas Comunes en Infraestructura
 
-### OWASP Top 10 para Infraestructura
+### OWASP Top 10 (2025) aplicado a infraestructura
 
-1. **Broken Access Control:** Acceso no autorizado a recursos.
-2. **Cryptographic Failures:** Encriptación débil o mal configurada.
-3. **Injection:** Ataques como SQL injection en APIs o configs.
-4. **Insecure Design:** Arquitecturas con fallos de seguridad inherentes.
-5. **Security Misconfiguration:** Configs por defecto o expuestas.
-6. **Vulnerable Components:** Dependencias con CVEs conocidas.
-7. **Identification and Authentication Failures:** Autenticación débil.
-8. **Software and Data Integrity Failures:** Manipulación de datos o software.
-9. **Security Logging and Monitoring Failures:** Falta de logs para detección.
-10. **Server-Side Request Forgery (SSRF):** Ataques desde el servidor.
+La lista vigente es la [de 2025](https://owasp.org/Top10/2025/). Está pensada para aplicaciones web, así que aquí se usa como guía.
+
+1. **Broken Access Control:** Acceso no autorizado a recursos; desde 2025 incluye SSRF.
+2. **Security Misconfiguration:** Configs por defecto o expuestas.
+3. **Software Supply Chain Failures:** Dependencias, pipelines o artefactos comprometidos o vulnerables.
+4. **Cryptographic Failures:** Encriptación débil o mal configurada.
+5. **Injection:** Ataques como SQL injection en APIs o configs.
+6. **Insecure Design:** Arquitecturas con fallos de seguridad inherentes.
+7. **Authentication Failures:** Autenticación débil.
+8. **Software or Data Integrity Failures:** Manipulación de datos o software.
+9. **Security Logging and Alerting Failures:** Falta de logs y alertas para detectar.
+10. **Mishandling of Exceptional Conditions:** Errores y casos límite mal gestionados.
 
 ### MITRE ATT&CK para Infra
 
@@ -59,7 +61,7 @@ Tácticas comunes en entornos cloud/K8s:
 - **Execution:** Ejecución de código remoto en contenedores.
 - **Persistence:** Backdoors en imágenes Docker o configs K8s.
 - **Privilege Escalation:** De user a root en pods.
-- **Defense Evasion:** Ocultar malware en contenedores efímeros.
+- **Stealth y Defense Impairment** (antes Defense Evasion): Ocultar malware en contenedores efímeros o desactivar la detección.
 
 ## Cómo Crear un Modelo de Amenazas
 

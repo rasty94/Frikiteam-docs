@@ -3,12 +3,12 @@ title: "Complete Observability Stack"
 description: "Complete guide to implement a modern observability system with Prometheus, Grafana, Loki, Tempo, Jaeger and OpenTelemetry in Kubernetes and cloud environments"
 keywords: "observability, prometheus, grafana, loki, tempo, jaeger, opentelemetry, kubernetes, monitoring, alerting"
 tags: ['monitoring', 'observability', 'prometheus', 'grafana', 'loki']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 81 min
 category: Monitoring
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Basic Kubernetes knowledge", "Docker familiarity", "Understanding of metrics and logs"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -76,11 +76,12 @@ This guide covers the complete implementation of a modern observability stack th
 ```bash
 # Add Helm repositories
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-helm repo add grafana https://grafana.github.io/helm-charts
+helm repo add grafana-community https://grafana-community.github.io/helm-charts
 helm repo add jaegertracing https://jaegertracing.github.io/helm-charts
+helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts
 helm repo update
 
-# Create namespace for observability
+# Create the observability namespace
 kubectl create namespace observability
 ```
 
@@ -88,41 +89,70 @@ kubectl create namespace observability
 
 ```bash
 # Install kube-prometheus-stack (Prometheus + Grafana + Alertmanager)
+# Without storageSpec and persistence, data is lost when the pods are recreated
 helm install prometheus prometheus-community/kube-prometheus-stack \
   --namespace observability \
-  --set grafana.enabled=true \
   --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false \
   --set prometheus.prometheusSpec.ruleSelectorNilUsesHelmValues=false \
+  --set prometheus.prometheusSpec.enableRemoteWriteReceiver=true \
   --set prometheus.prometheusSpec.retention=30d \
   --set prometheus.prometheusSpec.retentionSize="50GB" \
+  --set prometheus.prometheusSpec.storageSpec.volumeClaimTemplate.spec.resources.requests.storage=60Gi \
+  --set grafana.persistence.enabled=true \
   --wait
 ```
 
 ### Install Loki for Centralized Logs
 
+```yaml
+# loki-values.yaml (single replica, for testing)
+loki:
+  auth_enabled: false
+  commonConfig:
+    replication_factor: 1
+  schemaConfig:
+    configs:
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index:
+          prefix: loki_index_
+          period: 24h
+  storage:
+    type: filesystem
+deploymentMode: Monolithic
+singleBinary:
+  replicas: 1
+backend: {replicas: 0}
+read: {replicas: 0}
+write: {replicas: 0}
+# The caches request several GB of RAM by default
+chunksCache: {enabled: false}
+resultsCache: {enabled: false}
+```
+
 ```bash
-# Install Loki Stack (Loki + Promtail + Grafana datasource)
-helm install loki grafana/loki-stack \
+helm install loki grafana-community/loki \
   --namespace observability \
-  --set grafana.enabled=true \
-  --set prometheus.enabled=true \
-  --set loki.persistence.enabled=true \
-  --set loki.persistence.size=50Gi \
-  --set loki.config.limits_config.retention_period=168h \
+  -f loki-values.yaml \
   --wait
 ```
+
+!!! warning "`loki-stack` and Promtail are no longer maintained"
+    The `loki-stack` chart is deprecated and [Promtail reached end of life on March 2, 2026](https://grafana.com/docs/loki/latest/send-data/promtail/). The Loki chart is now maintained by [grafana-community](https://grafana.com/docs/loki/latest/setup/install/helm/). Loki does not collect logs on its own: for pod logs, deploy [Grafana Alloy](https://grafana.com/docs/alloy/latest/collect/logs-in-kubernetes/), and add Loki as a data source in Grafana (`http://loki-gateway.observability.svc`).
 
 ### Install Jaeger for Distributed Tracing
 
 ```bash
-# Install full Jaeger with Cassandra
+# Jaeger v2, all in one, traces in memory
 helm install jaeger jaegertracing/jaeger \
   --namespace observability \
-  --set cassandra.config.max_heap_size=1024M \
-  --set cassandra.config.heap_new_size=256M \
-  --set storage.type=cassandra \
   --wait
 ```
+
+!!! warning "Jaeger v1 has reached end of life"
+    [Jaeger v1 stopped receiving updates on December 31, 2025](https://www.jaegertracing.io/download/). The current chart installs v2 and warns that it is experimental. Traces kept in memory are lost on restart: to keep them, configure Elasticsearch, OpenSearch or Cassandra.
 
 ### Install OpenTelemetry Collector
 
@@ -140,47 +170,43 @@ config:
           endpoint: 0.0.0.0:4317
         http:
           endpoint: 0.0.0.0:4318
-    prometheus:
-      config:
-        scrape_configs:
-          - job_name: 'otel-collector'
-            static_configs:
-              - targets: ['localhost:8888']
 
   processors:
     batch:
       timeout: 1s
       send_batch_size: 1024
     memory_limiter:
+      check_interval: 1s
       limit_mib: 512
       spike_limit_mib: 128
 
   exporters:
-    jaeger:
-      endpoint: jaeger-collector:14268
+    otlp_grpc/jaeger:
+      endpoint: jaeger:4317
       tls:
         insecure: true
-    prometheus:
-      endpoint: "prometheus-kube-prometheus-prometheus:9090"
-    loki:
-      endpoint: "http://loki:3100/loki/api/v1/push"
+    prometheusremotewrite:
+      endpoint: http://prometheus-kube-prometheus-prometheus:9090/api/v1/write
+    otlp_http/loki:
+      endpoint: http://loki-gateway/otlp
 
   service:
     pipelines:
       traces:
         receivers: [otlp]
         processors: [memory_limiter, batch]
-        exporters: [jaeger]
+        exporters: [otlp_grpc/jaeger]
       metrics:
-        receivers: [prometheus]
+        receivers: [otlp]
         processors: [memory_limiter, batch]
-        exporters: [prometheus]
+        exporters: [prometheusremotewrite]
       logs:
         receivers: [otlp]
         processors: [memory_limiter, batch]
-        exporters: [loki]
+        exporters: [otlp_http/loki]
+```
 
-# Install
+```bash
 helm install opentelemetry-collector open-telemetry/opentelemetry-collector \
   --namespace observability \
   -f otel-collector-values.yaml \
@@ -197,7 +223,7 @@ kubectl port-forward -n observability svc/prometheus-kube-prometheus-prometheus 
 kubectl port-forward -n observability svc/prometheus-grafana 3000:3000
 
 # Expose Jaeger UI
-kubectl port-forward -n observability svc/jaeger-query 16686:16686
+kubectl port-forward -n observability svc/jaeger 16686:16686
 
 # Expose Loki (optional)
 kubectl port-forward -n observability svc/loki 3100:3100
@@ -392,7 +418,7 @@ tracer = trace.get_tracer(__name__)
 
 # Configure OTLP exporter
 otlp_exporter = OTLPSpanExporter(
-    endpoint="otel-collector.observability.svc.cluster.local:4317",
+    endpoint="opentelemetry-collector.observability.svc.cluster.local:4317",
     insecure=True
 )
 span_processor = BatchSpanProcessor(otlp_exporter)
@@ -419,22 +445,19 @@ def get_users():
 #### JavaScript/Node.js with OpenTelemetry
 
 ```javascript
-const { NodeTracerProvider } = require('@opentelemetry/sdk-trace-node');
-const { OTLPTraceExporter } = require('@opentelemetry/exporter-otlp-grpc');
-const { ExpressInstrumentation } = require('@opentelemetry/instrumentation-express');
-const { HttpInstrumentation } = require('@opentelemetry/instrumentation-http');
+const { NodeSDK } = require('@opentelemetry/sdk-node');
+const { OTLPTraceExporter } = require('@opentelemetry/exporter-trace-otlp-http');
+const { getNodeAutoInstrumentations } = require('@opentelemetry/auto-instrumentations-node');
+const { trace } = require('@opentelemetry/api');
 
-const provider = new NodeTracerProvider();
-const exporter = new OTLPTraceExporter({
-  url: 'http://otel-collector.observability.svc.cluster.local:4318/v1/traces'
+// Auto-instrumentation (before loading express)
+const sdk = new NodeSDK({
+  traceExporter: new OTLPTraceExporter({
+    url: 'http://opentelemetry-collector.observability.svc.cluster.local:4318/v1/traces'
+  }),
+  instrumentations: [getNodeAutoInstrumentations()]
 });
-
-provider.addSpanProcessor(new BatchSpanProcessor(exporter));
-provider.register();
-
-// Auto-instrumentation
-provider.addSpanProcessor(new ExpressInstrumentation());
-provider.addSpanProcessor(new HttpInstrumentation());
+sdk.start();
 
 // Manual instrumentation
 app.get('/api/users', (req, res) => {
@@ -508,6 +531,7 @@ processors:
     timeout: 1s
     send_batch_size: 1024
   memory_limiter:
+    check_interval: 1s
     limit_mib: 512
     spike_limit_mib: 128
 
@@ -522,29 +546,29 @@ processors:
         action: insert
 
 exporters:
-  jaeger:
-    endpoint: jaeger-collector.observability.svc.cluster.local:14268
+  otlp_grpc/jaeger:
+    endpoint: jaeger.observability.svc.cluster.local:4317
     tls:
       insecure: true
-  prometheus:
-    endpoint: "prometheus-kube-prometheus-prometheus.observability.svc.cluster.local:9090"
-  loki:
-    endpoint: "http://loki.observability.svc.cluster.local:3100/loki/api/v1/push"
+  prometheusremotewrite:
+    endpoint: http://prometheus-kube-prometheus-prometheus.observability.svc.cluster.local:9090/api/v1/write
+  otlp_http/loki:
+    endpoint: http://loki-gateway.observability.svc.cluster.local/otlp
 
 service:
   pipelines:
     traces:
       receivers: [otlp]
       processors: [memory_limiter, resource, batch]
-      exporters: [jaeger]
+      exporters: [otlp_grpc/jaeger]
     metrics:
       receivers: [otlp, prometheus]
       processors: [memory_limiter, resource, batch]
-      exporters: [prometheus]
+      exporters: [prometheusremotewrite]
     logs:
       receivers: [otlp]
       processors: [memory_limiter, resource, batch]
-      exporters: [loki]
+      exporters: [otlp_http/loki]
 ```
 
 ## 🔔 Advanced Alerting with Alertmanager
@@ -557,7 +581,7 @@ groups:
 - name: kubernetes-apps
   rules:
   - alert: HighPodRestartRate
-    expr: rate(kube_pod_container_status_restarts_total[15m]) > 0.1
+    expr: increase(kube_pod_container_status_restarts_total[15m]) > 3
     for: 10m
     labels:
       severity: warning
@@ -600,7 +624,7 @@ groups:
 - name: application-metrics
   rules:
   - alert: HighErrorRate
-    expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) * 100 > 5
+    expr: sum by (service) (rate(http_requests_total{status=~"5.."}[5m])) / sum by (service) (rate(http_requests_total[5m])) * 100 > 5
     for: 5m
     labels:
       severity: critical
@@ -610,7 +634,7 @@ groups:
       description: "Error rate is {{ $value }}% for service {{ $labels.service }}."
 
   - alert: SlowResponseTime
-    expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 2
+    expr: histogram_quantile(0.95, sum by (service, le) (rate(http_request_duration_seconds_bucket[5m]))) > 2
     for: 5m
     labels:
       severity: warning
@@ -697,10 +721,10 @@ receivers:
 
 # Inhibitions to avoid duplicate alerts
 inhibit_rules:
-  - source_match:
-      alertname: 'NodeDown'
-    target_match:
-      alertname: 'PodNotReady|HighMemoryUsage|HighCPUUsage'
+  - source_matchers:
+      - alertname = NodeDown
+    target_matchers:
+      - alertname =~ "PodNotReady|HighMemoryUsage|HighCPUUsage"
     equal: ['instance']
 ```
 
@@ -800,15 +824,16 @@ spec:
 ### NetApp Metrics
 
 ```promql
-# PromQL queries for NetApp
-# Usage per volume
-netapp_volume_size_used / netapp_volume_size_total * 100
+# NetApp Harvest metrics (https://netapp.github.io/harvest/)
+# Usage per volume (%)
+volume_size_used_percent
 
-# IOPS per LUN
-rate(netapp_lun_read_ops[5m]) + rate(netapp_lun_write_ops[5m])
+# IOPS per LUN (Harvest already reports them per second)
+lun_read_ops + lun_write_ops
 
-# Storage latency
-netapp_lun_avg_read_latency + netapp_lun_avg_write_latency
+# Latency in microseconds
+lun_avg_read_latency
+lun_avg_write_latency
 ```
 
 ## 🌐 Networking Monitoring
@@ -886,63 +911,30 @@ node_netstat_Tcp_ActiveOpens
 
 ### Jaeger Configuration for Production
 
-```yaml
-# jaeger-production-values.yaml
-collector:
-  enabled: true
-  service:
-    annotations:
-      prometheus.io/scrape: "true"
-      prometheus.io/port: "14268"
-
-storage:
-  type: cassandra
-  cassandra:
-    host: jaeger-cassandra
-    keyspace: jaeger_v1_dc1
-    # For production, consider Elasticsearch:
-    # type: elasticsearch
-    # elasticsearch:
-    #   host: elasticsearch-master
-    #   indexPrefix: jaeger
-
-query:
-  enabled: true
-  service:
-    type: ClusterIP
-
-# Sampling configuration
-collector:
-  otlp:
-    enabled: true
-  sampling:
-    strategies:
-      probabilistic:
-        samplingRate: 0.1  # 10% of traces
-      rateLimiting:
-        maxTracesPerSecond: 100
-```
+The `values` of the Jaeger v1 chart (with separate `collector`, `query` and `sampling`) do not work with the current v2 chart, which is configured through `userconfig`, a Collector-style configuration file. See [deploying on Kubernetes](https://www.jaegertracing.io/docs/latest/deployment/kubernetes/).
 
 ### Trace Analysis in Jaeger
 
 ```bash
 # Search traces by service
-curl -G "http://jaeger-query:16686/api/traces" \
+curl -G "http://jaeger:16686/api/traces" \
   --data-urlencode "service=my-service" \
   --data-urlencode "limit=20"
 
 # Search traces with errors
-curl -G "http://jaeger-query:16686/api/traces" \
+curl -G "http://jaeger:16686/api/traces" \
   --data-urlencode "service=my-service" \
   --data-urlencode "tags={\"error\":\"true\"}"
 
 # Search traces by duration
-curl -G "http://jaeger-query:16686/api/traces" \
+curl -G "http://jaeger:16686/api/traces" \
   --data-urlencode "service=my-service" \
   --data-urlencode "maxDuration=5s"
 ```
 
 ### TraceQL Queries in Grafana
+
+TraceQL is the Grafana Tempo query language, not Jaeger: these queries only work if you store traces in Tempo.
 
 ```traceql
 # Slow traces
@@ -1005,31 +997,12 @@ alertmanager:
 ### Backup and Recovery
 
 ```bash
-# Backup Prometheus
-kubectl exec -n observability prometheus-prometheus-0 -- tar czf /tmp/prometheus-backup.tar.gz -C /prometheus .
-
-# Backup Loki
-kubectl exec -n observability loki-0 -- tar czf /tmp/loki-backup.tar.gz -C /loki .
-
-# Backup Grafana
-kubectl exec -n observability prometheus-grafana-0 -- tar czf /tmp/grafana-backup.tar.gz -C /var/lib/grafana .
-
-# Copy backups to secure storage
-kubectl cp observability/prometheus-prometheus-0:tmp/prometheus-backup.tar.gz ./backups/
-kubectl cp observability/loki-0:tmp/loki-backup.tar.gz ./backups/
-kubectl cp observability/prometheus-grafana-0:tmp/grafana-backup.tar.gz ./backups/
+# Grafana backup (better with no changes in progress)
+kubectl exec -n observability deploy/prometheus-grafana -c grafana -- \
+  tar czf - -C /var/lib/grafana . > grafana-backup.tar.gz
 ```
 
-### Cost Monitoring
-
-```promql
-# Estimated cost per namespace (AWS example)
-sum(rate(container_cpu_usage_seconds_total[1h])) by (namespace) * 0.000024 * 730 +
-sum(container_memory_usage_bytes / 1024 / 1024 / 1024) by (namespace) * 0.000018 * 730
-
-# Storage cost
-sum(kube_persistentvolumeclaim_resource_requests_storage_bytes) by (namespace) / 1024 / 1024 / 1024 * 0.12
-```
+Copying live Prometheus or Loki data with `tar` does not guarantee a consistent copy: use volume snapshots (CSI or [Velero](../backups/kubernetes_backup.md)).
 
 ## 📊 SLOs and SLIs
 
@@ -1051,18 +1024,9 @@ sum(kube_persistentvolumeclaim_resource_requests_storage_bytes) by (namespace) /
   sli:
     events:
       good:
-        metric: http_request_duration_seconds{quantile="0.95"} < 0.1
+        metric: http_request_duration_seconds_bucket{le="0.1"}
       total:
         metric: http_request_duration_seconds_count
-
-- name: storage-availability
-  objective: 99.99
-  sli:
-    events:
-      good:
-        metric: ceph_health_status == 0
-      total:
-        metric: up{job="ceph-mgr"}
 ```
 
 ### SLO Dashboard
@@ -1078,7 +1042,7 @@ sum(kube_persistentvolumeclaim_resource_requests_storage_bytes) by (namespace) /
         "type": "stat",
         "targets": [
           {
-            "expr": "1 - (rate(http_requests_total{status=~\"5..\"}[30d]) / rate(http_requests_total[30d]))",
+            "expr": "1 - (sum(rate(http_requests_total{status=~\"5..\"}[30d])) / sum(rate(http_requests_total[30d])))",
             "legendFormat": "Availability"
           }
         ]
@@ -1088,7 +1052,7 @@ sum(kube_persistentvolumeclaim_resource_requests_storage_bytes) by (namespace) /
         "type": "stat",
         "targets": [
           {
-            "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[30d]))",
+            "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[30d])))",
             "legendFormat": "p95 Latency"
           }
         ]
@@ -1106,12 +1070,12 @@ kubectl get pods -n observability
 kubectl get svc -n observability
 
 # Troubleshooting logs
-kubectl logs -n observability -l app=prometheus --tail=100
+kubectl logs -n observability -l app.kubernetes.io/name=prometheus --tail=100
 kubectl logs -n observability -l app.kubernetes.io/name=grafana --tail=100
 
 # Restart components
 kubectl rollout restart deployment/prometheus-grafana -n observability
-kubectl rollout restart statefulset/prometheus-prometheus -n observability
+kubectl rollout restart statefulset/prometheus-prometheus-kube-prometheus-prometheus -n observability
 
 # Active alerts
 kubectl port-forward -n observability svc/prometheus-kube-prometheus-alertmanager 9093:9093
@@ -1129,7 +1093,7 @@ kubectl port-forward -n observability svc/loki 3100:3100
 curl "http://localhost:3100/loki/api/v1/query_range?query={namespace=\"default\"}&start=1640995200&end=1640998800&step=60"
 
 # View traces in Jaeger
-kubectl port-forward -n observability svc/jaeger-query 16686:16686
+kubectl port-forward -n observability svc/jaeger 16686:16686
 # Then: http://localhost:16686
 
 # Resource monitoring
@@ -1176,38 +1140,38 @@ kubectl describe servicemonitor prometheus-kube-prometheus -n observability
 ## ✅ Complete Implementation Checklist
 
 ### Base Installation
-- [x] `observability` namespace created
-- [x] Prometheus installed with Helm
-- [x] Grafana installed with Helm
-- [x] Loki installed with Helm
-- [x] Jaeger installed with Helm
-- [x] OpenTelemetry Collector configured
+- [ ] `observability` namespace created
+- [ ] Prometheus installed with Helm
+- [ ] Grafana installed with Helm
+- [ ] Loki installed with Helm
+- [ ] Jaeger installed with Helm
+- [ ] OpenTelemetry Collector configured
 
 ### Configuration
-- [x] Services exposed correctly
-- [x] Data sources configured in Grafana
-- [x] Alerting rules defined
-- [x] Basic dashboards imported
+- [ ] Services exposed correctly
+- [ ] Data sources configured in Grafana
+- [ ] Alerting rules defined
+- [ ] Basic dashboards imported
 
 ### Advanced Monitoring
-- [x] Custom dashboards for Kubernetes
-- [x] OpenTelemetry instrumentation in applications
-- [x] Alerting with per-team routing
-- [x] Storage monitoring (Ceph/Pure/NetApp)
-- [x] Networking monitoring
-- [x] SLOs and SLIs defined
+- [ ] Custom dashboards for Kubernetes
+- [ ] OpenTelemetry instrumentation in applications
+- [ ] Alerting with per-team routing
+- [ ] Storage monitoring (Ceph/Pure/NetApp)
+- [ ] Networking monitoring
+- [ ] SLOs and SLIs defined
 
 ### Production
-- [x] High availability configured
-- [x] Data persistence enabled
-- [x] Automated backups configured
-- [x] Security (TLS, RBAC) implemented
-- [x] Data retention optimized
-- [x] Cost monitoring enabled
+- [ ] High availability configured
+- [ ] Data persistence enabled
+- [ ] Automated backups configured
+- [ ] Security (TLS, RBAC) implemented
+- [ ] Data retention optimized
+- [ ] Cost monitoring enabled
 
 ### Troubleshooting
-- [x] Runbooks documented
-- [x] Alerts with sufficient context
-- [x] Distributed tracing operational
-- [x] Centralized logs working
-- [x] Performance metrics collected
+- [ ] Runbooks documented
+- [ ] Alerts with sufficient context
+- [ ] Distributed tracing operational
+- [ ] Centralized logs working
+- [ ] Performance metrics collected

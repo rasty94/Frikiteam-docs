@@ -2,12 +2,12 @@
 title: "Quick comparison: NetBird vs Tailscale vs ZeroTier"
 description: "Visual summary and quick decision criteria to choose between NetBird, Tailscale, and ZeroTier for mesh VPNs."
 tags: ['networking', 'vpn', 'wireguard']
-updated: 2026-11-23
+updated: 2026-12-26
 difficulty: beginner
 estimated_time: 9 min
 category: Networking
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites: ["Networking fundamentals"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -40,7 +40,7 @@ mindmap
       Architecture
         Central control plane
         WireGuard mesh
-        Optional TURN
+        Optional Relay
       Use cases
         Multi-site
         Conditional access
@@ -83,7 +83,7 @@ mindmap
 | **Routes and LAN** | Access policies, advertised routes | `--advertise-routes` + approval | Managed routes per network |
 | **ACLs/Policies** | Policies by group/peer | Centralized JSON ACLs | Network-level Flow Rules |
 | **DNS** | Per-peer/network DNS in the dashboard | MagicDNS and nameservers | Per-network DNS assignment |
-| **Self-hosted** | Yes (control plane and TURN) | Limited (Headscale as an alternative) | Yes (controller) |
+| **Self-hosted** | Yes (control plane and relay) | Limited (Headscale as an alternative) | Yes (controller; commercial use needs a paid licence) |
 | **Typical scenarios** | Secure access between sites/servers | Access between devices/teams | L2/L3 overlays, labs |
 
 ## Decision flow diagram
@@ -103,8 +103,8 @@ flowchart TD
     F -->|Yes| I[NetBird Self-hosted]
     F -->|No| J[NetBird SaaS]
     
-    G -->|Free| K[Tailscale Free]
-    G -->|Paid| L[Tailscale Pro]
+    G -->|Free| K[Tailscale Personal]
+    G -->|Paid| L[Tailscale Standard/Premium]
     
     H -->|Simple| M[ZeroTier Basic]
     H -->|Advanced| N[ZeroTier Flow Rules]

@@ -1,14 +1,14 @@
 ---
 title: "LLMs open-source vs cloud: coste, latencia, privacidad y control"
-description: "Análisis práctico de cuándo usar un LLM local y cuándo una API cloud: fórmula de coste real, TTFT frente a tokens/s, requisitos legales de privacidad, versionado de modelos y una arquitectura de fallback multi-servidor implementada en este repositorio"
+description: "Análisis práctico de cuándo usar un LLM local y cuándo una API cloud: fórmula de coste real, TTFT frente a tokens/s, requisitos legales de privacidad, versionado de modelos y una arquitectura de fallback multi-servidor que usó este repositorio"
 keywords: "llm local, llm cloud, open source llm, coste inferencia, ttft, latencia, privacidad, fallback, vllm, ollama"
 tags: ['ai', 'llm', 'devops', 'cost', 'compliance', 'high-availability']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 39 min
 category: Inteligencia Artificial
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Fundamentos de LLMs"
   - "Uso básico de una API HTTP"
@@ -20,7 +20,7 @@ contributors: ["@rasty94"]
 
 "¿Modelo local o API cloud?" es una pregunta binaria para un problema que no lo es. La respuesta útil casi nunca es una de las dos opciones: es un reparto. Qué peticiones van a dónde, y qué pasa cuando el destino elegido no responde.
 
-Esta guía no compara marcas ni publica una tabla de precios que caducará en tres meses. Hace otra cosa: da los **ejes de decisión con criterio accionable** y documenta una **implementación real de fallback multi-servidor** que vive en este mismo repositorio, en `wordpress_sync.py`.
+Esta guía no compara marcas ni publica una tabla de precios que caducará en tres meses. Hace otra cosa: da los **ejes de decisión con criterio accionable** y documenta una **implementación real de fallback multi-servidor** que vivió en este repositorio, en `wordpress_sync.py`, hasta que se retiró en noviembre de 2026 al dejar WordPress.
 
 !!! info "Dónde encaja esta guía"
     - Servir un modelo abierto con throughput alto → [vLLM](vllm.md)
@@ -212,7 +212,7 @@ Un documento que concluya que lo local siempre gana no sirve para tomar decision
 
 **Los modelos frontera de pago siguen por delante en tareas complejas.** Razonamiento multi-paso, código no trivial con muchas restricciones simultáneas, síntesis de documentos largos manteniendo coherencia, seguimiento fiel de instrucciones con muchas reglas a la vez. En esas tareas, la diferencia no es de matiz: un modelo abierto pequeño falla donde uno frontera acierta.
 
-Este repositorio tiene una prueba empírica de ello, escrita como comentario en el código de `wordpress_sync.py`: al pedirle a un modelo local pequeño que reescribiera un documento entero manteniendo la estructura, **fallaba en el 100 % de los casos**, incluso ocultándole la estructura tras marcadores. La solución no fue insistir: fue **reducir el alcance de la tarea del modelo pequeño** a reescribir solo la introducción, que es donde está el tono y no hay estructura que perder.
+Este repositorio tuvo una prueba empírica de ello, escrita como comentario en el código de `wordpress_sync.py`: al pedirle a un modelo local pequeño que reescribiera un documento entero manteniendo la estructura, **fallaba en el 100 % de los casos**, incluso ocultándole la estructura tras marcadores. La solución no fue insistir: fue **reducir el alcance de la tarea del modelo pequeño** a reescribir solo la introducción, que es donde está el tono y no hay estructura que perder.
 
 Ahí está el criterio accionable, y no es "usa el modelo más grande":
 
@@ -253,11 +253,11 @@ Y la consecuencia importante: si intentas cargar algo mayor, el sistema empieza 
 !!! note "La regla"
     Primero mides tu hardware, después eliges el modelo que cabe con margen, y por último ajustas la tarea a lo que ese modelo sabe hacer. Hacerlo al revés —elegir el modelo que te gustaría usar y luego pelearte con la máquina— es la vía rápida a un sistema lento e inestable. Los detalles de cuantización y tamaños están en [Optimización de modelos](model_optimization.md) y [Ecosistemas locales](local_ecosystems.md).
 
-## 🏗️ Caso práctico: la cadena de fallback de este repositorio
+## 🏗️ Caso práctico: la cadena de fallback de `wordpress_sync.py`
 
 Hasta aquí, ejes. Ahora una implementación real que los aplica todos a la vez.
 
-El script `wordpress_sync.py` de este repositorio publica documentación en WordPress y, con la opción `--enhance`, pide a un LLM que mejore el estilo del texto antes de publicarlo. Ese LLM no es uno: es una **cadena de servidores probados por orden de prioridad**.
+El script `wordpress_sync.py` (ya retirado) publicaba documentación en WordPress y, con la opción `--enhance`, pedía a un LLM que mejore el estilo del texto antes de publicarlo. Ese LLM no es uno: es una **cadena de servidores probados por orden de prioridad**.
 
 ### La cadena
 
@@ -431,7 +431,7 @@ Y la excepción está también en el código: `sys.stdin.isatty()`. Si no hay na
 
 ## ⚙️ Configuración externalizada en `.env`
 
-La cadena entera se define en una sola variable de entorno. Este es el `.env.example` del repositorio, sin ningún valor real:
+La cadena entera se define en una sola variable de entorno. Este era el ejemplo del `.env.example`, sin ningún valor real:
 
 ```bash
 # --- Inferencia para la mejora de estilo con --enhance ---
@@ -482,7 +482,7 @@ Los cinco ejes no apuntan todos al mismo sitio, y por eso la respuesta binaria f
 | Control | Necesitas reproducibilidad o auditoría | Aceptas migrar cuando el proveedor cambie |
 | Calidad | La tarea está al alcance de un modelo pequeño | Razonamiento complejo, código difícil |
 
-El reparto que se deduce de la tabla es el mismo que implementa este repositorio:
+El reparto que se deduce de la tabla es el que implementaba aquella cadena:
 
 **Local para el volumen y los datos sensibles. Cloud para lo difícil.**
 
@@ -490,7 +490,7 @@ Traducido a reglas de enrutado concretas:
 
 ```text
 si el contenido contiene datos personales o de cliente
-    -> local, siempre, sin excepción
+    -> local o servidor propio, siempre; nunca cae a una API externa
 
 si la tarea es clasificar, extraer, etiquetar o embeber
     -> local (volumen alto, tarea al alcance de un modelo pequeño)
@@ -530,7 +530,7 @@ Antes de comprometerte con una arquitectura:
 
 **Embeber el identificador del modelo en el código.** El día que el proveedor lo deprece, el cambio será de veinte ficheros en lugar de una variable.
 
-**Concluir que el modelo local no vale sin haber troceado la tarea.** La lección del `wordpress_sync.py` de este repositorio: el documento entero fallaba el 100 % de las veces; la introducción sola funciona.
+**Concluir que el modelo local no vale sin haber troceado la tarea.** La lección de `wordpress_sync.py`: el documento entero fallaba el 100 % de las veces; la introducción sola funcionaba.
 
 **Fallback silencioso a local.** El usuario descubre la degradación cuando su portátil deja de responder.
 

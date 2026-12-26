@@ -2,12 +2,12 @@
 title: "Docker vs Kubernetes vs Máquinas Virtuales: Una Comparación Curiosa"
 description: "Cuándo usar Docker, Kubernetes o máquinas virtuales: arquitectura, aislamiento, sobrecarga y casos de uso reales."
 tags: ['documentation', 'docker', 'kubernetes', 'containers', 'virtualization']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 5 min
 category: General
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Docker básico"
@@ -34,8 +34,7 @@ Docker es una plataforma de contenedores que permite empaquetar aplicaciones con
 ### Datos Curiosos
 - Docker fue lanzado en 2013 por Solomon Hykes
 - El nombre "Docker" viene de la idea de "embalar" aplicaciones como se embalan contenedores de carga
-- Docker Hub, el registro oficial, tiene más de 8 millones de repositorios públicos
-- Un contenedor Docker puede iniciarse en menos de 1 segundo
+- Un contenedor no arranca un sistema operativo, así que suele iniciarse en segundos o menos
 
 ## ☸️ Kubernetes: El Orquestador de Contenedores
 
@@ -51,7 +50,7 @@ Kubernetes es una plataforma de orquestación de contenedores que automatiza el 
 ### Datos Curiosos
 - Kubernetes fue desarrollado originalmente por Google (inspirado en su sistema interno Borg)
 - El nombre "Kubernetes" viene del griego "κυβερνήτης" (kubernētēs), que significa "timonel" o "capitán"
-- El logo representa siete lados, representando los siete días que tardó en crear el mundo según la Biblia
+- El logo es un timón de siete radios, en referencia al nombre en clave del proyecto, *Project 7*, por el personaje Siete de Nueve de Star Trek
 - Kubernetes se abrevia comúnmente como "K8s" (K + 8 letras + s)
 
 ## 🖥️ Máquinas Virtuales: La Virtualización Tradicional
@@ -68,14 +67,14 @@ Una máquina virtual es una emulación de un sistema informático que ejecuta pr
 ### Datos Curiosos
 - La virtualización fue conceptualizada por IBM en la década de 1960
 - VMware, fundada en 1998, popularizó la virtualización en servidores x86
-- Una VM puede tardar varios minutos en iniciarse completamente
+- Una VM arranca su propio sistema operativo, así que tarda más que un contenedor
 - Las VMs pueden tener diferentes sistemas operativos en el mismo hardware físico
 
 ## 📊 Comparación Técnica
 
 | Aspecto | Docker | Kubernetes | Máquinas Virtuales |
 |---------|--------|------------|-------------------|
-| **Tiempo de inicio** | < 1 segundo | N/A (orquesta contenedores) | 2-5 minutos |
+| **Tiempo de inicio** | Segundos o menos | N/A (orquesta contenedores) | El de arrancar un sistema operativo |
 | **Tamaño** | MBs | N/A | GBs |
 | **Aislamiento** | Proceso | Contenedor | Sistema completo |
 | **Recursos** | Compartidos | Compartidos | Dedicados |
@@ -115,19 +114,13 @@ Una máquina virtual es una emulación de un sistema informático que ejecuta pr
 ## 💡 Datos Sorprendentes
 
 ### Docker
-- Un contenedor Docker puede ser más pequeño que un archivo de imagen JPG
-- Docker puede ejecutar aplicaciones Windows en Linux (y viceversa) usando contenedores multi-plataforma
-- El primer contenedor Docker oficial pesaba solo 5MB
+- Un contenedor comparte el kernel del anfitrión: los de Linux necesitan un kernel Linux (en Windows y macOS, Docker Desktop lo pone con una VM) y los de Windows, un anfitrión Windows
 
 ### Kubernetes
 - Kubernetes puede gestionar hasta 5,000 nodos en un solo cluster
-- El proyecto tiene más de 3,000 contribuidores activos
-- Kubernetes se ejecuta en más del 80% de las empresas Fortune 100
 
 ### Máquinas Virtuales
-- Una VM puede tener hasta 128 vCPUs virtuales
 - Las VMs pueden migrar en tiempo real entre hosts sin interrupción
-- VMware vSphere puede gestionar más de 10,000 VMs simultáneamente
 
 ## 🎯 ¿Cuál Elegir?
 
@@ -154,7 +147,7 @@ Una máquina virtual es una emulación de un sistema informático que ejecuta pr
 ### Convergencia
 Las tecnologías están convergiendo:
 
-- Docker ahora incluye Kubernetes integrado
+- Docker Desktop incluye un Kubernetes para desarrollo local
 - Las VMs modernas pueden ejecutar contenedores
 - Kubernetes puede gestionar VMs con extensiones
 

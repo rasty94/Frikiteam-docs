@@ -2,12 +2,12 @@
 title: Protocolos ICMP/ARP/NDP
 tags: ['networking', 'troubleshooting']
 description: Diferencias clave entre IPv4 (ARP) e IPv6 (NDP) y tipos de mensajes ICMP para diagnóstico.
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 11 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -58,16 +58,16 @@ ICMP transporta mensajes de control y error entre dispositivos IP. Es parte inte
 ping 192.168.1.1
 
 # Ping con tamaño específico
-ping -s 1472 192.168.1.1  # Para detectar MTU
+ping -M do -s 1472 192.168.1.1  # Para detectar MTU
 
-# Ping continuo
+# Ping continuo (Windows; en Linux es continuo por defecto)
 ping -t 192.168.1.1
 ```
 
 #### Traceroute (TTL Exceeded)
 ```bash
 # Traceroute usando ICMP
-traceroute 8.8.8.8
+sudo traceroute -I 8.8.8.8
 
 # Windows tracert
 tracert 8.8.8.8
@@ -115,7 +115,7 @@ arp -s 192.168.1.1 aa:bb:cc:dd:ee:ff
 - **ARP Reply (2):** Respuesta de resolución
 - **RARP Request (3):** Reverse ARP (obsoleto)
 - **RARP Reply (4):** Reverse ARP reply
-- **ARP Announcement (8):** Anuncio gratuito (gratuitous ARP)
+- **ARP gratuito:** no tiene código propio, usa una Request o una Reply
 
 ### ARP Gratuitous
 
@@ -166,7 +166,7 @@ Descubrimiento de routers:
 radvdump
 
 # Configurar RA en router
-radvd -d  # Modo debug
+radvd -d 5 -n  # Modo debug
 ```
 
 #### Redirect
@@ -200,7 +200,7 @@ Prevención de conflictos de direcciones:
 #### ARP Spoofing/Poisoning
 - Atacante envía ARP replies falsas
 - Redirige tráfico a través de su máquina
-- **Mitigación:** ARP inspection, certificados
+- **Mitigación:** DHCP snooping y Dynamic ARP Inspection en el switch
 
 #### ICMP Attacks
 - **Smurf:** Amplificación usando broadcast
@@ -210,7 +210,7 @@ Prevención de conflictos de direcciones:
 #### NDP Attacks
 - **NDP Spoofing:** Similar a ARP poisoning
 - **RA Spoofing:** Falso router advertisement
-- **Mitigación:** RA Guard, DHCPv6 con auth
+- **Mitigación:** RA Guard en el switch
 
 ### Mejores Prácticas
 
@@ -221,6 +221,7 @@ sysctl -w net.ipv4.conf.all.accept_redirects=0
 
 # Rate limiting ICMP
 iptables -A INPUT -p icmp --icmp-type echo-request -m limit --limit 1/s -j ACCEPT
+iptables -A INPUT -p icmp --icmp-type echo-request -j DROP
 ```
 
 #### Monitoreo
@@ -229,7 +230,7 @@ iptables -A INPUT -p icmp --icmp-type echo-request -m limit --limit 1/s -j ACCEP
 arpwatch
 
 # Detectar ARP spoofing
-arpspoof -i eth0 192.168.1.1 192.168.1.2
+tcpdump -n -i eth0 arp
 ```
 
 ## Herramientas de Diagnóstico

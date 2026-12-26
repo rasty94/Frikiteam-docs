@@ -3,12 +3,12 @@ title: "Zabbix 8.0 LTS: server and network monitoring"
 description: "Install Zabbix 8.0 LTS on Debian 13 with PostgreSQL and Nginx, agent 2, templates, discovery, triggers, alerts and proxies; when it fits against Prometheus or Uptime Kuma."
 keywords: "zabbix, zabbix 8.0, zabbix agent 2, monitoring, triggers, templates, low-level discovery, zabbix proxy, postgresql, timescaledb, snmp"
 tags: ['monitoring', 'linux', 'networking', 'databases']
-updated: 2026-11-23
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 13 min
 category: Monitoring
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "A Debian 13 server with 2 vCPU and 4 GB of RAM to start with"
   - "Some PostgreSQL basics ([PostgreSQL on Docker](../databases/postgres.md))"
@@ -78,7 +78,7 @@ graph LR
 Zabbix publishes its own repository; Debian's packages lag several versions behind. 8.0 is the current LTS (long-term support) and the one to install on a server you don't want to upgrade every six months.
 
 !!! warning "Versions"
-    This guide uses Zabbix 8.0.0, the first release of the LTS branch, with `8.0.0-1+debian13` packages. Package names and paths are those of the official repository at that version; if you install another branch, check the instructions on [the download page](https://www.zabbix.com/download) for your combination of system, database and web server.
+    This guide was written with Zabbix 8.0.0, the first release of the LTS branch; `apt` installs the latest 8.0.x (8.0.1 as of December 2026). Package names and paths are those of the official repository at that version; if you install another branch, check the instructions on [the download page](https://www.zabbix.com/download) for your combination of system, database and web server.
 
 ### Repository and packages
 
@@ -151,7 +151,9 @@ The package defaults are `Server=127.0.0.1`, `ServerActive=127.0.0.1` and `Hostn
 **Encryption.** By default agent-server traffic is in clear text. PSK is enough:
 
 ```bash
-openssl rand -hex 32 | sudo tee /etc/zabbix/zabbix_agent2.psk
+openssl rand -hex 32 | sudo tee /etc/zabbix/zabbix_agent2.psk > /dev/null
+sudo chown root:zabbix /etc/zabbix/zabbix_agent2.psk
+sudo chmod 640 /etc/zabbix/zabbix_agent2.psk
 ```
 
 ```ini

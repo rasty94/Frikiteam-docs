@@ -1,13 +1,13 @@
 ---
 title: "Advanced Load Balancing: HAProxy vs NGINX vs Traefik"
-description: "Practical comparison of HAProxy, NGINX and Traefik: architecture, performance, use cases and when to pick each load balancer."
+description: "Practical comparison of HAProxy, NGINX and Traefik: architecture, use cases and when to pick each load balancer."
 tags: ['networking', 'high-availability', 'performance']
 category: Networking
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 status: published
-estimated_time: 32 min
+estimated_time: 26 min
 prerequisites:
   - "Basic DevOps knowledge"
   - "Networking fundamentals"
@@ -15,24 +15,7 @@ prerequisites:
 
 # Advanced Load Balancing: HAProxy vs NGINX vs Traefik
 
-Once a service outgrows a single node — or you need to publish multiple containers behind port 443 with TLS and health checks — picking the wrong load balancer shows up as latency spikes, disruptive reloads or brittle config. Here we compare HAProxy, NGINX and Traefik side by side: where each one shines, how they behave under load and which scenario fits each tool.
-
-## 🎯 Enterprise Use Cases
-
-### **HAProxy - For High Performance**
-- **Use case**: High-load applications with low latency requirements
-- **Scenario**: Streaming platform with 1M+ concurrent users
-- **Benefit**: Maximum performance, advanced health check configurations
-
-### **NGINX - For Web and APIs**
-- **Use case**: Modern web applications with microservices
-- **Scenario**: E-commerce with REST APIs, GraphQL, and websockets
-- **Benefit**: Easy configuration, integration with caching and SSL
-
-### **Traefik - For Cloud-Native**
-- **Use case**: Containerized architectures with service discovery
-- **Scenario**: Kubernetes with dynamic services and auto-scaling
-- **Benefit**: Automatic service discovery, native Docker/K8s integration
+Once a service outgrows a single node — or you need to publish multiple containers behind port 443 with TLS and health checks — picking the wrong load balancer shows up as latency spikes, disruptive reloads or brittle config. Here we compare HAProxy, NGINX and Traefik side by side: where each one shines and which scenario fits each tool.
 
 ## 🏗️ Technical Architecture
 
@@ -40,8 +23,8 @@ Once a service outgrows a single node — or you need to publish multiple contai
 
 ```mermaid
 graph TD
-    A[HAProxy] --> B[Multi-process]
-    B --> C[Single-threaded Workers]
+    A[HAProxy] --> B[Master-worker]
+    B --> C[Multithreaded worker]
     C --> D[Event-driven I/O]
 
     E[NGINX] --> F[Master Process]
@@ -54,14 +37,14 @@ graph TD
 ```
 
 ### **HAProxy - Dedicated Load Balancer**
-- **Architecture**: Multi-process with single-threaded workers
+- **Architecture**: Master process and a multithreaded worker
 - **Protocols**: TCP/HTTP/HTTPS/WebSocket/SSL
 - **Features**: Advanced health checks, stickiness, rate limiting
 - **Performance**: Optimized for high throughput
 
 ### **NGINX - Web Server + LB**
 - **Architecture**: Master-worker with event-driven I/O
-- **Protocols**: HTTP/HTTPS/WebSocket/gRPC
+- **Protocols**: HTTP/HTTPS/WebSocket/gRPC/TCP/UDP
 - **Features**: Caching, SSL termination, API gateway
 - **Performance**: Balanced for web applications
 
@@ -75,83 +58,14 @@ graph TD
 
 | Aspect | HAProxy | NGINX | Traefik |
 |--------|---------|-------|---------|
-| **License** | GPL 2.0 | Proprietary* | Apache 2.0 |
+| **License** | GPL 2.0 | BSD-2-Clause* | Apache 2.0 |
 | **Focus** | High performance | Web/API | Cloud-native |
 | **Configuration** | File | File/Plus API | Declarative |
 | **Kubernetes** | ⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
 | **Ease of use** | ⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| **Performance** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
-| **Features** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
+| **Active health checks** | Yes | Plus only | Yes |
 
 *NGINX Open Source is free, NGINX Plus is commercial
-
-### **Performance Benchmarks**
-
-#### **Test Configuration**
-- **Hardware**: Intel Xeon 16 cores, 64GB RAM, 10Gbps NIC
-- **Load**: 1000 concurrent connections, 100 req/conn
-- **Backend**: 3 web servers (Nginx static content)
-- **Metrics**: RPS, P95 latency, CPU/Memory usage
-
-#### **HTTP Results (no SSL)**
-
-```mermaid
-graph LR
-    subgraph "HAProxy"
-        A[RPS: 85K] --> B[Latency: 12ms]
-        B --> C[CPU: 45%]
-    end
-
-    subgraph "NGINX"
-        D[RPS: 72K] --> E[Latency: 15ms]
-        E --> F[CPU: 52%]
-    end
-
-    subgraph "Traefik"
-        G[RPS: 65K] --> H[Latency: 18ms]
-        H --> I[CPU: 58%]
-    end
-```
-
-#### **HTTPS Results (with SSL/TLS 1.3)**
-
-```mermaid
-graph LR
-    subgraph "HAProxy"
-        A[RPS: 45K] --> B[Latency: 25ms]
-        B --> C[CPU: 65%]
-    end
-
-    subgraph "NGINX"
-        D[RPS: 52K] --> E[Latency: 22ms]
-        E --> F[CPU: 58%]
-    end
-
-    subgraph "Traefik"
-        G[RPS: 48K] --> H[Latency: 28ms]
-        H --> I[CPU: 62%]
-    end
-```
-
-#### **WebSocket Results**
-
-```mermaid
-graph LR
-    subgraph "HAProxy"
-        A[Connections: 50K] --> B[Latency: 8ms]
-        B --> C[Memory: 2.1GB]
-    end
-
-    subgraph "NGINX"
-        D[Connections: 45K] --> E[Latency: 12ms]
-        E --> F[Memory: 2.8GB]
-    end
-
-    subgraph "Traefik"
-        G[Connections: 40K] --> H[Latency: 15ms]
-        H --> I[Memory: 3.2GB]
-    end
-```
 
 ## 🚀 Implementation Guides
 
@@ -202,20 +116,7 @@ backend api-backend
     server api2 10.0.2.11:8080 check
 ```
 
-**Configuration with Data Plane API:**
-```bash
-# Install HAProxy Data Plane API
-docker run -d --name haproxy-dataplane \
-  -p 5555:5555 \
-  -p 80:80 -p 443:443 \
-  -v /etc/haproxy:/etc/haproxy:ro \
-  haproxytech/dataplaneapi:latest
-
-# API calls for dynamic configuration
-curl -X POST http://localhost:5555/v2/services/haproxy/configuration/backends \
-  -H "Content-Type: application/json" \
-  -d '{"name": "new-backend", "balance": {"algorithm": "roundrobin"}}'
-```
+To change the configuration through an API there is [HAProxy Data Plane API](https://github.com/haproxytech/dataplaneapi), which runs next to HAProxy and needs authentication and permission to write its configuration.
 
 ### **NGINX - Load Balancing + API Gateway**
 
@@ -287,7 +188,6 @@ http {
         # Security headers
         add_header X-Frame-Options DENY;
         add_header X-Content-Type-Options nosniff;
-        add_header X-XSS-Protection "1; mode=block";
 
         location / {
             proxy_pass http://web_backend;
@@ -334,8 +234,6 @@ location / {
 location /api/ {
     auth_jwt "api_realm";
     auth_jwt_key_file /etc/nginx/jwk.json;
-
-    api write=on;
     limit_req zone=api burst=10;
 }
 ```
@@ -344,10 +242,9 @@ location /api/ {
 
 ```yaml
 # docker-compose.yml
-version: '3.8'
 services:
   traefik:
-    image: traefik:v3.0
+    image: traefik:v3.8
     command:
       - "--api.dashboard=true"
       - "--providers.docker=true"
@@ -361,7 +258,6 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "8080:8080"  # Dashboard
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./letsencrypt:/letsencrypt
@@ -391,7 +287,7 @@ services:
 
 **Configuration with Kubernetes IngressRoute:**
 ```yaml
-apiVersion: traefik.containo.us/v1alpha1
+apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
   name: webapp-ingress
@@ -412,7 +308,7 @@ spec:
     certResolver: letsencrypt
 
 ---
-apiVersion: traefik.containo.us/v1alpha1
+apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: rate-limit
@@ -422,7 +318,7 @@ spec:
     average: 50
 
 ---
-apiVersion: traefik.containo.us/v1alpha1
+apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: https-redirect
@@ -438,19 +334,16 @@ spec:
 - ✅ **SSL/TLS**: SNI, OCSP stapling, custom DH params
 - ✅ **WAF**: ModSecurity integration
 - ✅ **Bot protection**: Advanced rate limiting
-- ✅ **Compliance**: PCI DSS, HIPAA ready
 
 ### **NGINX**
 - ✅ **WAF**: NGINX App Protect (Plus)
-- ✅ **API Security**: JWT validation, OIDC
+- ✅ **API Security**: JWT validation, OIDC (Plus)
 - ✅ **DDoS Protection**: Advanced rate limiting
-- ✅ **Compliance**: FIPS 140-2 validated
 
 ### **Traefik**
 - ✅ **mTLS**: Mutual TLS authentication
-- ✅ **JWT**: JSON Web Token validation
 - ✅ **CORS**: Cross-Origin Resource Sharing
-- ✅ **Security headers**: Automatic injection
+- ✅ **Security headers**: through the `headers` middleware
 
 ## 📈 Architecture Use Cases
 
@@ -510,13 +403,12 @@ curl http://localhost/nginx_status
 # Enable API and metrics
 command:
   - "--api.dashboard=true"
-  - "--api.insecure=true"
   - "--metrics.prometheus=true"
   - "--metrics.prometheus.entrypoint=metrics"
 ```
 
 ```bash
-# View dynamic configuration
+# View dynamic configuration (requires exposing the API; do not publish it without authentication)
 curl http://localhost:8080/api/http/routers
 
 # Prometheus metrics

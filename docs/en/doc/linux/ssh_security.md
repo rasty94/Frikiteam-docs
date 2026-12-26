@@ -3,12 +3,12 @@ title: "SSH Security"
 description: "Hardening OpenSSH on servers and homelabs: ed25519 keys, sshd_config, Match, jump hosts, SSH certificates and fail2ban."
 keywords: "ssh, sshd_config, openssh, ed25519, ssh-keygen, ssh certificates, fail2ban, ProxyJump, hardening, homelab"
 tags: ['linux', 'hardening']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 16 min
 category: Linux
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Linux server with OpenSSH installed and an alternative console access"
   - "Basic knowledge of Linux users and permissions"
@@ -204,15 +204,13 @@ Create `/etc/fail2ban/jail.local`:
 [sshd]
 enabled = true
 port    = ssh
-filter  = sshd
-logpath = /var/log/auth.log
 maxretry = 3
 bantime = 3600
 ```
 
 - Changes go in `jail.local`, never in `jail.conf`, which a package may overwrite.
 - If you changed the SSH port, `port` must reflect it.
-- `logpath` depends on the distribution: on systems that only use the journal `/var/log/auth.log` may not exist. In that case, use `backend = systemd` (and drop `logpath`); check fail2ban's documentation.
+- On Debian 13 the `sshd` jail [already comes enabled with `backend = systemd`](https://sources.debian.org/src/fail2ban/1.1.0-8/debian/debian-files/jail.d_defaults-debian.conf/), which reads from the journal: no `logpath` needed. On other distributions, check their defaults.
 
 To apply and check:
 

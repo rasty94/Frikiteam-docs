@@ -7,8 +7,8 @@ estimated_time: 71 min
 category: Artificial Intelligence
 status: published
 prerequisites: ["ollama_basics", "chatbots_locales"]
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 ---
 
 # Log Analysis and Troubleshooting with LLMs
@@ -32,7 +32,6 @@ LLMs can analyze system logs, detect error patterns and suggest solutions automa
 - ✅ **Automatic detection** of anomalies in logs
 - ✅ **Smart correlation** of related events
 - ✅ **Contextual suggestions** for solutions
-- ✅ **Continuous learning** from past incidents
 - ✅ **Multilingual analysis** of logs in different formats
 
 ## 🔍 Use Case 1: Application Log Analysis
@@ -91,13 +90,13 @@ Provide:
 5. **Severity:** critical/high/medium/low
 
 JSON format:
-{
+{{
   "error_type": "...",
   "root_cause": "...",
   "affected_components": ["...", "..."],
   "suggested_fix": "...",
   "severity": "..."
-}
+}}
 """
         
         response = requests.post(self.ollama_url, json={
@@ -226,13 +225,13 @@ Identify:
 5. **Permanent fix:** Definitive solution
 
 JSON format:
-{
+{{
   "crash_reason": "...",
   "error_line": "...",
   "missing_dependencies": ["..."],
   "immediate_fix": "...",
   "permanent_fix": "..."
-}
+}}
 """
         
         response = requests.post(self.ollama_url, json={
@@ -443,17 +442,17 @@ For each suspicious IP, determine:
 4. **Firewall rule:** Specific command to block it
 
 JSON format:
-{
+{{
   "threats": [
-    {
+    {{
       "ip": "...",
       "attack_type": "...",
       "threat_level": "...",
       "recommended_action": "...",
       "firewall_rule": "..."
-    }
+    }}
   ]
-}
+}}
 """
         
         response = requests.post(self.ollama_url, json={
@@ -517,13 +516,13 @@ Identify:
 5. **Mitigation:** Immediate actions
 
 JSON format:
-{
+{{
   "common_pattern": "...",
   "probable_cause": "...",
   "affected_endpoints": ["..."],
   "diagnosis": "...",
   "mitigation": "..."
-}
+}}
 """
         
         response = requests.post(self.ollama_url, json={
@@ -641,6 +640,11 @@ class AutomatedTroubleshooter:
                 print(f"⚠️  Monitoring error: {e}")
                 time.sleep(check_interval)
     
+    def get_recent_logs(self, log_source: str, lines: int = 200) -> str:
+        """Reads the last lines of a log file."""
+        with open(log_source, errors="replace") as f:
+            return "".join(f.readlines()[-lines:])
+    
     def detect_anomalies(self, logs: str) -> List[Dict]:
         """Detects anomalies in logs using the LLM."""
         
@@ -650,19 +654,19 @@ Analyze these logs and detect ONLY real anomalies (errors, critical warnings, ab
 {logs[-3000:]}  # Últimos 3000 chars
 
 For each anomaly found, respond in JSON:
-{
+{{
   "anomalies": [
-    {
+    {{
       "type": "error|warning|performance|security",
       "severity": "critical|high|medium|low",
       "description": "...",
       "affected_component": "...",
       "evidence": "specific log line"
-    }
+    }}
   ]
-}
+}}
 
-If there are NO anomalies, respond: {"anomalies": []}
+If there are NO anomalies, respond: {{"anomalies": []}}
 """
         
         response = requests.post(self.ollama_url, json={
@@ -706,17 +710,17 @@ Given this incident, suggest specific commands to auto-remediate it:
 **Affected services:** {', '.join(incident.affected_services)}
 
 If auto-remediation is possible, respond:
-{
+{{
   "can_auto_fix": true,
   "commands": ["comando1", "comando2"],
   "explanation": "what the commands do"
-}
+}}
 
 If it requires human intervention:
-{
+{{
   "can_auto_fix": false,
   "reason": "why it cannot be auto-fixed"
-}
+}}
 """
         
         response = requests.post(self.ollama_url, json={
@@ -734,18 +738,22 @@ If it requires human intervention:
             print(f"   Plan: {fix_plan['explanation']}")
             
             # Run commands (with safety validation)
+            ok = True
             for cmd in fix_plan["commands"]:
                 if self.is_safe_command(cmd):
                     # No shell: a command from the LLM is never interpreted as a script
                     result = subprocess.run(shlex.split(cmd), capture_output=True, text=True)
                     print(f"   ✓ Executed: {cmd}")
                     print(f"     Result: {result.stdout[:200]}")
+                    ok = ok and result.returncode == 0
                 else:
                     print(f"   ✗ Command rejected for safety: {cmd}")
+                    ok = False
             
-            incident.status = "resolved"
-            incident.resolution = fix_plan["explanation"]
-            return True
+            if ok:
+                incident.status = "resolved"
+                incident.resolution = fix_plan["explanation"]
+            return ok
         else:
             print(f"⚠️  No se puede auto-remediar: {fix_plan['reason']}")
             return False
@@ -901,6 +909,9 @@ metrics = TroubleshootingMetrics()
 ```
 
 ## ⚠️ Security Considerations
+
+!!! danger "Do not run in production whatever the model suggests"
+    Logs contain text that anyone can write (a URL, a *User-Agent*), so they can try to give the model orders (*prompt injection*). The prefix filter in `is_safe_command` is not enough: `kubectl scale --replicas=0` passes it. Treat it as an example and have a person approve every command.
 
 ### Command Validation
 

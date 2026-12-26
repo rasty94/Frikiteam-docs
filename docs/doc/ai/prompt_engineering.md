@@ -7,7 +7,8 @@ estimated_time: 80 min
 category: Inteligencia Artificial
 status: published
 prerequisites: ["llms_fundamentals", "ollama_basics"]
-updated: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 ---
 
 # Prompt Engineering Avanzado para LLMs
@@ -174,7 +175,7 @@ Categoría:"""
     response = requests.post("http://localhost:11434/api/generate", json={
         "model": "llama2:13b-chat-q4_0",
         "prompt": prompt,
-        "temperature": 0.1,
+        "options": {"temperature": 0.1},
         "stream": False
     })
     
@@ -237,15 +238,15 @@ Extrae entidades técnicas de descripciones de incidentes.
 
 Ejemplo 1:
 Texto: "PostgreSQL database on srv-db-01 is experiencing high CPU usage"
-Entidades: {"technology": "PostgreSQL", "resource": "database", "server": "srv-db-01", "metric": "CPU usage", "status": "high"}
+Entidades: {{"technology": "PostgreSQL", "resource": "database", "server": "srv-db-01", "metric": "CPU usage", "status": "high"}}
 
 Ejemplo 2:
 Texto: "Nginx reverse proxy returning 502 errors for api.example.com"
-Entidades: {"technology": "Nginx", "resource": "reverse proxy", "error": "502", "domain": "api.example.com"}
+Entidades: {{"technology": "Nginx", "resource": "reverse proxy", "error": "502", "domain": "api.example.com"}}
 
 Ejemplo 3:
 Texto: "Kubernetes pod web-frontend-abc123 is in CrashLoopBackOff state"
-Entidades: {"technology": "Kubernetes", "resource": "pod", "name": "web-frontend-abc123", "status": "CrashLoopBackOff"}
+Entidades: {{"technology": "Kubernetes", "resource": "pod", "name": "web-frontend-abc123", "status": "CrashLoopBackOff"}}
 
 Ahora extrae entidades de este texto:
 Texto: "{text}"
@@ -254,7 +255,7 @@ Entidades:"""
     response = requests.post("http://localhost:11434/api/generate", json={
         "model": "llama2:13b-chat-q4_0",
         "prompt": prompt,
-        "temperature": 0.2,
+        "options": {"temperature": 0.2},
         "stream": False,
         "format": "json"
     })
@@ -336,7 +337,7 @@ class FewShotOptimizer:
             response = requests.post(self.ollama_url, json={
                 "model": self.model,
                 "prompt": prompt,
-                "temperature": 0.1,
+                "options": {"temperature": 0.1},
                 "stream": False
             })
             
@@ -411,19 +412,19 @@ Paso 5 - Conclusión y solución:
 [Tu razonamiento aquí]
 
 Formato final en JSON:
-{
+{{
   "error_type": "...",
   "root_cause": "...",
   "reasoning_steps": ["paso 1", "paso 2", ...],
   "solution": "...",
   "confidence": 0.0-1.0
-}
+}}
 """
     
     response = requests.post("http://localhost:11434/api/generate", json={
         "model": "llama2:13b-chat-q4_0",
         "prompt": prompt,
-        "temperature": 0.3,
+        "options": {"temperature": 0.3},
         "stream": False
     })
     
@@ -492,7 +493,7 @@ Respuesta final: [Tu respuesta]
         response = requests.post("http://localhost:11434/api/generate", json={
             "model": "llama2:13b-chat-q4_0",
             "prompt": prompt_template,
-            "temperature": 0.7,  # Mayor variación
+            "options": {"temperature": 0.7},  # Mayor variación
             "stream": False
         })
         
@@ -607,7 +608,7 @@ Tu respuesta (mantén el rol y estilo):
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": prompt,
-            "temperature": 0.4,
+            "options": {"temperature": 0.4},
             "stream": False
         })
         
@@ -692,7 +693,7 @@ class PromptEvaluator:
             response = requests.post(self.ollama_url, json={
                 "model": self.model,
                 "prompt": full_prompt,
-                "temperature": 0.2,
+                "options": {"temperature": 0.2},
                 "stream": False
             })
             latency = (time.time() - start_time) * 1000
@@ -757,7 +758,7 @@ Responde SOLO con un número de 0.0 a 1.0:
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": eval_prompt,
-            "temperature": 0.1,
+            "options": {"temperature": 0.1},
             "stream": False
         })
         
@@ -906,7 +907,7 @@ def self_consistency_voting(
         response = requests.post("http://localhost:11434/api/generate", json={
             "model": "llama2:13b-chat-q4_0",
             "prompt": prompt,
-            "temperature": temperature,
+            "options": {"temperature": temperature},
             "stream": False
         })
         
@@ -924,18 +925,18 @@ Analiza las respuestas y determina:
 3. Respuesta final sintetizada (combina lo mejor de todas)
 
 Formato JSON:
-{
+{{
   "consensus_points": ["..."],
   "divergence_points": ["..."],
   "final_answer": "...",
   "confidence": 0.0-1.0
-}
+}}
 """
     
     consensus_response = requests.post("http://localhost:11434/api/generate", json={
         "model": "llama2:13b-chat-q4_0",
         "prompt": consensus_prompt,
-        "temperature": 0.2,
+        "options": {"temperature": 0.2},
         "stream": False,
         "format": "json"
     })
@@ -967,7 +968,7 @@ class PromptChain:
             response = requests.post(self.ollama_url, json={
                 "model": self.model,
                 "prompt": prompt,
-                "temperature": 0.3,
+                "options": {"temperature": 0.3},
                 "stream": False
             })
             

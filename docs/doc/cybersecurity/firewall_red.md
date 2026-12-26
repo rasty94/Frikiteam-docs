@@ -2,12 +2,12 @@
 title: "Firewall y Seguridad de Red"
 description: "Configuración de firewalls en Linux (UFW, iptables, nftables) y detección de intrusiones con Suricata y Zeek en servidores y contenedores."
 tags: ['cybersecurity', 'firewall', 'networking', 'siem']
-updated: 2026-01-23
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 15 min
 category: Ciberseguridad
 status: published
-last_reviewed: 2026-01-25
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Linux intermedio"
@@ -38,17 +38,15 @@ Interfaz simplificada para iptables, recomendado para principiantes.
 sudo apt update
 sudo apt install ufw
 
-# Habilitar
-sudo ufw enable
-
-# Reglas básicas
+# Primero la política por defecto y las reglas
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
 sudo ufw allow ssh
 sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
 
-# Denegar todo por defecto
-sudo ufw default deny incoming
-sudo ufw default allow outgoing
+# Habilitar al final: si activas UFW sin permitir SSH, te quedas fuera
+sudo ufw enable
 ```
 
 #### Reglas Avanzadas
@@ -114,6 +112,8 @@ sudo nft add chain inet filter output { type filter hook output priority 0 \; }
 sudo nft add rule inet filter input iif lo accept
 sudo nft add rule inet filter input ct state established,related accept
 sudo nft add rule inet filter input tcp dport 22 accept
+# Sin ICMPv6, IPv6 deja de funcionar
+sudo nft add rule inet filter input meta l4proto { icmp, ipv6-icmp } accept
 sudo nft add rule inet filter input drop
 
 # Ver reglas
@@ -162,8 +162,11 @@ alert tcp any any -> $HOME_NET 22 (msg:"SSH connection attempt"; sid:1000001; re
 # Modo IDS (solo detección)
 suricata -c suricata.yaml -i eth0
 
-# Modo IPS (prevención)
-suricata -c suricata.yaml -i eth0 --af-packet
+# Modo IPS (prevención): el tráfico pasa por NFQUEUE y solo se bloquea con reglas "drop".
+# --queue-bypass evita cortar la red si Suricata no está en marcha
+sudo iptables -I INPUT -j NFQUEUE --queue-bypass
+sudo iptables -I OUTPUT -j NFQUEUE --queue-bypass
+sudo suricata -c /etc/suricata/suricata.yaml -q 0
 ```
 
 ### Zeek (anteriormente Bro)
@@ -173,14 +176,17 @@ Framework de análisis de red, enfocado en seguridad.
 #### Instalación y Uso
 
 ```bash
-# Instalar
-sudo apt install zeek
+# Instalar desde el repositorio del proyecto (ejemplo para Ubuntu 24.04)
+echo 'deb https://download.opensuse.org/repositories/security:/zeek/xUbuntu_24.04/ /' | sudo tee /etc/apt/sources.list.d/security:zeek.list
+curl -fsSL https://download.opensuse.org/repositories/security:zeek/xUbuntu_24.04/Release.key | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/security_zeek.gpg > /dev/null
+sudo apt update
+sudo apt install zeek-8.0
 
-# Ejecutar
-zeek -i eth0 local
+# Ejecutar (los logs quedan en el directorio actual)
+sudo /opt/zeek/bin/zeek -i eth0 local
 
 # Ver logs
-tail -f /var/log/zeek/current/conn.log
+tail -f conn.log
 ```
 
 ## Aplicación en Contenedores
@@ -194,8 +200,9 @@ docker run --network host nginx
 # Mejor: usar redes bridge y publicar puertos específicos
 docker run -p 8080:80 nginx
 
-# Firewall en host para contenedores
-sudo ufw allow 8080/tcp
+# Ojo: los puertos publicados por Docker se saltan las reglas de UFW.
+# Lo que no deba verse desde fuera, publícalo solo en localhost
+docker run -p 127.0.0.1:8080:80 nginx
 ```
 
 ### Kubernetes

@@ -2,12 +2,12 @@
 title: "Quick Recipes"
 description: "Quick Linux, Docker, networking, and Kubernetes administration recipes ready to copy and use day to day."
 tags: ['documentation', 'linux', 'docker', 'kubernetes']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 5 min
 category: General
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Basic DevOps knowledge"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -70,7 +70,8 @@ sudo systemctl reload haproxy
 ### View real-time statistics
 
 ```bash
-echo "show stat" | socat stdio /var/run/haproxy.sock
+# The path is the one on the "stats socket" line in haproxy.cfg (this one is Debian/Ubuntu)
+echo "show stat" | sudo socat stdio /run/haproxy/admin.sock
 ```
 
 ## Networking
@@ -92,7 +93,7 @@ ip addr show
 ### Update the system
 
 ```bash
-apt update && apt upgrade
+apt update && apt full-upgrade
 ```
 
 ### Create a VM from the CLI

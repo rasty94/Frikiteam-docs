@@ -2,12 +2,12 @@
 title: "HAProxy"
 description: "Balanceo de carga y proxy inverso con HAProxy: frontends, backends, TLS, health checks, ACLs y logging en producción."
 tags: ['networking', 'high-availability']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: beginner
 estimated_time: 14 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Ninguno"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -44,7 +44,7 @@ HAProxy es un balanceador de carga y proxy de alto rendimiento para TCP/HTTP que
 ¿Nuevo en HAProxy? Comienza aquí:
 
 - **[Tutorial oficial: Get started](https://www.haproxy.com/documentation/hapee/latest/getting-started/)** - Configuración básica paso a paso
-- **[HAProxy Wizard](https://www.haproxy.com/blog/haproxy-configuration-basics-load-balancing/)** - Generador de configuración online
+- **[HAProxy configuration basics](https://www.haproxy.com/blog/haproxy-configuration-basics-load-balance-your-servers)** - Artículo oficial con un ejemplo explicado
 
 ## Instalación
 
@@ -108,9 +108,9 @@ haproxy -c -f /etc/haproxy/haproxy.cfg
 
 1. **Generar certificado combinado**:
    ```bash
-   cat /etc/letsencrypt/live/tu-dominio/fullchain.pem \
-       /etc/letsencrypt/live/tu-dominio/privkey.pem \
-       | sudo tee /etc/haproxy/certs/tu-dominio.pem
+   sudo mkdir -p /etc/haproxy/certs
+   sudo sh -c 'umask 077; cat /etc/letsencrypt/live/tu-dominio/fullchain.pem \
+       /etc/letsencrypt/live/tu-dominio/privkey.pem > /etc/haproxy/certs/tu-dominio.pem'
    ```
 
 2. **Configurar frontend HTTPS**:
@@ -153,7 +153,7 @@ backend app
 **Por hash de IP** (sin cookies):
 ```cfg
 backend app
-  balance hdr_ip(X-Forwarded-For)
+  balance source
 ```
 
 ### Balanceo por Conexiones Mínimas
@@ -191,10 +191,11 @@ backend admin
 Útil con DNS SRV/round‑robin (consul, kubernetes headless services, etc.):
 
 ```cfg
+resolvers dns
+  nameserver google 8.8.8.8:53
+
 backend app
   balance roundrobin
-  resolvers dns
-    nameserver google 8.8.8.8:53
   server-template srv 5 _app._tcp.example.local resolvers dns resolve-prefer ipv4 check
 ```
 
@@ -236,11 +237,11 @@ frontend https-in
 
 ```cfg
 listen stats
-  bind *:8404
+  bind 127.0.0.1:8404
   stats enable
   stats uri /
   stats refresh 10s
-  stats auth admin:admin
+  stats auth admin:una-contrasena-larga
 ```
 
 ### Configuración de Logs
@@ -320,19 +321,6 @@ sequenceDiagram
 - ✅ **Usar sticky sessions** solo cuando sea necesario
 - ✅ **Monitorear logs** y métricas regularmente
 
-## Vídeos
-
-### Videos tutoriales
-
-<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%; height: auto;">
-  <iframe src="https://www.youtube.com/embed/8H6pUV9ZGZU" frameborder="0" allowfullscreen style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></iframe>
-</div>
-
-*Video: HAProxy desde cero - Balanceo de carga completo*
-
-- **Documentación oficial**: https://www.haproxy.org/
-- **Guía de configuración**: https://www.haproxy.org/download/2.8/doc/configuration.txt
-
 ---
 
 !!! tip "¿Buscas comandos rápidos?"
@@ -344,6 +332,6 @@ sequenceDiagram
 ## Referencias
 
 - [Tutorial oficial: Get started](https://www.haproxy.com/documentation/hapee/latest/getting-started/)
-- [HAProxy Wizard](https://www.haproxy.com/blog/haproxy-configuration-basics-load-balancing/)
+- [HAProxy configuration basics](https://www.haproxy.com/blog/haproxy-configuration-basics-load-balance-your-servers)
 - [Official documentation](https://www.haproxy.org/)
 - [Configuration guide](https://www.haproxy.org/download/2.8/doc/configuration.txt)

@@ -3,12 +3,12 @@ title: "LiteLLM: unified LLM gateway"
 description: "LiteLLM guide: one OpenAI-compatible API for 100+ providers, proxy server with config.yaml, virtual keys, budgets, cost tracking, fallbacks, load balancing and Docker/Kubernetes deployment"
 keywords: "litellm, llm gateway, llm proxy, openai compatible, cost tracking, fallbacks, load balancing, devops"
 tags: ['ai', 'llm', 'networking', 'devops']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 21 min
 category: Artificial Intelligence
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Basic LLM knowledge"
   - "Basic Python and Docker"
@@ -57,7 +57,7 @@ LiteLLM is two things that often get mixed up:
 from litellm import completion
 
 resp = completion(
-    model="anthropic/claude-sonnet-4-5",
+    model="anthropic/claude-sonnet-5",
     messages=[{"role": "user", "content": "Explain Kubernetes in 3 lines"}],
 )
 print(resp.choices[0].message.content)
@@ -81,7 +81,7 @@ model_list:
 
   - model_name: anthropic-claude
     litellm_params:
-      model: bedrock/anthropic.claude-instant-v1
+      model: bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0
       aws_region_name: us-east-1
 
   - model_name: local-llama                 # your Ollama, same API
@@ -100,7 +100,7 @@ litellm_settings:
   success_callback: ["langfuse"]
 
 general_settings:
-  master_key: sk-1234                       # require Authorization: Bearer on every call
+  master_key: sk-1234                       # testing only; for real use os.environ/LITELLM_MASTER_KEY
   alerting: ["slack"]
 ```
 
@@ -225,7 +225,7 @@ router_settings:
 | --- | --- |
 | `simple-shuffle` | Default. Random spread weighted by rpm/tpm |
 | `least-busy` | Deployments with very different latencies under load |
-| `usage-based-routing` | Squeeze TPM/RPM quotas without hitting the limits |
+| `usage-based-routing` | Stay within TPM/RPM quotas. The docs [advise against it in production](https://docs.litellm.ai/docs/routing) because of the added latency |
 | `latency-based-routing` | Prioritise the fastest observed response |
 
 !!! danger "Redis is not optional in HA"
@@ -276,9 +276,12 @@ The `/metrics` endpoint exposes Prometheus metrics ready to alert on, including:
 - `litellm_api_key_budget_remaining_hours_metric` — hours until reset
 
 !!! tip "Alert before the cut-off"
-    Alert on `litellm_remaining_api_key_budget_metric` when it drops below 20%. Finding out a team ran out of budget through "the AI is broken" tickets makes for a bad day.
+    Alert when `litellm_remaining_api_key_budget_metric / litellm_api_key_max_budget_metric` drops below 0.2. Finding out a team ran out of budget through "the AI is broken" tickets makes for a bad day.
 
 ## 🐳 Deployment
+
+!!! danger "Pin the version and keep updating"
+    On 18 December 2026 LiteLLM published [several security advisories](https://github.com/BerriAI/litellm/security/advisories), two of them critical: one allowed taking over proxy admin without authenticating, and the other reading its credentials with any virtual key. Use 1.114.1 or later (or the patch for your branch: 1.108.33, 1.112.9, 1.113.7). And in March 2026 the PyPI packages [1.82.7 and 1.82.8 were published compromised](https://docs.litellm.ai/blog/security-update-march-2026): if you installed them, rotate your credentials.
 
 ### Docker
 
@@ -289,7 +292,7 @@ docker run --rm \
   -e OPENAI_API_KEY=$OPENAI_API_KEY \
   -e DATABASE_URL=$DATABASE_URL \
   -v $(pwd)/config.yaml:/app/config.yaml \
-  docker.litellm.ai/berriai/litellm:latest \
+  docker.litellm.ai/berriai/litellm:v1.115.1 \
   --config /app/config.yaml
 ```
 
@@ -314,7 +317,7 @@ spec:
     spec:
       containers:
         - name: litellm
-          image: docker.litellm.ai/berriai/litellm:latest
+          image: docker.litellm.ai/berriai/litellm:v1.115.1
           args: ["--config", "/app/config.yaml", "--port", "4000"]
           ports:
             - containerPort: 4000

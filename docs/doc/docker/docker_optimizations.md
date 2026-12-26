@@ -3,12 +3,12 @@ title: "Docker — Optimización y Buenas Prácticas"
 description: "Reducir tiempo de build, tamaño y superficie de ataque de las imágenes Docker: multi-stage builds, minimización de capas, gestión de secretos, persistencia con volúmenes y un Dockerfile de producción de ejemplo."
 keywords: "docker, optimización, multi-stage, dockerfile, capas, tamaño de imagen, secretos, volúmenes, buenas prácticas"
 tags: ['docker', 'containers', 'performance', 'secrets', 'best-practices']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: expert
 category: Contenedores
 status: published
 estimated_time: 5 min
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Conocimientos básicos de Docker y Dockerfile"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -24,20 +24,20 @@ Los multi-stage builds permiten usar varias sentencias `FROM` en un mismo Docker
 
 ```dockerfile
 # Build stage
-FROM golang:1.20-alpine AS build
+FROM golang:1.27-alpine AS build
 WORKDIR /app
 COPY . .
 RUN go build -o /out/myapp
 
 # Runtime stage
-FROM alpine:3.19
+FROM alpine:3.25
 COPY --from=build /out/myapp /usr/local/bin/myapp
 USER 1000
 ENTRYPOINT ["/usr/local/bin/myapp"]
 ```
 
 **Beneficios:**
-- Reduce el tamaño final de la imagen (100MB+ → 10-20MB en este ejemplo)
+- Reduce el tamaño final de la imagen
 - Separa las herramientas de build de las dependencias de runtime
 - Mejora la seguridad al excluir compiladores y paquetes de desarrollo
 
@@ -62,7 +62,7 @@ ENTRYPOINT ["/usr/local/bin/myapp"]
   ```
 - **Escanea vulnerabilidades**:
   ```bash
-  docker scan myimage
+  docker scout cves myimage
   trivy image myimage
   ```
 - **Mantén las imágenes actualizadas**: reconstruye regularmente con las últimas imágenes base
@@ -97,7 +97,7 @@ ENTRYPOINT ["/usr/local/bin/myapp"]
 
 ```dockerfile
 # Build stage
-FROM golang:1.21-alpine AS builder
+FROM golang:1.27-alpine AS builder
 WORKDIR /build
 COPY go.* ./
 RUN go mod download
@@ -105,7 +105,7 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -o app
 
 # Runtime stage
-FROM alpine:3.19
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates
 RUN adduser -D -u 1000 appuser
 WORKDIR /app

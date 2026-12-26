@@ -7,7 +7,7 @@ estimated_time: 65 min
 category: Artificial Intelligence
 status: published
 prerequisites: ["llms_fundamentals", "ollama_basics", "chatbots_locales"]
-updated: 2026-10-11
+updated: 2026-12-26
 ---
 
 # Automated Technical Content Generation with LLMs
@@ -127,7 +127,7 @@ Docstring:"""
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": prompt,
-            "temperature": 0.3,
+            "options": {"temperature": 0.3},
             "stream": False
         })
         
@@ -193,7 +193,7 @@ Generated docstring:"""
         response = requests.post(self.ollama_url, json={
             "model": "llama2:13b-chat-q4_0",
             "prompt": prompt,
-            "temperature": 0.4,
+            "options": {"temperature": 0.4},
             "stream": False
         })
         
@@ -314,7 +314,7 @@ Header in Markdown:"""
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": prompt,
-            "temperature": 0.5,
+            "options": {"temperature": 0.5},
             "stream": False
         })
         
@@ -355,7 +355,7 @@ Format in Markdown with ## Description section:"""
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": prompt,
-            "temperature": 0.4,
+            "options": {"temperature": 0.4},
             "stream": False
         })
         
@@ -437,10 +437,10 @@ generator = READMEGenerator()
 readme_content = generator.generate_readme("./my-project")
 
 # Save to file
-with open("./my-project/README.md", 'w') as f:
+with open("./my-project/README.generated.md", 'w') as f:  # keeps your current README
     f.write(readme_content)
 
-print("✅ README.md generated successfully")
+print("✅ Draft written to README.generated.md")
 ````
 
 ## ✍️ Case 3: Technical Blog Post Generation
@@ -492,7 +492,7 @@ class BlogPostGenerator:
         commits = []
         for line in git_log.split('\n'):
             if line:
-                hash, author, date, message = line.split('|')
+                hash, author, date, message = line.split('|', 3)
                 commits.append({
                     "hash": hash,
                     "author": author,
@@ -579,7 +579,7 @@ Blog post in Markdown:"""
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": prompt,
-            "temperature": 0.6,
+            "options": {"temperature": 0.6},
             "stream": False
         })
         
@@ -720,7 +720,7 @@ Executive summary:"""
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": prompt,
-            "temperature": 0.4,
+            "options": {"temperature": 0.4},
             "stream": False
         })
         
@@ -747,7 +747,7 @@ Technical summary:"""
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": prompt,
-            "temperature": 0.3,
+            "options": {"temperature": 0.3},
             "stream": False
         })
         
@@ -790,7 +790,7 @@ Summary:"""
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": prompt,
-            "temperature": 0.3,
+            "options": {"temperature": 0.3},
             "stream": False
         })
         
@@ -860,7 +860,7 @@ class ChangelogGenerator:
         
         git_log = subprocess.check_output([
             "git", "log", git_range,
-            "--pretty=format:%H|%s|%b|%an|%ad",
+            "--pretty=format:%H|%s||%an|%ad",
             "--date=short"
         ]).decode('utf-8')
         
@@ -939,7 +939,7 @@ Response:"""
             response = requests.post(self.ollama_url, json={
                 "model": self.model,
                 "prompt": prompt,
-                "temperature": 0.2,
+                "options": {"temperature": 0.2},
                 "stream": False
             })
             
@@ -1067,14 +1067,14 @@ jobs:
         run: |
           python scripts/generate_changelog.py
       
-      - name: Commit changes
-        if: github.event_name == 'push'
-        run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action"
-          git add .
-          git diff --quiet && git diff --staged --quiet || git commit -m "docs: Auto-generate documentation [skip ci]"
-          git push
+      # Upload the draft for review: nothing reaches main unless someone reads it
+      - name: Upload draft
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-draft
+          path: |
+            docs/
+            *.md
 ```
 
 ## ✅ Content Validation

@@ -3,12 +3,12 @@ title: "Cloud-native: GitOps con ArgoCD"
 description: "GitOps declarativo para Kubernetes con ArgoCD: instalación, estructura de repositorio, Applications, sincronización, RBAC y resolución de problemas."
 keywords: "argocd, gitops, kubernetes, ci-cd, kustomize, helm, sincronización, rbac"
 tags: ['ci-cd', 'gitops', 'argocd', 'kubernetes']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: beginner
 estimated_time: 9 min
 category: DevOps
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Ninguno"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -42,7 +42,7 @@ ArgoCD es una herramienta declarativa de entrega continua GitOps para Kubernetes
 kubectl create namespace argocd
 
 # Instalar ArgoCD
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 
 # Acceder a la UI (port-forward)
 kubectl port-forward svc/argocd-server -n argocd 8080:443
@@ -171,18 +171,19 @@ GitHub → Settings → Webhooks → Add webhook:
 2. **Usa Kustomize o Helm para los overlays**:
    ```yaml
    # kustomization.yaml
-   bases:
+   resources:
    - ../../base
-   patchesStrategicMerge:
-   - replicas.yaml
+   patches:
+   - path: replicas.yaml
    ```
 
 3. **Implementa RBAC**:
    ```yaml
-   apiVersion: v1
+   apiVersion: argoproj.io/v1alpha1
    kind: AppProject
    metadata:
      name: staging
+     namespace: argocd
    spec:
      sourceRepos:
      - 'https://github.com/myorg/*'
@@ -222,12 +223,7 @@ destinations:
 
 ### Notificaciones (ejemplo con Slack)
 
-```bash
-# Instalar la extensión de Notifications
-kubectl apply -f https://raw.githubusercontent.com/argoproj-labs/argocd-notifications/release-1.0/manifests/install.yaml
-
-# Configurar la integración con Slack (ver la documentación de ArgoCD)
-```
+Desde Argo CD 2.3 las notificaciones vienen incluidas en la instalación: no hay que instalar nada aparte. Se configuran en el ConfigMap `argocd-notifications-cm` y el token de Slack va en el Secret `argocd-notifications-secret` ([documentación](https://argo-cd.readthedocs.io/en/stable/operator-manual/notifications/)).
 
 ## Ver También
 

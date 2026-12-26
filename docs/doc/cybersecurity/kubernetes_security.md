@@ -1,13 +1,13 @@
 ---
 title: "Seguridad en Kubernetes"
 description: "Guía práctica para asegurar un clúster Kubernetes: RBAC, Network Policies, Pod Security Standards y admission controllers."
-updated: 2026-10-11
+updated: 2026-12-26
 tags: ['cybersecurity', 'kubernetes', 'rbac', 'hardening']
 difficulty: intermediate
 estimated_time: 33 min
 category: Ciberseguridad
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Docker básico"
@@ -167,6 +167,8 @@ spec:
       port: 8080
 ```
 
+Ojo: `default-deny-all` corta también la salida. Para que el frontend llegue al backend hace falta, además de la regla de entrada de arriba, una de `Egress` en el frontend y otra que le deje resolver DNS.
+
 ### Egress a Servicios Externos
 
 ```yaml
@@ -187,6 +189,8 @@ spec:
     - namespaceSelector: {}
     ports:
     - protocol: TCP
+      port: 53  # DNS
+    - protocol: UDP
       port: 53  # DNS
   - to:
     - podSelector: {}
@@ -306,8 +310,8 @@ spec:
 ### OPA Gatekeeper
 
 ```yaml
-# gatekeeper-install.yaml (release-3.14 es un ejemplo: usa la release vigente)
-kubectl apply -f https://raw.githubusercontent.com/open-policy-agent/gatekeeper/release-3.14/deploy/gatekeeper.yaml
+# gatekeeper-install.yaml (usa la release vigente)
+kubectl apply -f https://raw.githubusercontent.com/open-policy-agent/gatekeeper/v3.24.0/deploy/gatekeeper.yaml
 ```
 
 ```yaml
@@ -356,31 +360,30 @@ spec:
 ### Kyverno Policies
 
 ```yaml
-# kyverno-install.yaml (v1.11.0 es un ejemplo: usa la release vigente)
-kubectl create -f https://github.com/kyverno/kyverno/releases/download/v1.11.0/install.yaml
+# kyverno-install.yaml (usa la release vigente)
+kubectl create -f https://github.com/kyverno/kyverno/releases/download/v1.20.0/install.yaml
 ```
 
 ```yaml
 # kyverno-policy.yaml
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
 metadata:
   name: require-non-root
 spec:
-  validationFailureAction: enforce
-  rules:
-  - name: check-runAsNonRoot
-    match:
-      any:
-      - resources:
-          kinds:
-          - Pod
-    validate:
-      message: "Running as root is not allowed"
-      pattern:
-        spec:
-          securityContext:
-            runAsNonRoot: true
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - message: "No se permite ejecutar como root"
+      expression: >-
+        (object.spec.containers + object.spec.?initContainers.orValue([])).all(c,
+          c.?securityContext.?runAsNonRoot.orValue(
+            object.spec.?securityContext.?runAsNonRoot.orValue(false)))
 ```
 
 ## Secrets Management
@@ -389,11 +392,11 @@ spec:
 
 ```bash
 # Instalar Sealed Secrets
-kubectl apply -f https://github.com/bitnami-labs/sealed-secrets/releases/download/v0.24.0/controller.yaml
+kubectl apply -f https://github.com/bitnami/sealed-secrets/releases/download/v0.41.2/controller.yaml
 
 # Instalar kubeseal CLI
-wget https://github.com/bitnami-labs/sealed-secrets/releases/download/v0.24.0/kubeseal-0.24.0-linux-amd64.tar.gz
-tar -xzf kubeseal-0.24.0-linux-amd64.tar.gz kubeseal
+wget https://github.com/bitnami/sealed-secrets/releases/download/v0.41.2/kubeseal-0.41.2-linux-amd64.tar.gz
+tar -xzf kubeseal-0.41.2-linux-amd64.tar.gz kubeseal
 sudo install -m 755 kubeseal /usr/local/bin/kubeseal
 
 # Crear sealed secret
@@ -464,7 +467,7 @@ jobs:
       - name: Build image
         run: docker build -t myapp:${{ github.sha }} .
       - name: Run Trivy scan
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           image-ref: 'myapp:${{ github.sha }}'
           format: 'sarif'
@@ -481,13 +484,14 @@ jobs:
 ```yaml
 # falco-install.yaml
 helm repo add falcosecurity https://falcosecurity.github.io/charts
-helm install falco falcosecurity/falco \
-  --set falco.grpc.enabled=true \
-  --set falco.grpcOutput.enabled=true
+helm install falco falcosecurity/falco
 ```
 
 ```yaml
 # custom-rules.yaml
+- list: allowed_processes
+  items: [nginx]
+
 - rule: Unauthorized Process in Container
   desc: Detect suspicious processes
   condition: >
@@ -505,7 +509,8 @@ helm install falco falcosecurity/falco \
 apiVersion: audit.k8s.io/v1
 kind: Policy
 rules:
-- level: RequestResponse
+# Metadata: con RequestResponse el contenido de los Secrets acabaría en el log
+- level: Metadata
   verbs: ["create", "update", "patch", "delete"]
   resources:
   - group: ""

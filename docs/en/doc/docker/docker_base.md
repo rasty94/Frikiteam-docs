@@ -4,8 +4,8 @@ description: Basic Docker guide for beginners, including fundamental concepts an
 keywords: docker, containers, images, dockerfile, commands
 tags: ['docker', 'containers', 'virtualization']
 category: Containers
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: beginner
 status: published
 estimated_time: 5 min
@@ -23,7 +23,6 @@ Docker is a container platform that allows packaging applications and their depe
 New to Docker? Start here:
 
 - **[Official tutorial: Get started](https://docs.docker.com/get-started/)** - Your first container in minutes
-- **[Play with Docker](https://labs.play-with-docker.com/)** - Free online interactive environment
 
 ## Fundamental concepts
 
@@ -38,7 +37,7 @@ A Dockerfile is a script containing instructions to build an image.
 
 ```dockerfile
 # Example Dockerfile
-FROM ubuntu:20.04
+FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y nginx
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
@@ -79,14 +78,13 @@ Docker Compose allows defining and running multi-container applications.
 
 ```yaml
 # docker-compose.yml
-version: '3.8'
 services:
   web:
     build: .
     ports:
       - "8080:80"
   db:
-    image: postgres:13
+    image: postgres:18
     environment:
       POSTGRES_DB: myapp
       POSTGRES_USER: user
@@ -122,5 +120,4 @@ In the following sections we will explore:
 - **Reddit:** [r/docker](https://www.reddit.com/r/docker/)
 - **Official forums:** [forums.docker.com](https://forums.docker.com/)
 - [Official tutorial: Get started](https://docs.docker.com/get-started/)
-- [Play with Docker](https://labs.play-with-docker.com/)
 - [Docker vs Kubernetes vs Virtual Machines: An Interesting Comparison](../curiosidades/docker_kubernetes_vm_comparison.md)

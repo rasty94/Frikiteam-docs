@@ -3,12 +3,12 @@ title: "vLLM: serving LLMs at scale with high throughput"
 description: "Advanced vLLM guide: PagedAttention, continuous batching, OpenAI-compatible server, multi-GPU tensor parallelism, AWQ/GPTQ/FP8 quantization, memory tuning and benchmarking"
 keywords: "vllm, llm serving, paged attention, continuous batching, tensor parallelism, gpu, inference, throughput"
 tags: ['ai', 'llm', 'vllm', 'inference', 'gpu']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 23 min
 category: Artificial Intelligence
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "LLM fundamentals"
   - "GPU and CUDA concepts"
@@ -89,7 +89,7 @@ The vLLM scheduler decides **at every decoding step** which requests enter the b
 
 ### With pip (or uv)
 
-vLLM ships prebuilt CUDA binaries. It requires Linux, Python 3.9+ and an NVIDIA GPU with compute capability 7.0 or higher (V100, T4, A100, L4, H100, RTX 30xx/40xx…).
+vLLM ships prebuilt CUDA binaries. It requires Linux, Python 3.11+ and an NVIDIA GPU with compute capability 7.5 or higher (T4, A100, L4, H100, RTX 20xx/30xx/40xx…).
 
 ```bash
 # Isolated environment (recommended: uv resolves torch far faster)
@@ -249,7 +249,7 @@ vllm serve mistralai/Mistral-7B-Instruct-v0.3 --gpu-memory-utilization 0.70
 !!! warning "It is a per-instance limit, not a global one"
     If you launch two vLLM instances on the same GPU with 0.9 each, both believe they can use 90% of the total. The second one dies with OOM. Split it manually: 0.45 and 0.45.
 
-For deterministic control there is `--kv-cache-memory`, which pins the exact KV cache bytes and **skips memory profiling**, ignoring `gpu_memory_utilization`. The startup log itself suggests the concrete value to use; it is the option for environments where initial free memory varies between boots.
+For deterministic control there is `--kv-cache-memory-bytes`, which pins the exact KV cache bytes and **skips memory profiling**, ignoring `gpu_memory_utilization`. The startup log itself suggests the concrete value to use; it is the option for environments where initial free memory varies between boots.
 
 ### `--max-model-len`
 
@@ -278,7 +278,7 @@ vllm serve meta-llama/Llama-3.1-8B-Instruct --max-num-batched-tokens 16384
 
 ### `--enable-prefix-caching`
 
-Reuses KV blocks of identical prefixes across requests. If your workload has a long shared system prompt, a fixed few-shot block or multi-turn conversations, the prefill saving is substantial and it **does not change model output**. Turn it on unless your prompts are entirely disjoint.
+It reuses the KV blocks of identical prefixes across requests. If your load has a long shared system prompt, a fixed few-shot or multi-turn conversations, the prefill saving is substantial and it **does not change the model output**. It is enabled by default in current versions.
 
 ### Quantization
 
@@ -340,7 +340,7 @@ Metrics to watch:
 | **Request throughput** | Requests completed per second |
 
 !!! tip "Methodology before numbers"
-    Any absolute figure you read depends on GPU, model, prompt length, output length and arrival rate. Benchmarks published by the vLLM project and third parties place the throughput improvement over HuggingFace Transformers-based serving in **orders of magnitude** under high concurrency; the original reference is the [PagedAttention paper (SOSP 2023)](https://arxiv.org/abs/2309.06180) and the [project benchmark dashboard](https://blog.vllm.ai/). Do not extrapolate those numbers to your hardware: **run `vllm bench serve` with your real prompt distribution** and compare configurations against each other, not against numbers from a blog post.
+    Any absolute figure you read depends on GPU, model, prompt length, output length and arrival rate. Benchmarks published by the vLLM project and third parties place the throughput improvement over HuggingFace Transformers-based serving in **orders of magnitude** under high concurrency; the original reference is the [PagedAttention paper (SOSP 2023)](https://arxiv.org/abs/2309.06180) and the [project blog](https://vllm.ai/blog). Do not extrapolate those numbers to your hardware: **run `vllm bench serve` with your real prompt distribution** and compare configurations against each other, not against numbers from a blog post.
 
 Sensible procedure: fix the load, vary **one** parameter at a time (`max-num-batched-tokens`, then `max-model-len`, then quantization), and keep the configuration that meets your TTFT p99 at the lowest cost per token.
 
@@ -348,13 +348,13 @@ Sensible procedure: fix the load, vary **one** parameter at a time (`max-num-bat
 
 - **Observability**: `/metrics` exposes Prometheus metrics ready to scrape. The key ones are `vllm:num_requests_running`, `vllm:num_requests_waiting` and `vllm:kv_cache_usage_perc`. If the waiting queue grows steadily while cache usage sits at 100%, you need more replicas, not more tuning.
 - **Health checks**: use `/health` as liveness. Be careful with readiness: loading a 70B model can take several minutes, so tune `initialDelaySeconds` or you will be using CrashLoopBackOff as a deployment method.
-- **Authentication**: `--api-key` is a single shared static token. For per-user key management, quotas and budgets, that responsibility belongs to the gateway ([LiteLLM](litellm.md)).
+- **Authentication**: `--api-key` is a shared static token and [only protects the `/v1`, `/v2`, `/inference` and `/cohere` routes](https://docs.vllm.ai/en/stable/usage/security/). Others stay open, so do not publish the port as is. Per-user keys, quotas and budgets belong to the gateway ([LiteLLM](litellm.md)).
 - **Weight downloads**: preload the model onto a persistent volume. Downloading 140 GB on every pod start is the most expensive and least interesting mistake you can make.
 - **Horizontal scaling**: vLLM scales by replicating instances behind a load balancer, not by making one instance bigger. HPA, probes and node affinity details are in [Deployment at scale with Kubernetes](despliegue_kubernetes.md).
 
 !!! success "Operational summary"
     1. Start with Docker, `--gpu-memory-utilization 0.90` and `--max-model-len` matched to your real case.
-    2. Enable `--enable-prefix-caching` if you share system prompts.
+    2. Prefix caching is already on: use it by putting the shared part at the start of the prompt.
     3. Quantize (AWQ/GPTQ, or FP8 if you have Hopper/Ada) before adding GPUs.
     4. Use tensor parallelism only when the model does not fit; if it fits, replicate.
     5. Measure with `vllm bench serve` against your real workload, not someone else's blog.
@@ -367,4 +367,4 @@ Sensible procedure: fix the load, vary **one** parameter at a time (`max-num-bat
 - [Ollama](ollama_basics.md) · [llama.cpp](llama_cpp.md) · [LM Studio](lm_studio.md) — single-node local inference
 - [Official vLLM documentation](https://docs.vllm.ai/en/stable/)
 - [PagedAttention: Efficient Memory Management for LLM Serving (SOSP 2023)](https://arxiv.org/abs/2309.06180)
-- [project benchmark dashboard](https://blog.vllm.ai/)
+- [project blog](https://vllm.ai/blog)

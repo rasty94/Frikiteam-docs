@@ -88,7 +88,7 @@ What degrades it, in order of real-world frequency:
 
 **Precise definition**: average time between consecutive tokens during the decode phase, once the first one has been emitted. Its inverse is **tokens per second per request**.
 
-It is the perceived "typing speed" metric. Useful reference: comfortable human reading sits around 5-10 tokens/s, so a TPOT below ~100 ms is usually enough for chat; for an agent chaining calls with no human waiting, lower is better with no perceptual threshold.
+It is the perceived "typing speed" metric. For chat, it is enough for text to arrive no slower than it is read; for an agent chaining calls with no human waiting, lower is better with no perceptual threshold.
 
 !!! note "TPOT and ITL are not quite the same thing"
     **Inter-token latency (ITL)** is the observed interval between two specific tokens. **TPOT** per request is usually computed as `(total_latency - TTFT) / (output_tokens - 1)`, that is, a per-request average. The ITL distribution reveals jitter (stalls from preemption or scheduling) that the TPOT average hides. If users report "it freezes halfway through", look at ITL, not TPOT.

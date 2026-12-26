@@ -3,8 +3,8 @@ title: "MTU/MSS Values"
 description: Typical Maximum Transmission Unit values for different media (Ethernet, PPPoE, Jumbo Frames).
 tags: ['networking', 'performance', 'troubleshooting']
 
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
 status: published
@@ -36,7 +36,7 @@ The MSS is the maximum amount of data in a TCP segment, excluding the TCP/IP hea
 **Relationship with MTU:**
 ```
 MSS = MTU - (IP Header + TCP Header)
-MSS = MTU - 40 bytes (IPv4) or 60 bytes (IPv6 with options)
+MSS = MTU - 40 bytes (IPv4) or 60 bytes (IPv6), without options
 ```
 
 ## MTU Values by Technology
@@ -48,7 +48,6 @@ MSS = MTU - 40 bytes (IPv4) or 60 bytes (IPv6 with options)
 | Ethernet II | 1500 | Most common standard |
 | IEEE 802.3 | 1492 | With LLC/SNAP |
 | Jumbo Frames | 9000 | Large frames |
-| Super Jumbo | 16000+ | For storage networks |
 
 ### WAN Technologies
 
@@ -66,7 +65,6 @@ MSS = MTU - 40 bytes (IPv4) or 60 bytes (IPv6 with options)
 | Technology | MTU | Notes |
 |------------|-----|-------|
 | Wi-Fi (802.11) | 1500 | Same as Ethernet |
-| Wi-Fi (802.11n/ac) | 2304 | With aggregation |
 | LTE/4G | 1428 | Carrier dependent |
 | 5G | 1428+ | Higher in some deployments |
 
@@ -117,7 +115,6 @@ MSS = MTU - 60
 **Common options:**
 - Timestamp: +12 bytes
 - SACK: +variable
-- Window Scaling: +4 bytes
 
 **Effective MSS:**
 ```
@@ -181,7 +178,7 @@ netsh interface ipv4 set subinterface "Ethernet" mtu=9000 store=persistent
 #### PowerShell
 ```powershell
 Get-NetAdapter | Select Name, MtuSize
-Set-NetAdapterAdvancedProperty -Name "Ethernet" -RegistryKeyword "*MTU" -RegistryValue 9000
+Set-NetAdapterAdvancedProperty -Name "Ethernet" -RegistryKeyword "*JumboPacket" -RegistryValue 9014
 ```
 
 ### Cisco IOS
@@ -197,7 +194,8 @@ interface GigabitEthernet 0/0
  ipv6 mtu 9000  ! For IPv6
 
 ! MSS clamping
-ip tcp mss 1452
+interface Dialer1
+ ip tcp adjust-mss 1452
 ```
 
 ### Juniper JunOS
@@ -233,8 +231,6 @@ ping -M do -s 1472 192.168.1.1  # 1500 - 28 = 1472
 # Discover the path MTU
 tracepath example.com
 
-# MTR with MTU
-mtr --mtu example.com
 ```
 
 #### MTU discovery script
@@ -248,12 +244,12 @@ MTU=1500
 
 echo "Discovering path MTU to $TARGET..."
 
-while [ $MTU -gt 0 ]; do
+while [ $MTU -gt 576 ]; do
     if ping -M do -s $((MTU-28)) -c 1 $TARGET >/dev/null 2>&1; then
         echo "MTU path: $MTU"
         break
     fi
-    MTU=$((MTU-10))
+    MTU=$((MTU-1))
 done
 ```
 
@@ -269,7 +265,8 @@ done
 iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1452
 
 # Router
-ip tcp mss 1452
+interface Dialer1
+ ip tcp adjust-mss 1452
 ```
 
 #### 2. VPN Overhead

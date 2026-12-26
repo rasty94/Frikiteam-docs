@@ -1,13 +1,13 @@
 ---
 title: "Ecosistema de Modelos Locales"
 description: "Comparativa de frameworks para ejecutar LLMs en local: Ollama, LM Studio, llama.cpp y vLLM según rendimiento y caso de uso."
-updated: 2026-10-11
+updated: 2026-12-26
 tags: ['ai', 'llm', 'ollama', 'vllm']
 difficulty: intermediate
 estimated_time: 2 min
 category: Inteligencia Artificial
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Python básico"
@@ -38,7 +38,7 @@ Esta guía compara los principales frameworks para ejecutar modelos de lenguaje 
 ### LLaMA.cpp
 - **Descripción**: Implementación eficiente en C++ de LLaMA
 - **Ventajas**: Alto rendimiento, bajo consumo de recursos
-- **Desventajas**: Requiere compilación, menos amigable para principiantes
+- **Desventajas**: Más ajustes manuales, menos amigable para principiantes
 - **Casos de uso**: Producción, hardware limitado
 
 ### vLLM

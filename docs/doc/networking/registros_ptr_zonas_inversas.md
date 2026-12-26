@@ -2,12 +2,12 @@
 title: Registros PTR y Zonas Inversas
 tags: ['networking']
 description: Cómo funcionan las búsquedas inversas (in-addr.arpa) y su importancia para la reputación de IP.
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 12 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -184,9 +184,8 @@ dig TXT dkim._domainkey.example.com
 
 ### Filtros Antispam
 
-- **Hotmail/Outlook:** Requiere PTR válido
-- **Gmail:** Usa PTR como factor de reputación
-- **Spamhaus:** Lista IPs sin PTR válido
+- **Gmail:** [exige DNS directa e inversa válidas](https://support.google.com/a/answer/81126) en las IPs que envían, a todos los remitentes
+- **Yahoo:** [pide lo mismo](https://senders.yahooinc.com/best-practices/)
 
 ### Mejores Prácticas
 
@@ -202,7 +201,7 @@ dig TXT dkim._domainkey.example.com
 #### Comando host
 ```bash
 host 192.168.1.1
-# Debe devolver: 192.168.1.1.in-addr.arpa domain name pointer mail.example.com
+# Debe devolver: 1.1.168.192.in-addr.arpa domain name pointer mail.example.com
 ```
 
 #### Dig
@@ -234,9 +233,6 @@ nslookup
 ;; AUTHORITY SECTION:
 1.168.192.in-addr.arpa. 86400 IN NS ns1.isp.com.
 ```
-
-#### 3. TTL inconsistente
-PTR con TTL diferente al A record puede causar problemas de caché.
 
 ### Scripts de Monitoreo
 

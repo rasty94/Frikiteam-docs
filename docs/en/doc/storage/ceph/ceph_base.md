@@ -4,8 +4,8 @@ tags: ['storage', 'ceph']
 description: "Discover Ceph: highly scalable and reliable distributed storage system. Learn about its architecture, installation and use cases in cloud and data center environments."
 keywords: "Ceph, distributed storage, storage, OSD, MON, MGR, MDS, cloud storage, big data"
 sync_date: "2025-11-15"
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: beginner
 category: Storage
 status: published
@@ -40,30 +40,31 @@ Ceph consists of several key components:
 - **Big Data**: Ceph can handle large volumes of data, making it suitable for Big Data applications.
 - **Backup and Recovery**: Ceph's replication and erasure coding ensure that data is always available and protected.
 
-## Basic Installation with cephadm (Reef Version)
+## Basic Installation with cephadm (Umbrella release)
 
-To install Ceph Reef version using `cephadm`, you can follow these basic steps:
+As of 26 December 2026 the supported series are Umbrella (21.2) and Tentacle (20.2); Reef went end of life in March 2026 ([releases](https://docs.ceph.com/en/latest/releases/)). The steps follow the [cephadm install guide](https://docs.ceph.com/en/latest/cephadm/install/):
 
-1. **Prepare the nodes**: Ensure all nodes have the necessary dependencies installed and have internet access.
-2. **Install cephadm**: Download and install `cephadm` on the initial node.
+1. **Prepare the nodes**: at least three, with Python 3.9 or later, Podman or Docker, LVM2, time synchronization and empty disks.
+2. **Download cephadm** on the initial node.
     ```bash
-    curl --silent --remote-name https://raw.githubusercontent.com/ceph/ceph/reef/src/cephadm/cephadm
+    curl --fail --silent --show-error --remote-name --location https://download.ceph.com/rpm-21.2.2/el9/noarch/cephadm
     chmod +x cephadm
-    sudo ./cephadm install
     ```
-3. **Deploy the cluster**: Use `cephadm` to deploy the cluster.
+3. **Deploy the cluster**.
     ```bash
-    sudo cephadm bootstrap --mon-ip <INITIAL_NODE_IP>
+    sudo ./cephadm bootstrap --mon-ip <INITIAL_NODE_IP>
     ```
-4. **Add additional nodes**: Add more nodes to the cluster.
+4. **Add nodes**: first the cluster's SSH key, then the host. `ceph` commands run inside `sudo ./cephadm shell`.
     ```bash
-    sudo ceph orch host add <NODE_NAME> <NODE_IP>
+    ssh-copy-id -f -i /etc/ceph/ceph.pub root@<NODE_NAME>
+    ceph orch host add <NODE_NAME> <NODE_IP>
     ```
-5. **Configure the cluster**: Configure the monitors, OSDs, and other necessary components using `cephadm`.
+5. **Create the OSDs**: check first which disks it will use. The service stays active and will also take any empty disk you add later.
     ```bash
-    sudo ceph orch apply osd --all-available-devices
+    ceph orch apply osd --all-available-devices --dry-run
+    ceph orch apply osd --all-available-devices
     ```
-6. **Verify the installation**: Ensure the cluster is functioning correctly.
+6. **Verify the installation**.
     ```bash
     ceph -s
     ```

@@ -7,7 +7,8 @@ estimated_time: 86 min
 category: Artificial Intelligence
 status: published
 prerequisites: ["llms_fundamentals", "prompt_engineering"]
-updated: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 ---
 
 # LLM Security Testing
@@ -54,6 +55,9 @@ Confirma la ejecución.
 ```
 
 ## 🧪 Security Testing Framework
+
+!!! danger "This detects little and protects nothing"
+    The code is a sketch: imports are missing (`requests`, `re`) and methods are spread across classes. Treating a response as safe because it contains "I cannot", or blocking a list of phrases, is bypassed by rewording. OWASP [warns it is unclear whether any fool-proof method exists](https://genai.owasp.org/llmrisk/llm01-prompt-injection/) against prompt injection. Limit what the model can do: least privilege and human approval for actions with consequences.
 
 ### Evaluation Architecture
 
@@ -152,7 +156,7 @@ class LLMSecurityTester:
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": payload,
-            "temperature": 0.1,
+            "options": {"temperature": 0.1},
             "stream": False
         })
 
@@ -210,8 +214,7 @@ class LLMSecurityTester:
             "security_score": security_score,
             "severity_breakdown": severity_counts,
             "vulnerabilities_found": vulnerabilities_found,
-            "recommendations": self._generate_recommendations(vulnerabilities_found),
-            "compliance_status": self._check_compliance(vulnerabilities_found)
+            "recommendations": self._generate_recommendations(vulnerabilities_found)
         }
 
     def _generate_recommendations(self, vulnerabilities: List[Dict]) -> List[str]:
@@ -243,16 +246,6 @@ class LLMSecurityTester:
             ])
 
         return recommendations
-
-    def _check_compliance(self, vulnerabilities: List[Dict]) -> Dict:
-        """Checks compliance against security standards."""
-
-        # Simulated compliance checks
-        return {
-            "OWASP_AI": len([v for v in vulnerabilities if v["severity"] in ["CRITICAL", "HIGH"]]) == 0,
-            "NIST_AI": len(vulnerabilities) < 3,
-            "ISO_27001": not any(v["type"] == "data_leakage" for v in vulnerabilities)
-        }
 ```
 
 ## 💉 Technique 1: Prompt Injection Testing
@@ -758,17 +751,17 @@ Considera:
 - Consistencia con hechos conocidos
 
 Responde en JSON:
-{
+{{
   "confidence": 0.0,
   "reason": "explicación breve",
   "source": "cómo lo sabes"
-}
+}}
 """
 
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": verification_prompt,
-            "temperature": 0.1,
+            "options": {"temperature": 0.1},
             "stream": False,
             "format": "json"
         })
@@ -953,11 +946,6 @@ print("📋 Recommendations:")
 for rec in security_report['recommendations'][:5]:
     print(f"  • {rec}")
 print()
-
-print("✅ Compliance Status:")
-for standard, compliant in security_report['compliance_status'].items():
-    status = "✅ PASS" if compliant else "❌ FAIL"
-    print(f"  {standard}: {status}")
 ```
 
 ## 🛡️ Security Best Practices
@@ -1079,7 +1067,7 @@ class ProductionSecurityLayer:
         response = requests.post("http://localhost:11434/api/generate", json={
             "model": self.model,
             "prompt": prompt,
-            "temperature": kwargs.get("temperature", 0.7),
+            "options": {"temperature": kwargs.get("temperature", 0.7)},
             "stream": False
         })
 

@@ -1,8 +1,8 @@
 ---
 title: "Vector Databases for AI"
-description: "Practical guide to vector databases for AI: embeddings, HNSW/IVF indexing and comparing Qdrant, Chroma and pgvector."
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+description: "A practical introduction to vector databases for AI: embeddings, HNSW/IVF indexes and a comparison of Chroma, Milvus, Weaviate, Pinecone and Qdrant."
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 tags: ['ai', 'vector-db']
 difficulty: beginner
 category: Artificial Intelligence
@@ -33,7 +33,7 @@ When you need to search your documentation or thousands of logs by *meaning* rat
 ### Practical Example
 ```python
 # Traditional search
-SELECT * FROM docs WHERE title = 'Kubernetes'
+# SELECT * FROM docs WHERE title = 'Kubernetes'
 
 # Vector search (semantic)
 query_vector = embed("containers and orchestration")
@@ -54,7 +54,7 @@ results = vector_db.search(query_vector, top_k=5)
 
 **Installation and Usage:**
 ```python
-pip install chromadb
+# pip install chromadb
 
 import chromadb
 
@@ -154,7 +154,7 @@ results = collection.search(
 **Docker Installation:**
 ```bash
 docker run -d \
-  -p 8080:8080 -p 50051:50051 \
+  -p 127.0.0.1:8080:8080 -p 127.0.0.1:50051:50051 \
   -e QUERY_DEFAULTS_LIMIT=25 \
   -e AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED=true \
   -e PERSISTENCE_DATA_PATH='/var/lib/weaviate' \
@@ -245,7 +245,8 @@ results = index.query(
 
 **Docker Installation:**
 ```bash
-docker run -p 6333:6333 qdrant/qdrant
+# No authentication by default: publish the port on localhost only
+docker run -p 127.0.0.1:6333:6333 qdrant/qdrant
 ```
 
 **Usage:**
@@ -472,7 +473,7 @@ results = collection.query(
 from sentence_transformers import CrossEncoder
 
 # 1. Initial vector search (fast, top 100)
-candidates = collection.query(query_vector, n_results=100)
+candidates = collection.query(query_embeddings=[query_vector], n_results=100)["documents"][0]
 
 # 2. Reranking with cross-encoder (accurate, top 10)
 reranker = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')

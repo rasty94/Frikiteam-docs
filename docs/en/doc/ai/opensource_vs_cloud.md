@@ -1,14 +1,14 @@
 ---
 title: "Open-source vs cloud LLMs: cost, latency, privacy and control"
-description: "A practical analysis of when to use a local LLM and when to use a cloud API: real cost formula, TTFT versus tokens/s, legal privacy requirements, model versioning and a multi-server fallback architecture implemented in this repository"
+description: "A practical analysis of when to use a local LLM and when to use a cloud API: real cost formula, TTFT versus tokens/s, legal privacy requirements, model versioning and a multi-server fallback architecture once used by this repository"
 keywords: "llm local, llm cloud, open source llm, coste inferencia, ttft, latencia, privacidad, fallback, vllm, ollama"
 tags: ['ai', 'llm', 'devops', 'cost', 'compliance', 'high-availability']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 39 min
 category: Artificial Intelligence
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "LLM fundamentals"
   - "Basic use of an HTTP API"
@@ -20,7 +20,7 @@ contributors: ["@rasty94"]
 
 "Local model or cloud API?" is a binary question for a problem that is not binary. The useful answer is almost never one of the two options: it is a split. Which requests go where, and what happens when the chosen destination does not respond.
 
-This guide does not compare brands, nor does it publish a price table that will expire in three months. It does something else: it gives the **decision axes with actionable criteria**, and it documents a **real multi-server fallback implementation** that lives in this very repository, in `wordpress_sync.py`.
+This guide does not compare brands, nor does it publish a price table that will expire in three months. It does something else: it gives the **decision axes with actionable criteria**, and it documents a **real multi-server fallback implementation** that lived in this very repository, in `wordpress_sync.py`, until it was retired in November 2026 when WordPress was dropped.
 
 !!! info "Where this guide fits"
     - Serving an open model with high throughput → [vLLM](vllm.md)
@@ -212,7 +212,7 @@ A document concluding that local always wins is useless for making decisions. Th
 
 **Paid frontier models are still ahead on complex tasks.** Multi-step reasoning, non-trivial code with many simultaneous constraints, synthesis of long documents while keeping coherence, faithful instruction-following with many rules at once. On those tasks the difference is not a nuance: a small open model fails where a frontier one succeeds.
 
-This repository has empirical proof of it, written as a comment in the code of `wordpress_sync.py`: when a small local model was asked to rewrite an entire document while preserving its structure, it **failed 100% of the time**, even when the structure was hidden behind markers. The solution was not to insist: it was to **reduce the scope of the small model's task** to rewriting only the introduction, which is where the tone lives and where there is no structure to lose.
+This repository had empirical proof of it, written as a comment in the code of `wordpress_sync.py`: when a small local model was asked to rewrite an entire document while preserving its structure, it **failed 100% of the time**, even when the structure was hidden behind markers. The solution was not to insist: it was to **reduce the scope of the small model's task** to rewriting only the introduction, which is where the tone lives and where there is no structure to lose.
 
 That is the actionable criterion, and it is not "use the biggest model":
 
@@ -253,11 +253,11 @@ And the important consequence: if you try to load something bigger, the system s
 !!! note "The rule"
     First you measure your hardware, then you choose the model that fits with headroom, and finally you fit the task to what that model can do. Doing it the other way round — picking the model you would like to use and then fighting the machine — is the fast route to a slow, unstable system. The details of quantisation and sizes are in [Model optimization](model_optimization.md) and [Local ecosystems](local_ecosystems.md).
 
-## 🏗️ Case study: this repository's fallback chain
+## 🏗️ Case study: the `wordpress_sync.py` fallback chain
 
 So far, axes. Now a real implementation that applies all of them at once.
 
-This repository's `wordpress_sync.py` script publishes documentation to WordPress and, with the `--enhance` option, asks an LLM to improve the style of the text before publishing it. That LLM is not one: it is a **chain of servers tried in priority order**.
+The `wordpress_sync.py` script (now retired) published documentation to WordPress and, with the `--enhance` option, asked an LLM to improve the style of the text before publishing it. That LLM is not one: it is a **chain of servers tried in priority order**.
 
 ### The chain
 
@@ -431,7 +431,7 @@ And the exception is in the code too: `sys.stdin.isatty()`. If nobody is watchin
 
 ## ⚙️ Configuration externalised in `.env`
 
-The whole chain is defined in a single environment variable. This is the repository's `.env.example`, with no real values:
+The whole chain is defined in a single environment variable. This was the `.env.example` entry, with no real values:
 
 ```bash
 # --- Inference for style improvement with --enhance ---
@@ -482,7 +482,7 @@ The five axes do not all point in the same direction, and that is why the binary
 | Control | You need reproducibility or auditability | You accept migrating when the provider changes |
 | Quality | The task is within a small model's reach | Complex reasoning, difficult code |
 
-The split that follows from the table is the same one this repository implements:
+The split that follows from the table is the one that chain implemented:
 
 **Local for volume and sensitive data. Cloud for the hard stuff.**
 
@@ -490,7 +490,7 @@ Translated into concrete routing rules:
 
 ```text
 if the content contains personal or customer data
-    -> local, always, no exception
+    -> local or your own server, always; never falls back to an external API
 
 if the task is classifying, extracting, labelling or embedding
     -> local (high volume, task within a small model's reach)
@@ -530,7 +530,7 @@ Before committing to an architecture:
 
 **Embedding the model identifier in the code.** The day the provider deprecates it, the change will span twenty files instead of one variable.
 
-**Concluding that the local model is no good without having sliced up the task.** The lesson from this repository's `wordpress_sync.py`: the whole document failed 100% of the time; the introduction alone works.
+**Concluding that the local model is no good without having sliced up the task.** The lesson from `wordpress_sync.py`: the whole document failed 100% of the time; the introduction alone worked.
 
 **Silent fallback to local.** The user discovers the degradation when their laptop stops responding.
 

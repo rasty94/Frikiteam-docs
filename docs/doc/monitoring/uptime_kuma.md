@@ -3,12 +3,12 @@ title: "Monitorización con Uptime Kuma"
 description: "Desplegar y operar Uptime Kuma auto-hospedado: contenedor, reverse proxy, tipos de monitor, notificaciones, status pages, integración con Prometheus y copias de seguridad."
 keywords: "uptime kuma, monitoring, status pages, notifications, self-hosted, docker, reverse proxy, push monitor, backup"
 tags: ['monitoring', 'observability', 'docker', 'prometheus']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 14 min
 category: Monitoreo
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Docker o Podman con Compose"
   - "Un reverse proxy con TLS ([Traefik](../traefik/traefik_base.md) o [HAProxy](../haproxy/haproxy_base.md))"
@@ -60,7 +60,7 @@ La forma más sencilla de desplegar Uptime Kuma es mediante Docker. La imagen es
 ```yaml
 services:
   uptime-kuma:
-    image: louislam/uptime-kuma:1
+    image: louislam/uptime-kuma:2
     container_name: uptime-kuma
     restart: unless-stopped
     volumes:
@@ -72,7 +72,7 @@ services:
 El puerto solo escucha en `127.0.0.1`: lo publica el reverse proxy. Si no tienes proxy y lo usas solo en tu red local, cambia a `"3001:3001"`.
 
 !!! warning "Dependiente de la versión"
-    La etiqueta `:1` sigue la rama 1.x; la guía de instalación actual del proyecto usa `:2`. La rama 2.x tiene cambios de almacenamiento (entre ellos, soporte de bases de datos externas además del fichero local) y una migración propia. No cambies de rama a ciegas: haz copia del directorio de datos y lee las notas de la versión antes de subir.
+    La etiqueta `:2` sigue la rama actual. Si vienes de la 1.x, no cambies solo la etiqueta: copia el directorio de datos, lee la [guía de migración](https://github.com/louislam/uptime-kuma/wiki/Migration-From-v1-To-v2) y no interrumpas la migración de la base de datos en el primer arranque; puede durar horas.
 
 Para monitorizar contenedores Docker del host, el contenedor necesita acceso al socket (`/var/run/docker.sock`) y eso equivale a darle control sobre el demonio. Úsalo solo si lo necesitas, en modo lectura cuando sea posible, o prefiere monitores HTTP/TCP que no requieren el socket. Para ejecutarlo como servicio de systemd, ver [Quadlets](../docker/quadlets.md).
 
@@ -124,7 +124,7 @@ El monitor *Push* invierte la dirección y es el más útil para tareas programa
 curl -fsS "https://status.ejemplo.com/api/push/<token>?status=up&msg=OK" > /dev/null
 ```
 
-El nombre exacto de los tipos y las opciones disponibles varía entre versiones; los de la tabla existen en la rama 1.x, pero comprueba el desplegable de tu instalación.
+El nombre exacto de los tipos y las opciones disponibles varía entre versiones; los de la tabla son los básicos, pero comprueba el desplegable de tu instalación.
 
 ## Notificaciones
 
@@ -170,7 +170,7 @@ Con esto puedes graficar la disponibilidad en Grafana y alertar desde Alertmanag
 
 ## Backup y recuperación
 
-Todo el estado está en el directorio `/app/data`. En la rama 1.x la base de datos es un fichero SQLite (`kuma.db`) dentro de ese directorio, junto con ficheros auxiliares.
+Todo el estado está en el directorio `/app/data`. Con SQLite, la base de datos es un fichero (`kuma.db`) dentro de ese directorio, junto con ficheros auxiliares.
 
 - **Copia en frío:** para el contenedor, copia el directorio y arráncalo. Es la opción más segura porque SQLite no está escribiendo.
 - **Copia en caliente:** copiar `kuma.db` mientras la aplicación escribe puede dar un fichero inconsistente. Usa la API de copia de SQLite o una instantánea del volumen o del sistema de ficheros.

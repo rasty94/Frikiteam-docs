@@ -88,7 +88,7 @@ Qué la degrada, en orden de frecuencia real:
 
 **Definición precisa**: tiempo medio entre tokens consecutivos durante la fase de decode, una vez emitido el primero. Su inverso son los **tokens por segundo por petición**.
 
-Es la métrica de "velocidad de escritura" percibida. Referencia útil: la lectura humana cómoda ronda los 5-10 tokens/s, así que un TPOT por debajo de ~100 ms suele ser suficiente para chat; para un agente que encadena llamadas sin humano delante, cuanto menor mejor sin umbral perceptual.
+Es la métrica de "velocidad de escritura" percibida. Para chat basta con que el texto no llegue más despacio de lo que se lee; para un agente que encadena llamadas sin humano delante, cuanto menor mejor sin umbral perceptual.
 
 !!! note "TPOT y ITL no son exactamente lo mismo"
     La **latencia inter-token (ITL)** es el intervalo observado entre dos tokens concretos. El **TPOT** por petición suele calcularse como `(latencia_total - TTFT) / (tokens_salida - 1)`, es decir, un promedio por petición. La distribución de ITL revela jitter (pausas por preemption o por scheduling) que el promedio de TPOT esconde. Si el usuario reporta "se queda parado a mitad", mira ITL, no TPOT.

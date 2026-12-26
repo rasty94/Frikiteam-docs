@@ -2,12 +2,12 @@
 title: "Introducción a Ciberseguridad en DevOps"
 description: "Fundamentos de DevSecOps: cómo integrar la seguridad en cada fase del ciclo de vida sin frenar los despliegues."
 tags: ['cybersecurity', 'devsecops', 'devops']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 2 min
 category: Ciberseguridad
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Linux intermedio"
@@ -65,15 +65,25 @@ DevSecOps es una evolución de DevOps que integra la seguridad ("Sec") en cada e
 ```yaml
 name: DevSecOps Pipeline
 on: [push]
+permissions:
+  contents: read
 jobs:
   security-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Run SAST
-        uses: sonarsource/sonarcloud-github-action@v2
+        uses: SonarSource/sonarqube-scan-action@v9
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }} # además, necesita sonar-project.properties
       - name: Dependency check
-        uses: dependency-check/Dependency-Check_Action@main
+        uses: dependency-check/Dependency-Check_Action@main # en un proyecto real, fija el SHA de un commit
+        with:
+          project: my-app
+          path: .
+          format: HTML
 ```
 
 ## Referencias

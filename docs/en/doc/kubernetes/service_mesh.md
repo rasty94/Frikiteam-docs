@@ -3,12 +3,12 @@ title: "Service Mesh on Kubernetes: Istio vs Linkerd vs Cilium"
 description: "Practical comparison of Istio, Linkerd and Cilium Service Mesh: architecture, real installation, mTLS, traffic splitting, overhead and when you do NOT need a service mesh"
 keywords: "service mesh, istio, linkerd, cilium, ebpf, kubernetes, mtls, ambient mode, ztunnel, sidecar, traffic splitting, canary"
 tags: ['kubernetes', 'service-mesh', 'ebpf']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 25 min
 category: Containers
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Kubernetes fundamentals"
   - "Networking concepts"
@@ -47,7 +47,7 @@ The fundamental difference between the three options is **where the proxy lives*
 
 ```mermaid
 graph TB
-    subgraph "Istio sidecar (classic)"
+    subgraph "Istio sidecar / Linkerd (proxy per pod)"
         A1[App v1] --- P1[Envoy sidecar]
         A2[App v2] --- P2[Envoy sidecar]
         P1 <-->|mTLS| P2
@@ -55,9 +55,9 @@ graph TB
         P2 -.config.- IS
     end
 
-    subgraph "Istio ambient / Linkerd"
-        B1[App v1] --> Z1[ztunnel / node micro-proxy]
-        B2[App v2] --> Z2[ztunnel / node micro-proxy]
+    subgraph "Istio ambient"
+        B1[App v1] --> Z1[per-node ztunnel]
+        B2[App v2] --> Z2[per-node ztunnel]
         Z1 <-->|mTLS| Z2
         Z1 --> WP[optional L7 waypoint]
     end
@@ -89,7 +89,7 @@ graph TB
 - L7 (HTTP routing, Gateway API) is delegated to a **per-node Envoy**, activated only when policy requires it.
 
 !!! warning "Cilium is not a complete service mesh"
-    Cilium covers L3/L4, encryption, observability (Hubble) and Gateway API very well. But it **has no equivalent to budgeted retries, outlier-detection circuit breaking, or in-mesh (pod-to-pod) traffic splitting at the level of Istio/Linkerd**. Cilium's traffic splitting goes through Gateway API — that is, through the ingress gateway. If your use case is canarying between internal services, this matters.
+    Cilium covers L3/L4, encryption, observability (Hubble) and Gateway API very well, including traffic splitting between internal services through [GAMMA](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gamma/). What it **lacks compared with Istio/Linkerd** is budgeted retries and outlier-detection circuit breaking.
 
 ## 🚀 Real installation
 
@@ -128,6 +128,10 @@ kubectl rollout restart deployment -n my-app
 # Check the CLI (server version appears after the control plane is installed)
 linkerd version
 
+# The open source releases are the edge ones (curl -sSfL https://run.linkerd.io/install-edge | sh)
+# The Gateway API CRDs are needed first, if the cluster does not ship them
+kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.3/standard-install.yaml
+
 # 1) CRDs, 2) control plane
 linkerd install --crds | kubectl apply -f -
 linkerd install | kubectl apply -f -
@@ -156,12 +160,12 @@ cilium install \
     --set gatewayAPI.enabled=true
 
 # SPIRE-based mutual authentication
-cilium install \
+cilium upgrade --reuse-values \
     --set authentication.mutual.spire.enabled=true \
     --set authentication.mutual.spire.install.enabled=true
 
 # L7 load balancing with Envoy
-cilium install \
+cilium upgrade --reuse-values \
     --set kubeProxyReplacement=true \
     --set envoyConfig.enabled=true \
     --set loadBalancer.l7.backend=envoy
@@ -238,6 +242,9 @@ spec:
 ```
 
 ### **Cilium**
+
+!!! warning "Deprecated"
+    Cilium mutual authentication is [deprecated and will be removed in Cilium 1.21](https://docs.cilium.io/en/stable/network/servicemesh/mutual-authentication/mutual-authentication/). Do not adopt it in new deployments.
 
 Mutual authentication is enabled inside a `CiliumNetworkPolicy`, not as a separate resource:
 
@@ -351,8 +358,8 @@ spec:
 | Aspect | Istio (ambient) | Istio (sidecar) | Linkerd | Cilium |
 |--------|-----------------|-----------------|---------|--------|
 | **Datapath** | ztunnel (Rust) + Envoy waypoint | Envoy per pod | Rust micro-proxy per pod | eBPF + per-node Envoy |
-| **Per-workload mTLS** | ✅ | ✅ | ✅ (by default) | ⚠️ SPIFFE auth + WireGuard/IPsec |
-| **Internal traffic split** | ✅ | ✅ | ✅ | ❌ gateway only |
+| **mTLS per workload** | ✅ | ✅ | ✅ (by default) | ⚠️ WireGuard/IPsec; SPIFFE auth is deprecated |
+| **Internal traffic split** | ✅ | ✅ | ✅ | ✅ (GAMMA) |
 | **Retries / circuit breaking** | ✅ (waypoint) | ✅ full | ✅ basic | ❌ |
 | **Observability** | Prometheus + Kiali | Prometheus + Kiali | `linkerd viz` | Hubble |
 | **Multi-cluster** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ Cluster Mesh |
@@ -361,19 +368,19 @@ spec:
 | **CNI requirement** | Any | Any | Any | Cilium mandatory |
 | **Governance** | CNCF Graduated | CNCF Graduated | CNCF Graduated | CNCF Graduated |
 
-## ⚡ Overhead: orders of magnitude, not promises
+## ⚡ Overhead: it depends on where the proxy sits
 
-!!! warning "About these figures"
-    The figures below are **orders of magnitude** drawn from benchmarks published by the projects themselves and from the CNCF *Service Mesh Performance* work. They are not our own measurements. Overhead depends heavily on RPS, payload size, whether L7 filters are active, and node CPU. **Measure in your own cluster before deciding.**
+!!! warning "No figures"
+    Overhead depends on requests per second, message size, active L7 filters and node CPU. The table only compares models. **Measure in your own cluster before deciding.**
 
-| Model | Added latency (p99, order) | CPU/memory per pod (order) |
-|-------|----------------------------|----------------------------|
-| Istio sidecar (Envoy) | Single-digit ms (~2-5 ms) | ~50-100 MB and tens of millicores **per pod** |
-| Istio ambient (ztunnel only, L4) | Sub-millisecond | Cost **per node**, not per pod |
-| Istio ambient + L7 waypoint | Single-digit ms on the L7 hop | Cost per namespace/service |
-| Linkerd micro-proxy | Sub-millisecond to ~1 ms | ~10-20 MB per pod |
-| Cilium eBPF (L4) | Practically nil (no proxy) | Cost per node (agent) |
-| Cilium with L7 Envoy | Single-digit ms on L7 flows | Cost per node |
+| Model | Added latency | Where CPU and memory are paid |
+|-------|---------------|-------------------------------|
+| Istio sidecar (Envoy) | Two L7 proxies per hop | Per pod |
+| Istio ambient (ztunnel only, L4) | Low | Per node |
+| Istio ambient + L7 waypoint | One extra L7 hop | Per namespace or service |
+| Linkerd micro-proxy | Two lightweight proxies | Per pod |
+| Cilium eBPF (L4) | Lowest (no proxy) | Per node |
+| Cilium with L7 Envoy | One L7 hop | Per node |
 
 The structural conclusions (which are reliable, regardless of the exact numbers):
 
@@ -438,5 +445,5 @@ The most important section of this guide. A service mesh is a distributed networ
 ### Official documentation
 
 - [Istio Ambient Mode](https://istio.io/latest/docs/ambient/)
-- [Linkerd 2.18 Docs](https://linkerd.io/2.18/)
+- [Linkerd 2.20 Docs](https://linkerd.io/2.20/)
 - [Cilium Service Mesh](https://docs.cilium.io/en/stable/network/servicemesh/)

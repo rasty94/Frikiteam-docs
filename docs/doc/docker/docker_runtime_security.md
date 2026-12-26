@@ -3,12 +3,12 @@ title: "Docker — Seguridad Runtime (gVisor y Kata Containers)"
 description: "Aislamiento en runtime de contenedores con gVisor (runsc) y Kata Containers (microVMs): cuándo usar cada uno, instalación, configuración con containerd/Docker, RuntimeClass en Kubernetes, rendimiento vs seguridad y limitaciones."
 keywords: docker, security, gvisor, kata, sandboxing, runsc, containerd, runtimeclass, kubernetes, microvm, aislamiento, runtime
 tags: ['docker', 'cybersecurity', 'containers']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 14 min
 category: Contenedores
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Conocimientos de Docker", "Fundamentos de contenedores/Kubernetes"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -60,7 +60,7 @@ graph TB
 
 ## 🔍 gVisor (runsc)
 
-gVisor implementa un kernel de aplicación en espacio de usuario. El proceso **Sentry** intercepta las syscalls del contenedor (vía `ptrace` o, por defecto, la plataforma `systrap`/KVM) y las procesa sin dárselas al kernel real. El acceso al filesystem pasa por un proceso separado, el **Gofer**, mediante el protocolo 9P.
+gVisor implementa un kernel de aplicación en espacio de usuario. El proceso **Sentry** intercepta las syscalls del contenedor (con la plataforma `systrap` por defecto, o KVM) y las procesa sin dárselas al kernel real. El acceso al filesystem pasa por un proceso separado, el **Gofer**, mediante su propio protocolo, LISAFS.
 
 ### Instalación
 
@@ -70,12 +70,10 @@ gVisor implementa un kernel de aplicación en espacio de usuario. El proceso **S
   set -e
   ARCH=$(uname -m)
   URL=https://storage.googleapis.com/gvisor/releases/release/latest/${ARCH}
-  wget ${URL}/runsc ${URL}/runsc.sha512 \
-       ${URL}/containerd-shim-runsc-v1 ${URL}/containerd-shim-runsc-v1.sha512
-  sha512sum -c runsc.sha512 -c containerd-shim-runsc-v1.sha512
-  rm -f *.sha512
-  chmod a+rx runsc containerd-shim-runsc-v1
-  sudo mv runsc containerd-shim-runsc-v1 /usr/local/bin
+  wget ${URL}/gvisor.tar.zstd ${URL}/gvisor.tar.zstd.sha512
+  sha512sum -c gvisor.tar.zstd.sha512
+  sudo tar --zstd -xf gvisor.tar.zstd -C /usr/local/bin
+  rm -f gvisor.tar.zstd gvisor.tar.zstd.sha512
 )
 ```
 
@@ -114,9 +112,9 @@ docker run --rm --runtime=runsc alpine dmesg | head
 En `/etc/containerd/config.toml`:
 
 ```toml
-version = 2
+version = 3   # containerd 2.x
 
-[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runsc]
+[plugins."io.containerd.cri.v1.runtime".containerd.runtimes.runsc]
   runtime_type = "io.containerd.runsc.v1"
 ```
 
@@ -134,54 +132,76 @@ Kata arranca cada pod dentro de una VM ligera usando un hipervisor (QEMU por def
 ### Requisitos
 
 ```bash
-# Verificar soporte de virtualización por hardware
-kata-runtime check
-# o, manualmente:
+systemd-detect-virt                  # none = hierro; kvm, vmware... = VM, hace falta virtualización anidada
 egrep -c '(vmx|svm)' /proc/cpuinfo   # > 0 = soportado
+ls -l /dev/kvm
 ```
 
 !!! warning "Virtualización anidada"
-    En VMs cloud, Kata con QEMU necesita **nested virtualization** habilitada por el proveedor. Sin ella, arranca por software (mucho más lento) o falla. Firecracker y Cloud Hypervisor tienen los mismos requisitos de KVM.
+    En VMs cloud, Kata con QEMU necesita **nested virtualization** habilitada por el proveedor. Sin `/dev/kvm`, el sandbox no arranca. Firecracker y Cloud Hypervisor tienen los mismos requisitos de KVM.
 
 ### Instalación
 
+El antiguo script `kata-manager.sh` está retirado. En Kubernetes la vía recomendada es el chart de Helm `kata-deploy`; para Docker o un nodo suelto, el tarball de la release (ver la [guía de instalación](https://kata-containers.github.io/kata-containers/installation/)):
+
 ```bash
-# Vía kata-manager (script oficial que instala binarios + config)
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/kata-containers/kata-containers/main/utils/kata-manager.sh)"
+VERSION=4.5.0   # revisa la última en las releases de GitHub
+ARCH=amd64      # arm64, s390x, ppc64le
+curl -fsSL -o kata-static.tar.zst \
+  "https://github.com/kata-containers/kata-containers/releases/download/${VERSION}/kata-static-${VERSION}-${ARCH}.tar.zst"
+sudo tar --zstd -xf kata-static.tar.zst -C /   # todo queda bajo /opt/kata
 ```
 
-Los binarios quedan en `/opt/kata/bin/` y la configuración en `/opt/kata/share/defaults/kata-containers/configuration.toml`.
+Desde Kata 4.0 el runtime por defecto es `runtime-rs`, escrito en Rust. El shim queda en `/opt/kata/runtime-rs/bin/containerd-shim-kata-v2` y las configuraciones en `/opt/kata/share/defaults/kata-containers/runtime-rs/`.
+
+### Configuración con Docker
+
+Con Docker 26 o posterior (probado por el proyecto con QEMU), en `/etc/docker/daemon.json`:
+
+```json
+{
+  "runtimes": {
+    "kata": {
+      "runtimeType": "/opt/kata/runtime-rs/bin/containerd-shim-kata-v2",
+      "options": {
+        "ConfigPath": "/opt/kata/share/defaults/kata-containers/runtime-rs/configuration-qemu-runtime-rs.toml"
+      }
+    }
+  }
+}
+```
+
+```bash
+sudo systemctl restart docker
+docker run --rm --runtime=kata alpine uname -r
+# El kernel mostrado es el invitado de Kata, distinto al del host
+```
 
 ### Configuración con containerd
 
 ```toml
-version = 2
+version = 3   # containerd 2.x
 
-[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.kata]
+[plugins."io.containerd.cri.v1.runtime".containerd.runtimes.kata]
   runtime_type = "io.containerd.kata.v2"
-  [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.kata.options]
-    ConfigPath = "/opt/kata/share/defaults/kata-containers/configuration.toml"
+  runtime_path = "/opt/kata/runtime-rs/bin/containerd-shim-kata-v2"
+  [plugins."io.containerd.cri.v1.runtime".containerd.runtimes.kata.options]
+    ConfigPath = "/opt/kata/share/defaults/kata-containers/runtime-rs/configuration-qemu-runtime-rs.toml"
 ```
 
 ```bash
 sudo systemctl restart containerd
 ```
 
-Prueba directa con `ctr`:
-
-```bash
-sudo ctr images pull docker.io/library/alpine:latest
-sudo ctr run --runtime io.containerd.kata.v2 --rm \
-  docker.io/library/alpine:latest kata-test uname -r
-# El kernel mostrado es el invitado de Kata, distinto al del host
-```
-
-!!! tip "Hipervisor más ligero"
-    Para arranques rápidos y menor consumo, cambia a Cloud Hypervisor o Firecracker en `configuration.toml` (`[hypervisor.clh]` / `[hypervisor.fc]`). Firecracker prioriza densidad y tiempo de arranque; QEMU prioriza compatibilidad de dispositivos.
+!!! tip "Otro hipervisor"
+    Cada hipervisor tiene su fichero de configuración: se cambia con `ConfigPath`, por ejemplo a Dragonball (`configuration-dragonball.toml`). Firecracker necesita además un snapshotter específico.
 
 ## ☸️ Integración en Kubernetes (RuntimeClass)
 
 Ambos runtimes se exponen a Kubernetes mediante el recurso **RuntimeClass**. El `handler` debe coincidir con el nombre del runtime configurado en containerd.
+
+!!! note "Con kata-deploy"
+    El chart de Helm crea las `RuntimeClass` por ti, con otros nombres (por ejemplo `kata-qemu-runtime-rs`). La de abajo es para la configuración manual.
 
 ```yaml
 apiVersion: node.k8s.io/v1

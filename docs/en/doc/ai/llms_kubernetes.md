@@ -3,12 +3,12 @@ title: "LLMs on Kubernetes with Helm and ArgoCD"
 description: "Packaging an inference service (vLLM, Ollama) as a Helm chart and shipping it via GitOps with ArgoCD: values, probes for models that take minutes to load, weight management, secrets, multi-release and queue-based scaling."
 keywords: "kubernetes, helm, argocd, gitops, vllm, ollama, inference, gpu, startupprobe, applicationset"
 tags: ['ai', 'kubernetes', 'helm', 'argocd', 'gitops', 'vllm', 'ollama', 'gpu']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 48 min
 category: Artificial Intelligence
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Kubernetes fundamentals"
   - "GitOps and Helm concepts"
@@ -82,7 +82,7 @@ name: inference
 description: LLM inference service (vLLM or Ollama)
 type: application
 version: 0.3.0        # CHART version: bump it when you touch templates
-appVersion: "0.11.0"  # version of the packaged app, informational
+appVersion: "0.36.0"  # version of the packaged app, informational
 ```
 
 !!! warning "The model is not the `appVersion`"
@@ -100,7 +100,7 @@ engine: vllm
 
 image:
   repository: vllm/vllm-openai
-  tag: "v0.11.0"          # NEVER "latest": it breaks GitOps reproducibility
+  tag: "v0.36.0"          # NEVER "latest": it breaks GitOps reproducibility
   pullPolicy: IfNotPresent
 
 model:
@@ -182,7 +182,9 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "1"
 spec:
-  replicas: {{ .Values.replicaCount | default 1 }}
+  {{- if .Values.replicaCount }}
+  replicas: {{ .Values.replicaCount }}   # leave unset when using an HPA
+  {{- end }}
   strategy:
     type: Recreate          # see the "Model rollout" section
   selector:
@@ -219,7 +221,7 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           {{- if $isVllm }}
           args:
-            - "--model={{ .Values.model.name }}"
+            - "--model={{ if eq .Values.model.weightsStrategy "initContainer" }}{{ .Values.persistence.mountPath }}/{{ .Values.model.servedName }}{{ else }}{{ .Values.model.name }}{{ end }}"
             - "--served-model-name={{ .Values.model.servedName }}"
             - "--download-dir={{ .Values.persistence.mountPath }}"
             {{- toYaml .Values.extraArgs | nindent 12 }}
@@ -227,8 +229,14 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
-          {{- if not $isVllm }}
           env:
+          {{- if $isVllm }}
+            - name: VLLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.apiKeySecret }}
+                  key: {{ .Values.secrets.apiKeyKey }}
+          {{- else }}
             - name: OLLAMA_MODELS
               value: {{ .Values.persistence.mountPath }}
           {{- end }}
@@ -260,9 +268,12 @@ spec:
 ```
 
 !!! danger "`/dev/shm` is mandatory for multi-GPU vLLM"
-    A container's default `/dev/shm` is 64 MB. vLLM uses shared memory between processes for tensor parallelism, and with 64 MB startup hangs without a clear error. The `emptyDir` with `medium: Memory` is the Kubernetes equivalent of `--ipc=host` in Docker. This volume is behind 90% of the "it just sits there at startup and says nothing" reports.
+    A container's default `/dev/shm` is 64 MB. vLLM uses shared memory between processes for tensor parallelism, and with 64 MB startup hangs without a clear error. The `emptyDir` with `medium: Memory` is the Kubernetes equivalent of `--ipc=host` in Docker.
 
 The `Service` is a plain `ClusterIP` pointing at the `http` port, nothing special. The `Ingress` does have two settings you cannot skip:
+
+!!! warning "ingress-nginx is retired"
+    The project [stopped shipping releases and patches in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/). The annotations below are for a cluster that still runs it; on a new one, use Gateway API or another controller and carry over the same timeouts and the buffering switch.
 
 ```yaml
 {{- if .Values.ingress.enabled }}
@@ -498,7 +509,7 @@ strategy:
 Option C is blue/green at release level: two ArgoCD `Application`s pointing at the same chart with a different `model.name`, and the cutover is done by moving the routing. It is the only one that lets you validate the new model with real traffic before committing.
 
 !!! tip "The gateway does blue/green better than Kubernetes"
-    If you already have [LiteLLM](litellm.md) in front, shifting traffic is a routing weight change in the gateway, not a dance of Service selectors. Register `llama3-8b-v2` as a new model, send it 5% of traffic, watch the metrics, ramp up. Kubernetes sticks to what it is good at: keeping pods alive.
+    If you already have [LiteLLM](litellm.md) in front, shifting traffic is a routing weight change in the gateway, not a dance of Service selectors. Add the new pod as another deployment under the same `model_name`, with a [`weight`](https://docs.litellm.ai/docs/routing) that gives it 5% of the traffic, watch the metrics, ramp up. Kubernetes sticks to what it is good at: keeping pods alive.
 
 And one rule that saves incidents: **changing the model should change the release name**, not edit the existing one. A different model is a different service with a different latency profile, different consumption and different quality. Treating it as "just another version" is how you end up in a meeting explaining why p99 tripled without anyone touching the code.
 

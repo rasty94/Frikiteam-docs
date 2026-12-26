@@ -7,7 +7,7 @@ estimated_time: 65 min
 category: Inteligencia Artificial
 status: published
 prerequisites: ["ollama_basics", "chatbots_locales"]
-updated: 2026-10-11
+updated: 2026-12-26
 ---
 
 # Generación de Contenido Técnico con LLMs
@@ -75,7 +75,7 @@ Responde SOLO con el docstring, sin explicaciones adicionales.
         "model": model,
         "prompt": prompt,
         "stream": False,
-        "temperature": 0.3  # Baja temperatura para consistencia
+        "options": {"temperature": 0.3},  # Baja temperatura para consistencia
     })
     
     if response.status_code == 200:
@@ -247,17 +247,17 @@ Usa formato Markdown profesional. Sé conciso pero completo.
         "model": model,
         "prompt": prompt,
         "stream": False,
-        "temperature": 0.4
+        "options": {"temperature": 0.4},
     })
     
     if response.status_code == 200:
         readme_content = response.json()["response"]
         
         # Guardar README
-        with open(repo / "README.md", 'w') as f:
+        with open(repo / "README.generated.md", 'w') as f:  # no pisa el README que ya tengas
             f.write(readme_content)
         
-        print(f"✅ README generado en {repo / 'README.md'}")
+        print(f"✅ Borrador en {repo / 'README.generated.md'}")
         return readme_content
     else:
         raise Exception(f"Error: {response.text}")
@@ -298,14 +298,14 @@ Genera una estructura con:
 4. Sección de conclusiones
 5. Referencias/recursos
 
-Formato: Lista con viñetas, indicando nivel de heading.
+Formato: una línea por sección que empiece por #, ## o ### según el nivel. Sin nada más.
 """
         
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": prompt,
             "stream": False,
-            "temperature": 0.6
+            "options": {"temperature": 0.6},
         })
         
         outline_text = response.json()["response"]
@@ -334,7 +334,7 @@ Contenido:
             "model": self.model,
             "prompt": prompt,
             "stream": False,
-            "temperature": 0.7
+            "options": {"temperature": 0.7},
         })
         
         return response.json()["response"]
@@ -495,7 +495,7 @@ Puntos clave:
             "model": self.model,
             "prompt": prompt,
             "stream": False,
-            "temperature": 0.3
+            "options": {"temperature": 0.3},
         })
         
         return response.json()["response"]
@@ -520,7 +520,7 @@ Ejemplos de código:
             "model": self.model,
             "prompt": prompt,
             "stream": False,
-            "temperature": 0.2
+            "options": {"temperature": 0.2},
         })
         
         return response.json()["response"]
@@ -605,8 +605,8 @@ class ChangelogGenerator:
             tag = result.stdout.strip() if result.returncode == 0 else None
         
         # Obtener commits
-        cmd = ["git", "log", f"{tag}..HEAD", "--pretty=format:%H|%s|%b"] if tag else \
-              ["git", "log", "--pretty=format:%H|%s|%b", "-20"]
+        cmd = ["git", "log", f"{tag}..HEAD", "--pretty=format:%H|%s|"] if tag else \
+              ["git", "log", "--pretty=format:%H|%s|", "-20"]
         
         result = subprocess.run(cmd, capture_output=True, text=True)
         
@@ -652,7 +652,7 @@ class ChangelogGenerator:
         self,
         version: str,
         since_tag: str = None,
-        output_file: str = "CHANGELOG.md"
+        output_file: str = "CHANGELOG.generated.md"  # no usar CHANGELOG.md: se sobrescribe
     ) -> str:
         """Genera changelog profesional."""
         
@@ -688,7 +688,7 @@ Changelog:
             "model": self.model,
             "prompt": prompt,
             "stream": False,
-            "temperature": 0.4
+            "options": {"temperature": 0.4},
         })
         
         changelog_content = response.json()["response"]
@@ -757,13 +757,14 @@ jobs:
       - name: Generate changelog
         run: python scripts/generate_changelog.py --version ${{ github.ref_name }}
       
-      - name: Commit changes
-        run: |
-          git config --global user.name 'Documentation Bot'
-          git config --global user.email 'bot@example.com'
-          git add docs/ CHANGELOG.md
-          git commit -m "docs: Auto-generate documentation [skip ci]" || true
-          git push
+      # Sube el borrador para revisarlo: nada llega a main sin que alguien lo lea
+      - name: Upload draft
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-draft
+          path: |
+            docs/
+            *.md
 ```
 
 ## ⚠️ Mejores Prácticas
@@ -846,7 +847,7 @@ class DocumentationMetrics:
         self.metrics["documents_generated"] += 1
         self.metrics["total_words"] += word_count
         
-        # Estimar ahorro (promedio 500 palabras/hora manual)
+        # Ahorro estimado: 500 palabras/hora es un supuesto, ajústalo a tu caso
         hours_saved = word_count / 500
         self.metrics["total_cost_saved_hours"] += hours_saved
     

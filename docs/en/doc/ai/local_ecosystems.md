@@ -1,8 +1,8 @@
 ---
 title: "Local Model Ecosystem"
 description: "Comparison of frameworks for running local LLMs: Ollama, LM Studio, llama.cpp and vLLM by performance and use case."
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 tags: ['ai', 'llm', 'ollama', 'vllm']
 difficulty: intermediate
 category: Artificial Intelligence
@@ -37,7 +37,7 @@ This guide compares the main frameworks for running large language models (LLMs)
 ### LLaMA.cpp
 - **Description**: Efficient C++ implementation of LLaMA
 - **Advantages**: High performance, low resource consumption
-- **Disadvantages**: Requires compilation, less beginner-friendly
+- **Disadvantages**: More manual tuning, less beginner-friendly
 - **Use cases**: Production, limited hardware
 
 ### vLLM

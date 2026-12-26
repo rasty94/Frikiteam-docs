@@ -3,12 +3,12 @@ title: "LLaMA.cpp: Compilation, quantization and benchmarking"
 description: "Practical guide to llama.cpp: building for CPU, CUDA, Metal and Vulkan, the GGUF format and quantization, using llama-cli and llama-server with an OpenAI-compatible API, and benchmarking with llama-bench"
 keywords: "llama.cpp, llm, gguf, quantization, cuda, metal, vulkan, llama-server, benchmarking"
 tags: ['ai', 'llm', 'quantization']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 14 min
 category: Artificial Intelligence
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Basic command-line skills (Linux/macOS)"
   - "A C/C++ compiler (gcc/clang) and CMake installed"
@@ -162,7 +162,8 @@ python convert_hf_to_gguf.py ./models/my-model --outfile model-f16.gguf --outtyp
 ./build/bin/llama-cli -m model-q4_k_m.gguf \
   -p "Explain what Kubernetes is in 3 lines" \
   -n 256 \
-  --no-display-prompt
+  --no-display-prompt \
+  -st
 ```
 
 ### Essential flags
@@ -172,7 +173,7 @@ python convert_hf_to_gguf.py ./models/my-model --outfile model-f16.gguf --outtyp
 | `-m` | Path to the GGUF file |
 | `-p` | Input prompt |
 | `-n` | Max number of tokens to generate (`-1` = infinite) |
-| `-c` | Context size (default 4096; `0` = the model's own) |
+| `-c` | Context size (default `0` = the model value) |
 | `-ngl` | Layers offloaded to the GPU (*n-gpu-layers*) |
 | `-t` | Number of CPU threads |
 | `--temp` | Sampling temperature (0 = deterministic) |
@@ -197,9 +198,10 @@ python convert_hf_to_gguf.py ./models/my-model --outfile model-f16.gguf --outtyp
   -m model-q4_k_m.gguf \
   -c 8192 \
   -ngl 99 \
-  --host 0.0.0.0 \
   --port 8080
 ```
+
+It listens on `127.0.0.1` only. To expose it on the network add `--host 0.0.0.0` together with `--api-key`, because by default it asks for no key. Without `--port`, recent versions use 9931 (previously 8080).
 
 ### Call the chat endpoint (OpenAI-compatible)
 
@@ -251,14 +253,7 @@ print(resp.choices[0].message.content)
 ./build/bin/llama-bench -m model-q4_k_m.gguf -ngl 0,20,40,99
 ```
 
-Typical output (trimmed):
-
-```
-| model            | size   | backend | ngl | test  |    t/s |
-| ---------------- | ------ | ------- | --- | ----- | ------ |
-| llama 7B Q4_K_M  | 3.8GiB | CUDA    |  99 | pp512 | 2450.3 |
-| llama 7B Q4_K_M  | 3.8GiB | CUDA    |  99 | tg128 |  118.7 |
-```
+The output is a table with the model, backend, GPU layers, test (`pp` or `tg`) and tokens per second (`t/s`).
 
 !!! tip "Compare apples to apples"
     To compare quantizations or backends, always fix the same `-p` and `-n`. Repeat (`-r 5`) to average and reduce noise.

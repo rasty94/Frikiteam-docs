@@ -3,8 +3,8 @@ title: "Troubleshooting (Networking)"
 description: "Methodology and key commands for Linux network troubleshooting: ip, ss, tcpdump, dig, mtr, and layer-by-layer checks."
 tags: ['networking', 'troubleshooting', 'linux']
 category: Networking
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 status: published
 estimated_time: 1 min
@@ -36,6 +36,7 @@ traceroute <peer_ip>
 - Tune MTU on the VPN interface and/or bridge
 
 ```bash
+# 1280 is already the Tailscale default: go lower only if the path takes less
 sudo ip link set dev tailscale0 mtu 1280 || true
 sudo ip link set dev ztXXXXXX mtu 1400 || true
 ```

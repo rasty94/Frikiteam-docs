@@ -2,12 +2,12 @@
 title: "Ceph"
 description: "Arquitectura y operación básica de Ceph: MON, OSD, MGR, pools, RBD, CephFS y comprobación de salud del clúster."
 tags: ['storage', 'ceph']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: beginner
 estimated_time: 3 min
 category: Almacenamiento
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Ninguno"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -42,30 +42,31 @@ Ceph se compone de varios componentes clave:
 - **Big Data**: Ceph puede manejar grandes volúmenes de datos, lo que lo hace adecuado para aplicaciones de Big Data.
 - **Backup y Recuperación**: La replicación y la codificación de borrado de Ceph aseguran que los datos estén siempre disponibles y protegidos.
 
-## Instalación Básica con cephadm (Versión Reef)
+## Instalación Básica con cephadm (Versión Umbrella)
 
-Para instalar Ceph versión Reef utilizando `cephadm`, se pueden seguir los siguientes pasos básicos:
+A 26 de diciembre de 2026 las series con soporte son Umbrella (21.2) y Tentacle (20.2); Reef dejó de tenerlo en marzo de 2026 ([versiones](https://docs.ceph.com/en/latest/releases/)). Los pasos siguen la [guía de instalación con cephadm](https://docs.ceph.com/en/latest/cephadm/install/):
 
-1. **Preparar los nodos**: Asegurarse de que todos los nodos tengan las dependencias necesarias instaladas y que tengan acceso a internet.
-2. **Instalar cephadm**: Descargar e instalar `cephadm` en el nodo inicial.
+1. **Preparar los nodos**: al menos tres, con Python 3.9 o posterior, Podman o Docker, LVM2, hora sincronizada y discos vacíos.
+2. **Descargar cephadm** en el nodo inicial.
     ```bash
-    curl --silent --remote-name https://raw.githubusercontent.com/ceph/ceph/reef/src/cephadm/cephadm
+    curl --fail --silent --show-error --remote-name --location https://download.ceph.com/rpm-21.2.2/el9/noarch/cephadm
     chmod +x cephadm
-    sudo ./cephadm install
     ```
-3. **Desplegar el clúster**: Utilizar `cephadm` para desplegar el clúster.
+3. **Desplegar el clúster**.
     ```bash
-    sudo cephadm bootstrap --mon-ip <IP_DEL_NODO_INICIAL>
+    sudo ./cephadm bootstrap --mon-ip <IP_DEL_NODO_INICIAL>
     ```
-4. **Agregar nodos adicionales**: Añadir más nodos al clúster.
+4. **Agregar nodos**: primero la clave SSH del clúster, después el alta. Los comandos `ceph` se ejecutan dentro de `sudo ./cephadm shell`.
     ```bash
-    sudo ceph orch host add <NOMBRE_DEL_NODO> <IP_DEL_NODO>
+    ssh-copy-id -f -i /etc/ceph/ceph.pub root@<NOMBRE_DEL_NODO>
+    ceph orch host add <NOMBRE_DEL_NODO> <IP_DEL_NODO>
     ```
-5. **Configurar el clúster**: Configurar los monitores, OSDs y otros componentes necesarios utilizando `cephadm`.
+5. **Crear los OSD**: mira antes qué discos va a usar. El servicio queda activo y también se quedará con los discos vacíos que añadas después.
     ```bash
-    sudo ceph orch apply osd --all-available-devices
+    ceph orch apply osd --all-available-devices --dry-run
+    ceph orch apply osd --all-available-devices
     ```
-6. **Verificar la instalación**: Asegurarse de que el clúster esté funcionando correctamente.
+6. **Verificar la instalación**.
     ```bash
     ceph -s
     ```
@@ -89,7 +90,6 @@ Para instalar Ceph versión Reef utilizando `cephadm`, se pueden seguir los sigu
 
 ### Comunidad
 - **Reddit:** [r/ceph](https://www.reddit.com/r/ceph/)
-- **IRC:** #ceph en freenode
 
 ---
 

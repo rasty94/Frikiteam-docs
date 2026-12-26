@@ -2,8 +2,8 @@
 title: Introduction to Cybersecurity in DevOps
 description: "DevSecOps fundamentals: embedding security into every stage of the delivery lifecycle without slowing down releases."
 tags: ['cybersecurity', 'devsecops', 'devops']
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Cybersecurity
 status: published
@@ -62,15 +62,25 @@ DevSecOps evolves DevOps by embedding security into each step.
 ```yaml
 name: DevSecOps Pipeline
 on: [push]
+permissions:
+  contents: read
 jobs:
   security-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Run SAST
-        uses: sonarsource/sonarcloud-github-action@v2
+        uses: SonarSource/sonarqube-scan-action@v9
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }} # also needs sonar-project.properties
       - name: Dependency check
-        uses: dependency-check/Dependency-Check_Action@main
+        uses: dependency-check/Dependency-Check_Action@main # in a real project, pin a commit SHA
+        with:
+          project: my-app
+          path: .
+          format: HTML
 ```
 
 ## References

@@ -3,8 +3,8 @@ title: "Docker vs Kubernetes vs Virtual Machines: An Interesting Comparison"
 description: "When to use Docker, Kubernetes, or virtual machines: architecture, isolation, overhead, and real-world use cases."
 tags: ['documentation', 'docker', 'kubernetes', 'containers', 'virtualization']
 category: General
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: advanced
 status: published
 estimated_time: 5 min
@@ -32,8 +32,7 @@ Docker is a container platform that allows you to package applications with all 
 ### Curious Facts
 - Docker was launched in 2013 by Solomon Hykes
 - The name "Docker" comes from the idea of "packaging" applications like cargo containers
-- Docker Hub, the official registry, has more than 8 million public repositories
-- A Docker container can start in less than 1 second
+- A container does not boot an operating system, so it usually starts in seconds or less
 
 ## ☸️ Kubernetes: The Container Orchestrator
 
@@ -49,7 +48,7 @@ Kubernetes is a container orchestration platform that automates the deployment, 
 ### Curious Facts
 - Kubernetes was originally developed by Google (inspired by their internal Borg system)
 - The name "Kubernetes" comes from Greek "κυβερνήτης" (kubernētēs), meaning "helmsman" or "captain"
-- The logo represents seven sides, representing the seven days it took to create the world according to the Bible
+- The logo is a ship's wheel with seven spokes, a nod to the project's codename, *Project 7*, after the Star Trek character Seven of Nine
 - Kubernetes is commonly abbreviated as "K8s" (K + 8 letters + s)
 
 ## 🖥️ Virtual Machines: Traditional Virtualization
@@ -66,14 +65,14 @@ A virtual machine is an emulation of a computer system that runs programs as if 
 ### Curious Facts
 - Virtualization was conceptualized by IBM in the 1960s
 - VMware, founded in 1998, popularized virtualization on x86 servers
-- A VM can take several minutes to start completely
+- A VM boots its own operating system, so it takes longer than a container
 - VMs can have different operating systems on the same physical hardware
 
 ## 📊 Technical Comparison
 
 | Aspect | Docker | Kubernetes | Virtual Machines |
 |---------|--------|------------|-------------------|
-| **Startup time** | < 1 second | N/A (orchestrates containers) | 2-5 minutes |
+| **Startup time** | Seconds or less | N/A (orchestrates containers) | Booting a whole operating system |
 | **Size** | MBs | N/A | GBs |
 | **Isolation** | Process | Container | Complete system |
 | **Resources** | Shared | Shared | Dedicated |
@@ -113,19 +112,13 @@ A virtual machine is an emulation of a computer system that runs programs as if 
 ## 💡 Surprising Facts
 
 ### Docker
-- A Docker container can be smaller than a JPG image file
-- Docker can run Windows applications on Linux (and vice versa) using multi-platform containers
-- The first official Docker container weighed only 5MB
+- A container shares the host kernel: Linux containers need a Linux kernel (on Windows and macOS, Docker Desktop provides it with a VM) and Windows containers need a Windows host
 
 ### Kubernetes
 - Kubernetes can manage up to 5,000 nodes in a single cluster
-- The project has more than 3,000 active contributors
-- Kubernetes runs in more than 80% of Fortune 100 companies
 
 ### Virtual Machines
-- A VM can have up to 128 virtual vCPUs
 - VMs can migrate in real-time between hosts without interruption
-- VMware vSphere can manage more than 10,000 VMs simultaneously
 
 ## 🎯 Which One to Choose?
 
@@ -152,7 +145,7 @@ A virtual machine is an emulation of a computer system that runs programs as if 
 ### Convergence
 Technologies are converging:
 
-- Docker now includes integrated Kubernetes
+- Docker Desktop includes a Kubernetes for local development
 - Modern VMs can run containers
 - Kubernetes can manage VMs with extensions
 

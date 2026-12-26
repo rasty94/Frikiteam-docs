@@ -3,8 +3,8 @@ title: "Storage for Databases: PostgreSQL + Ceph"
 description: "Configuring PostgreSQL on Ceph RBD: architecture, I/O tuning, replication and latency bottlenecks for critical databases."
 tags: ['storage', 'ceph', 'databases', 'performance']
 category: Storage
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: advanced
 status: published
 estimated_time: 21 min
@@ -55,39 +55,42 @@ ceph osd pool ls
 sudo apt update
 sudo apt install ceph-common
 
-# Copy Ceph configuration
+# On the Ceph admin node: an RBD-only user, not the admin key
+ceph auth get-or-create client.postgres mon 'profile rbd' \
+  osd 'profile rbd pool=pg_data, profile rbd pool=pg_backup' \
+  mgr 'profile rbd' \
+  -o ceph.client.postgres.keyring
+
+# Copy configuration and key to the PostgreSQL node
 sudo scp ceph-admin:/etc/ceph/ceph.conf /etc/ceph/
-sudo scp ceph-admin:/etc/ceph/ceph.client.admin.keyring /etc/ceph/
+sudo scp ceph-admin:ceph.client.postgres.keyring /etc/ceph/
+
+# On this node, rbd commands use that user
+export CEPH_ARGS="--id postgres"
 ```
 
 ## 🚀 Step-by-step Configuration
 
 ### 1. Create RBD-optimized pool
 ```bash
-# Pool for PostgreSQL data
+# Pool for PostgreSQL data (WAL included)
 ceph osd pool create pg_data 128 128
 ceph osd pool set pg_data size 3
 ceph osd pool set pg_data min_size 2
-
-# Pool for WAL (Write-Ahead Log)
-ceph osd pool create pg_wal 64 64
-ceph osd pool set pg_wal size 3
-ceph osd pool set pg_wal min_size 2
+rbd pool init pg_data
 
 # Pool for backups
 ceph osd pool create pg_backup 128 128
+rbd pool init pg_backup
 ```
 
-### 2. Create RBD images
+!!! warning "Data and WAL in the same image"
+    An RBD snapshot is atomic within one image. If you move `pg_wal` to another one, two separate snapshots do not make a recoverable copy. [PostgreSQL documentation](https://www.postgresql.org/docs/current/backup-file.html).
+
+### 2. Create the RBD image
 ```bash
-# Image for main data (100GB)
-rbd create pg_data/postgres_data --size 100G --pool pg_data
-
-# Image for WAL (20GB)
-rbd create pg_wal/postgres_wal --size 20G --pool pg_wal
-
-# Image for backups (200GB)
-rbd create pg_backup/postgres_backup --size 200G --pool pg_backup
+# Image for data and WAL (100GB)
+rbd create pg_data/postgres_data --size 100G
 
 # Verify creation
 rbd ls pg_data
@@ -96,24 +99,18 @@ rbd info pg_data/postgres_data
 
 ### 3. Map and format RBD
 ```bash
-# Map devices
-sudo rbd map pg_data/postgres_data
-sudo rbd map pg_wal/postgres_wal
+# Map the device
+sudo rbd map pg_data/postgres_data --id postgres
 
 # Verify mapping
 rbd showmapped
 
 # Format with XFS (recommended for PostgreSQL)
 sudo mkfs.xfs /dev/rbd/pg_data/postgres_data
-sudo mkfs.xfs /dev/rbd/pg_wal/postgres_wal
-
-# Create mount points
-sudo mkdir -p /var/lib/postgresql/data
-sudo mkdir -p /var/lib/postgresql/wal
 
 # Mount
+sudo mkdir -p /var/lib/postgresql/data
 sudo mount /dev/rbd/pg_data/postgres_data /var/lib/postgresql/data
-sudo mount /dev/rbd/pg_wal/postgres_wal /var/lib/postgresql/wal
 ```
 
 ### 4. Install and configure PostgreSQL
@@ -124,19 +121,19 @@ sudo apt install postgresql postgresql-contrib
 # Stop service
 sudo systemctl stop postgresql
 
-# Configure permissions
+# Initialize the cluster inside the volume (change 17 to your version)
 sudo chown postgres:postgres /var/lib/postgresql/data
-sudo chown postgres:postgres /var/lib/postgresql/wal
+sudo -u postgres /usr/lib/postgresql/17/bin/initdb -D /var/lib/postgresql/data/pgdata
 ```
 
 ### 5. PostgreSQL Configuration for Ceph
 ```bash
-# File: /etc/postgresql/14/main/postgresql.conf
-sudo tee /etc/postgresql/14/main/postgresql.conf > /dev/null <<EOF
+# File: /etc/postgresql/17/main/postgresql.conf
+sudo tee /etc/postgresql/17/main/postgresql.conf > /dev/null <<EOF
 # Configuration optimized for Ceph RBD
-data_directory = '/var/lib/postgresql/data'
-hba_file = '/etc/postgresql/14/main/pg_hba.conf'
-ident_file = '/etc/postgresql/14/main/pg_ident.conf'
+data_directory = '/var/lib/postgresql/data/pgdata'
+hba_file = '/etc/postgresql/17/main/pg_hba.conf'
+ident_file = '/etc/postgresql/17/main/pg_ident.conf'
 
 # Memory
 shared_buffers = 256MB
@@ -174,32 +171,25 @@ EOF
 
 ### 6. pg_hba.conf Configuration
 ```bash
-# File: /etc/postgresql/14/main/pg_hba.conf
-sudo tee /etc/postgresql/14/main/pg_hba.conf > /dev/null <<EOF
+# File: /etc/postgresql/17/main/pg_hba.conf
+sudo tee /etc/postgresql/17/main/pg_hba.conf > /dev/null <<EOF
 # TYPE  DATABASE        USER            ADDRESS                 METHOD
 local   all             postgres                                peer
 local   all             all                                     peer
-host    all             all             127.0.0.1/32            md5
-host    all             all             ::1/128                 md5
-host    all             all             10.0.0.0/8              md5
-host    all             all             192.168.0.0/16          md5
+host    all             all             127.0.0.1/32            scram-sha-256
+host    all             all             ::1/128                 scram-sha-256
+host    all             all             10.0.0.0/8              scram-sha-256
+host    all             all             192.168.0.0/16          scram-sha-256
 EOF
 ```
 
 ## 🔧 Performance Optimizations
 
 ### RBD Configuration
+With `rbd map` the client is the kernel one (krbd): the cache and QoS settings of `rbd config` belong to librbd and do not apply here. Queue depth is set when mapping (128 by default):
+
 ```bash
-# Increase queue depth for better IOPS
-rbd config global set rbd rbd_default_queue_depth 256
-
-# Configure QoS per pool
-ceph osd pool set pg_data qos_iops_limit 10000
-ceph osd pool set pg_wal qos_iops_limit 5000
-
-# Enable RBD caching
-rbd config image set pg_data/postgres_data rbd_cache true
-rbd config image set pg_data/postgres_data rbd_cache_max_dirty 100
+sudo rbd map pg_data/postgres_data --id postgres -o queue_depth=256
 ```
 
 ### PostgreSQL Optimizations
@@ -212,10 +202,6 @@ ALTER SYSTEM SET track_functions = all;
 -- Create user for monitoring
 CREATE USER ceph_monitor WITH PASSWORD 'secure_password';
 GRANT pg_monitor TO ceph_monitor;
-
--- Configure tablespaces if necessary
-CREATE TABLESPACE ceph_data OWNER postgres LOCATION '/var/lib/postgresql/data';
-CREATE TABLESPACE ceph_wal OWNER postgres LOCATION '/var/lib/postgresql/wal';
 ```
 
 ### Performance Monitoring
@@ -224,7 +210,7 @@ CREATE TABLESPACE ceph_wal OWNER postgres LOCATION '/var/lib/postgresql/wal';
 rbd perf image iostat pg_data/postgres_data
 
 # Ceph latency
-ceph tell osd.* perf dump | jq '.osd.osd_op_lat'
+ceph osd perf
 
 # PostgreSQL statistics
 psql -c "SELECT * FROM pg_stat_bgwriter;"
@@ -233,40 +219,35 @@ psql -c "SELECT * FROM pg_stat_database;"
 
 ## 🛡️ High Availability
 
-### Replica Configuration
+### PostgreSQL replica
 ```bash
-# Create snapshot for backup
-rbd snap create pg_data/postgres_data@snapshot_$(date +%Y%m%d_%H%M%S)
-
-# Clone for replica
-rbd snap protect pg_data/postgres_data@snapshot_20231201_120000
-rbd clone pg_data/postgres_data@snapshot_20231201_120000 pg_data/postgres_data_replica
-
-# Configure PostgreSQL streaming replication
-# In slave postgresql.conf:
-# hot_standby = on
-# primary_conninfo = 'host=master_ip port=5432 user=replicator'
+# On the replica node, with its own volume and the replicator user created on the primary
+pg_basebackup -h master_ip -U replicator -D /var/lib/postgresql/data/pgdata -R -X stream
 ```
+
+The primary's `pg_hba.conf` needs a `host replication` line for that replica.
 
 ### Backup Strategy
 ```bash
 #!/bin/bash
 # backup_postgres_ceph.sh
+set -euo pipefail
 
 DATE=$(date +%Y%m%d_%H%M%S)
 SNAP_NAME="backup_$DATE"
 
-# Create consistent snapshot
-psql -c "SELECT pg_start_backup('$SNAP_NAME');"
+# Atomic snapshot of data + WAL; CHECKPOINT shortens recovery
+psql -c "CHECKPOINT;"
 rbd snap create pg_data/postgres_data@$SNAP_NAME
-psql -c "SELECT pg_stop_backup();"
 
 # Export snapshot
 rbd export pg_data/postgres_data@$SNAP_NAME /backup/postgres_$DATE.img
 
-# Clean old snapshots (keep 7 days)
-rbd snap ls pg_data/postgres_data | grep backup | head -n -7 | awk '{print $2}' | xargs -I {} rbd snap rm pg_data/postgres_data@{}
+# Clean old snapshots (keep the last 7)
+rbd snap ls pg_data/postgres_data | grep backup | head -n -7 | awk '{print $2}' | xargs -r -I {} rbd snap rm pg_data/postgres_data@{}
 ```
+
+When restored, PostgreSQL starts as after a power cut and replays the WAL. Test the restore before trusting it.
 
 ## 📊 Monitoring and Troubleshooting
 
@@ -281,7 +262,7 @@ psql -c "SELECT * FROM pg_stat_bgwriter;"
 psql -c "SELECT * FROM pg_stat_database WHERE datname = 'postgres';"
 
 # Error logs
-tail -f /var/log/postgresql/postgresql-14-main.log
+tail -f /var/log/postgresql/postgresql-17-main.log
 ```
 
 ### Common Issues
@@ -300,11 +281,11 @@ rbd perf image iostat pg_data/postgres_data --period 10
 ```bash
 # Check connectivity
 ceph ping mon.a
-ceph ping osd.0
+ceph osd perf
 
 # Check RBD logs
 dmesg | grep rbd
-journalctl -u ceph-rbd-mirror
+journalctl -k | grep -i libceph
 ```
 
 #### Disaster Recovery
@@ -323,21 +304,17 @@ sudo systemctl start postgresql
 
 ### Migration Strategy
 ```bash
-# 1. Create full backup
-pg_dumpall > full_backup.sql
-
-# 2. Stop application
+# 1. Stop the application so it stops writing
 sudo systemctl stop myapp
 
-# 3. Migrate data
-rsync -av /var/lib/postgresql/data/ /tmp/postgres_backup/
-cp -r /tmp/postgres_backup/* /var/lib/postgresql/data/
+# 2. Full dump on the old server
+pg_dumpall -h old_server -U postgres > full_backup.sql
 
-# 4. Verify integrity
-psql -c "SELECT count(*) FROM pg_database;"
+# 3. Restore into the new cluster on RBD
+psql -U postgres -f full_backup.sql
 
-# 5. Restart services
-sudo systemctl start postgresql
+# 4. Verify and start the application against the new server
+psql -U postgres -c "\l+"
 sudo systemctl start myapp
 ```
 
@@ -346,7 +323,7 @@ sudo systemctl start myapp
 ### Adding More OSDs
 ```bash
 # Add new OSD
-ceph-deploy osd create node-03:sdb
+ceph orch daemon add osd node-03:/dev/sdb
 
 # Rebalance data
 ceph balancer on

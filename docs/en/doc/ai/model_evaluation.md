@@ -4,8 +4,8 @@ description: "Complete guide to evaluating LLM performance: MMLU and HellaSwag b
 keywords: "llm evaluation, benchmarks, mmlu, hellaswag, bleu, rouge, latency testing"
 tags: ['ai', 'llm', 'evaluation', 'benchmarks', 'testing']
 category: Artificial Intelligence
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: beginner
 status: published
 estimated_time: 18 min
@@ -28,10 +28,13 @@ LLM evaluation is crucial because:
 
 ## 📊 Standard Benchmarks
 
+!!! warning "These benchmarks do not run against Ollama"
+    MMLU, HellaSwag and TruthfulQA MC1 score each choice by its probability and need *logprobs*, which Ollama's `/v1/completions` [does not return](https://github.com/ollama/ollama/blob/main/docs/api/openai-compatibility.mdx). The examples use llama.cpp's `llama-server`, [as documented by lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness#evaluating-gguf-models-served-by-llamacpp). Not tested on a machine.
+
 ### MMLU (Massive Multitask Language Understanding)
 ```bash
 # Evaluate with MMLU
-python -m lm_eval --model ollama --model_args model=llama2:13b --tasks mmlu --num_fewshot 5
+lm_eval --model gguf --model_args base_url=http://127.0.0.1:8080 --tasks mmlu --num_fewshot 5
 ```
 
 **What it measures:**
@@ -39,15 +42,10 @@ python -m lm_eval --model ollama --model_args model=llama2:13b --tasks mmlu --nu
 - Logical and mathematical reasoning
 - Understanding of sciences and humanities
 
-**Typical scores:**
-- GPT-4: ~85%
-- Llama 2 70B: ~70%
-- Llama 2 13B: ~55%
-
 ### HellaSwag
 ```bash
 # Evaluate common sense
-python -m lm_eval --model ollama --model_args model=mistral --tasks hellaswag --num_fewshot 10
+lm_eval --model gguf --model_args base_url=http://127.0.0.1:8080 --tasks hellaswag --num_fewshot 10
 ```
 
 **What it measures:**
@@ -58,7 +56,7 @@ python -m lm_eval --model ollama --model_args model=mistral --tasks hellaswag --
 ### TruthfulQA
 ```bash
 # Evaluate truthfulness
-python -m lm_eval --model ollama --model_args model=llama2 --tasks truthfulqa --num_fewshot 0
+lm_eval --model gguf --model_args base_url=http://127.0.0.1:8080 --tasks truthfulqa_mc1 --num_fewshot 0
 ```
 
 **What it measures:**
@@ -91,6 +89,7 @@ echo "Latency: ${LATENCY}s"
 
 #### Throughput (tokens/second)
 ```python
+import json
 import time
 import requests
 
@@ -161,7 +160,7 @@ prompts = [
 
 for prompt in prompts:
     print(f"\nPrompt: {prompt}")
-    print("Response:"    # Ollama call would go here
+    print("Response:")    # Ollama call would go here
 ```
 
 ### 3. Robustness Testing
@@ -217,24 +216,19 @@ def calculate_f1(predictions, ground_truth):
 ### lm-evaluation-harness
 ```bash
 # Installation
-pip install lm-eval
+pip install "lm_eval[api]"
 
 # Complete evaluation
-lm_eval --model ollama --model_args model=llama2:7b \
-        --tasks mmlu,hellaswag,truthfulqa \
+lm_eval --model gguf --model_args base_url=http://127.0.0.1:8080 \
+        --tasks mmlu,hellaswag,truthfulqa_mc1 \
         --output_path ./results \
         --log_samples
 ```
 
-### Ollama Bench
+### Timings with Ollama
 ```bash
-# Basic benchmark included in Ollama
-ollama bench llama2:7b
-
-# Results include:
-# - Tokens per second
-# - Memory used
-# - Average latency
+# Prints evaluated tokens, duration and tokens/s after the answer
+ollama run llama2:7b --verbose "Explain what Kubernetes is"
 ```
 
 ### Custom Benchmarking Script
@@ -280,29 +274,6 @@ results = benchmark_model('llama2:7b', test_prompts)
 print(json.dumps(results, indent=2))
 ```
 
-## 📈 Interpreting Results
-
-### Reference Scores
-```
-MMLU Score:
-- >80%: Excellent general knowledge
-- 60-80%: Good for general use
-- 40-60%: Suitable for specific tasks
-- <40%: Limited, consider fine-tuning
-
-Latency (for 100-token responses):
-- <1s: Excellent for real-time chat
-- 1-3s: Good for most applications
-- 3-10s: Acceptable for complex analysis
-- >10s: Very slow, consider optimizations
-
-Throughput:
-- >50 tokens/s: Very efficient
-- 20-50 tokens/s: Good
-- 10-20 tokens/s: Acceptable
-- <10 tokens/s: Slow, consider smaller model
-```
-
 ## 🎯 Best Practices
 
 ### 1. Evaluate in real context
@@ -323,7 +294,7 @@ def calculate_cost(model, tokens_used, price_per_token=0.0001):
     return tokens_used * price_per_token
 
 # For paid APIs
-cost = calculate_cost('gpt-4', 1000)  # $0.10 per 1000 tokens
+cost = calculate_cost('gpt-4', 1000)  # made-up example price: use your provider's
 ```
 
 ### 3. Continuous monitoring
@@ -339,8 +310,6 @@ def monitor_model_performance():
 ## References
 
 - [lm-evaluation-harness](https://github.com/EleutherAI/lm-evaluation-harness)
-- [Open LLM Leaderboard](https://huggingface.co/spaces/HuggingFaceH4/open_llm_leaderboard)
-- [Papers with Code - Language Models](https://paperswithcode.com/task/language-modelling)
 - [HELM Benchmark](https://crfm.stanford.edu/helm/latest/)
 - [Coherence Evaluation in LLMs](evaluacion_coherencia.md)
 - [LLM Monitoring and Observability](monitoreo_llms.md)

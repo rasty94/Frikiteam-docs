@@ -3,8 +3,8 @@ title: "Reserved IP Ranges"
 description: Private (RFC 1918), documentation and reserved address blocks (CG-NAT, Loopback).
 tags: ['networking']
 
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
 status: published
@@ -126,7 +126,7 @@ ISP Network:
 | Range | CIDR Prefix | RFC | Purpose |
 |-------|-------------|-----|---------|
 | 0.0.0.0/8 | 0.0.0.0/8 | RFC 1122 | "This" network |
-| 192.0.0.0/24 | 192.0.0.0/24 | RFC 5736 | IETF Protocol Assignments |
+| 192.0.0.0/24 | 192.0.0.0/24 | RFC 6890 | IETF Protocol Assignments |
 | 192.0.2.0/24 | 192.0.2.0/24 | RFC 5737 | TEST-NET-1 |
 | 198.51.100.0/24 | 198.51.100.0/24 | RFC 5737 | TEST-NET-2 |
 | 203.0.113.0/24 | 203.0.113.0/24 | RFC 5737 | TEST-NET-3 |
@@ -147,7 +147,7 @@ ISP Network:
 | fc00::/7 | fc00::/7 | RFC 4193 | Unique local addresses |
 
 **Details:**
-- **fc00::/8:** Assigned by LIRs
+- **fc00::/8:** Not defined by RFC 4193; do not use it
 - **fd00::/8:** Locally generated
 - **Not routable:** Within the site only
 
@@ -171,7 +171,7 @@ ISP Network:
 **Important groups:**
 - **ff02::1:** All nodes
 - **ff02::2:** All routers
-- **ff05::2:** All OSPF routers
+- **ff05::2:** All routers (site scope)
 
 ## Device Configuration
 
@@ -203,7 +203,9 @@ network:
     eth0:
       addresses:
         - 192.168.1.100/24
-      gateway4: 192.168.1.1
+      routes:
+        - to: default
+          via: 192.168.1.1
       nameservers:
         addresses:
           - 8.8.8.8

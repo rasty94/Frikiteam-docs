@@ -3,12 +3,12 @@ title: "NetApp ONTAP — Base Guide"
 description: "ONTAP architecture (cluster, HA pair, aggregates, SVM, FlexVol, LIFs), networking and failover, NFS/SMB/iSCSI step by step, QoS, SnapMirror, REST API, Ansible and integration with Proxmox and Kubernetes."
 keywords: "netapp, ontap, svm, flexvol, aggregate, lif, snapshot, snapmirror, nfs, smb, iscsi, trident, proxmox, qos, rest api, ansible"
 tags: ['storage', 'netapp']
-updated: 2026-11-23
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 26 min
 category: Storage
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "NFS, SMB and iSCSI concepts"
   - "[Storage protocols](../protocols/protocols.md)"
@@ -233,7 +233,7 @@ All-flash systems also support **guaranteed minimums** (`-min-throughput`) for c
 
 Recent ONTAP 9.x releases add two key defensive layers (subject to licensing and model support):
 
-- **Autonomous Ransomware Protection (ARP):** monitors entropy and abnormal write patterns on NAS volumes and automatically takes a snapshot when activity matches mass encryption.
+- **Autonomous Ransomware Protection (ARP):** monitors entropy and abnormal write patterns on NAS volumes (and SAN since ONTAP 9.17.1) and automatically takes a snapshot when activity matches mass encryption.
 - **Snapshot Locking (Tamperproof Snapshots / SnapLock):** prevents snapshots from being deleted during their retention period even with administrator credentials, protecting recovery points if management access is compromised.
 
 ## Snapshots and SnapMirror

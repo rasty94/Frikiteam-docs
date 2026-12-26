@@ -6,7 +6,8 @@ difficulty: advanced
 time: 45 minutes
 category: Artificial Intelligence
 prerequisites: [ollama_basics, model_evaluation, fine_tuning_basico]
-updated: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 status: published
 estimated_time: 45 minutes
 ---
@@ -73,7 +74,7 @@ graph TB
 kubectl get nodes -o json | jq '.items[].status.capacity."nvidia.com/gpu"'
 
 # Install the NVIDIA GPU Operator (if it isn't already installed)
-helm repo add nvidia https://nvidia.github.io/gpu-operator
+helm repo add nvidia https://helm.ngc.nvidia.com/nvidia
 helm repo update
 helm install gpu-operator nvidia/gpu-operator \
   --create-namespace \
@@ -100,9 +101,9 @@ metadata:
   name: vllm-config
   namespace: vllm-system
 data:
-  MODEL_NAME: "microsoft/DialoGPT-medium"
+  MODEL_NAME: "Qwen/Qwen3-0.6B"
   MODEL_REVISION: "main"
-  DTYPE: "float16"
+  DTYPE: "auto"
   MAX_MODEL_LEN: "2048"
   GPU_MEMORY_UTILIZATION: "0.9"
   MAX_NUM_SEQS: "256"
@@ -130,12 +131,28 @@ spec:
     spec:
       containers:
       - name: vllm
-        image: vllm/vllm-openai:latest
+        image: vllm/vllm-openai:v0.36.0
+        # vLLM does not read these variables by itself: pass them as arguments
+        args:
+        - "--model=$(MODEL_NAME)"
+        - "--revision=$(MODEL_REVISION)"
+        - "--dtype=$(DTYPE)"
+        - "--max-model-len=$(MAX_MODEL_LEN)"
+        - "--gpu-memory-utilization=$(GPU_MEMORY_UTILIZATION)"
+        - "--max-num-seqs=$(MAX_NUM_SEQS)"
+        - "--tensor-parallel-size=$(TENSOR_PARALLEL_SIZE)"
         ports:
-        - containerPort: 8000
+        - name: http
+          containerPort: 8000
         envFrom:
         - configMapRef:
             name: vllm-config
+        env:
+        - name: VLLM_API_KEY   # create the Secret first (see Secret Management)
+          valueFrom:
+            secretKeyRef:
+              name: vllm-secrets
+              key: api-key
         resources:
           limits:
             nvidia.com/gpu: 1
@@ -176,14 +193,20 @@ kind: Service
 metadata:
   name: vllm-service
   namespace: vllm-system
+  labels:
+    app: vllm
 spec:
   selector:
     app: vllm
   ports:
-  - port: 80
+  - name: http
+    port: 80
     targetPort: 8000
   type: ClusterIP
 ```
+
+!!! warning "ingress-nginx is retired"
+    The project [stopped shipping patches in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/). For a new cluster, use Gateway API or another controller.
 
 ```yaml
 # vllm-ingress.yaml
@@ -192,9 +215,8 @@ kind: Ingress
 metadata:
   name: vllm-ingress
   namespace: vllm-system
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
 spec:
+  ingressClassName: nginx
   rules:
   - host: vllm.yourdomain.com
     http:
@@ -212,29 +234,7 @@ spec:
 
 ### Metrics Configuration
 
-```yaml
-# metrics-server.yaml (if it isn't already installed)
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: metrics-server
-  namespace: kube-system
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: metrics-server
-  namespace: kube-system
-spec:
-  template:
-    spec:
-      containers:
-      - name: metrics-server
-        image: k8s.gcr.io/metrics-server/metrics-server:v0.6.3
-        args:
-        - --kubelet-insecure-tls
-        - --kubelet-preferred-address-types=InternalIP
-```
+vLLM metrics do not reach the HPA through metrics-server, which only provides CPU and memory. You need Prometheus scraping `/metrics` and [prometheus-adapter](https://github.com/kubernetes-sigs/prometheus-adapter) publishing them on the custom metrics API, under these same names.
 
 ### HPA for vLLM
 
@@ -301,15 +301,13 @@ spec:
     spec:
       initContainers:
       - name: model-cache
-        image: vllm/vllm-openai:latest
+        image: vllm/vllm-openai:v0.36.0
         command: ["/bin/sh", "-c"]
         args:
-        - |
-          python -c "
-          from vllm import LLM
-          llm = LLM(model='microsoft/DialoGPT-medium', download_dir='/tmp/models')
-          print('Model cached successfully')
-          "
+        - hf download Qwen/Qwen3-0.6B
+        env:
+        - name: HF_HOME
+          value: /tmp/models
         volumeMounts:
         - name: model-cache
           mountPath: /tmp/models
@@ -317,7 +315,7 @@ spec:
       - name: vllm
         image: vllm/vllm-openai:latest
         env:
-        - name: VLLM_CACHE_DIR
+        - name: HF_HOME
           value: /tmp/models
         volumeMounts:
         - name: model-cache
@@ -329,28 +327,7 @@ spec:
 
 ### 2. Multi-Model Deployment
 
-```yaml
-# multi-model-config.yaml
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: multi-model-config
-  namespace: vllm-system
-data:
-  models.json: |
-    [
-      {
-        "name": "gpt2-medium",
-        "model": "microsoft/DialoGPT-medium",
-        "max_model_len": 1024
-      },
-      {
-        "name": "gpt2-large",
-        "model": "microsoft/DialoGPT-large",
-        "max_model_len": 1024
-      }
-    ]
-```
+One `vllm serve` serves a single base model and does not read a model list from a ConfigMap. For several, create one Deployment and Service per model and route requests in front with a gateway such as [LiteLLM](litellm.md).
 
 ### 3. GPU Memory Optimization
 
@@ -366,15 +343,11 @@ spec:
     spec:
       containers:
       - name: vllm
-        env:
-        - name: VLLM_GPU_MEMORY_UTILIZATION
-          value: "0.95"
-        - name: VLLM_MAX_NUM_SEQS
-          value: "128"
-        - name: VLLM_MAX_NUM_BATCHED_TOKENS
-          value: "4096"
-        - name: VLLM_ENABLE_CHUNKED_PREFILL
-          value: "true"
+        args:
+        - "--model=Qwen/Qwen3-0.6B"
+        - "--gpu-memory-utilization=0.95"
+        - "--max-num-seqs=128"
+        - "--max-num-batched-tokens=4096"
         resources:
           limits:
             nvidia.com/gpu: 1
@@ -400,7 +373,7 @@ spec:
     matchLabels:
       app: vllm
   endpoints:
-  - port: metrics
+  - port: http
     path: /metrics
     interval: 30s
 ```
@@ -417,7 +390,7 @@ spec:
         "type": "graph",
         "targets": [
           {
-            "expr": "nvidia_gpu_utilization{namespace=\"vllm-system\"}",
+            "expr": "DCGM_FI_DEV_GPU_UTIL{namespace=\"vllm-system\"}",
             "legendFormat": "{{pod}}"
           }
         ]
@@ -427,7 +400,7 @@ spec:
         "type": "graph",
         "targets": [
           {
-            "expr": "histogram_quantile(0.95, rate(vllm_request_duration_seconds_bucket[5m]))",
+            "expr": "histogram_quantile(0.95, rate(vllm:e2e_request_latency_seconds_bucket[5m]))",
             "legendFormat": "95th percentile"
           }
         ]
@@ -440,6 +413,8 @@ spec:
 ## 🔄 Update Strategies
 
 ### Rolling Updates
+
+With `maxSurge: 1` the new pod asks for its own GPU: with none free, it stays `Pending`.
 
 ```yaml
 # vllm-deployment-rolling.yaml
@@ -460,15 +435,16 @@ spec:
 
 ### Blue-Green Deployment
 
-```yaml
+```bash
 # blue-green-deployment.sh
 #!/bin/bash
+set -euo pipefail   # if green does not start, blue is not deleted
 
 # Create the new version (green)
 kubectl apply -f vllm-deployment-green.yaml
 
 # Wait until it is ready
-kubectl wait --for=condition=available --timeout=300s deployment/vllm-deployment-green -n vllm-system
+kubectl wait --for=condition=available --timeout=900s deployment/vllm-deployment-green -n vllm-system
 
 # Point the service at green
 kubectl patch service vllm-service -n vllm-system -p '{"spec":{"selector":{"version":"green"}}}'
@@ -502,19 +478,26 @@ spec:
   - from:
     - namespaceSelector:
         matchLabels:
-          name: ingress-nginx
+          kubernetes.io/metadata.name: ingress-nginx
     ports:
     - protocol: TCP
       port: 8000
   egress:
   - to:
-    - podSelector:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
         matchLabels:
           k8s-app: kube-dns
     ports:
     - protocol: UDP
       port: 53
+    - protocol: TCP
+      port: 53
 ```
+
+This policy cuts all egress except DNS: the pod cannot download the model from Hugging Face, so the weights must already be on a volume. It does not let Prometheus in either; add a rule for its namespace.
 
 ### Secret Management
 
@@ -536,7 +519,7 @@ kubectl create secret generic vllm-secrets \
 ```yaml
 # How the Deployment consumes it: by reference, without exposing the value
 env:
-  - name: HUGGING_FACE_HUB_TOKEN
+  - name: HF_TOKEN
     valueFrom:
       secretKeyRef:
         name: vllm-secrets
@@ -567,32 +550,6 @@ spec:
       # ... rest of the configuration
 ```
 
-### Cost-Driven Auto-scaling
-
-```yaml
-# cost-based-hpa.yaml
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: vllm-cost-hpa
-  namespace: vllm-system
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: vllm-deployment
-  minReplicas: 1
-  maxReplicas: 5
-  metrics:
-  - type: External
-    external:
-      metric:
-        name: cloud_provider_cost_per_hour
-      target:
-        type: AverageValue
-        averageValue: 2.0
-```
-
 ## 🔍 Troubleshooting
 
 ### Common Problems
@@ -604,6 +561,7 @@ spec:
 
    # Tune the configuration
    kubectl edit configmap vllm-config -n vllm-system
+   kubectl rollout restart deployment/vllm-deployment -n vllm-system
    ```
 
 2. **GPU Not Available**:
@@ -622,6 +580,7 @@ spec:
 
    # Tune the batch size
    kubectl edit configmap vllm-config -n vllm-system
+   kubectl rollout restart deployment/vllm-deployment -n vllm-system
    ```
 
 ## 🎯 Best Practices
@@ -652,7 +611,7 @@ spec:
 
 ## References
 
-- [vLLM Documentation](https://vllm.readthedocs.io/)
+- [vLLM Documentation](https://docs.vllm.ai/en/stable/)
 - [Kubernetes GPU Guide](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/)
 - [NVIDIA GPU Operator](https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/)
 - [Prometheus Metrics](https://prometheus.io/docs/)

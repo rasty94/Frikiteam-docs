@@ -3,8 +3,8 @@ title: "Kubernetes - Container Orchestration"
 description: "Practical Kubernetes guide: cluster architecture, Pods, Deployments, Services, Ingress, storage, and day-2 operations."
 tags: ['kubernetes', 'containers']
 category: Containers
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: beginner
 status: published
 estimated_time: 10 min
@@ -22,7 +22,6 @@ Kubernetes (K8s) is an open-source container orchestration platform that automat
 New to Kubernetes? Start here:
 
 - **[Official tutorial: Getting started](https://kubernetes.io/docs/tutorials/kubernetes-basics/)** - Create your first cluster and deploy an app
-- **[Play with Kubernetes](https://labs.play-with-k8s.com/)** - Free online interactive environment
 
 ## Kubernetes Architecture
 
@@ -145,8 +144,6 @@ In the following sections we will explore:
 ### Community
 - **Reddit:** [r/kubernetes](https://www.reddit.com/r/kubernetes/)
 - **Slack:** [slack.k8s.io](https://slack.k8s.io/)
-- **Discord:** [discord.gg/kubernetes](https://discord.gg/kubernetes)
 - [Official tutorial: Getting started](https://kubernetes.io/docs/tutorials/kubernetes-basics/)
-- [Play with Kubernetes](https://labs.play-with-k8s.com/)
 - [Docker vs Kubernetes vs Virtual Machines: An Interesting Comparison](../curiosidades/docker_kubernetes_vm_comparison.md)
 - [Kubernetes Backup: Velero and etcd Snapshots](../backups/kubernetes_backup.md)

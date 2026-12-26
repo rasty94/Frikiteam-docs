@@ -3,8 +3,8 @@ title: "SPF/DKIM/DMARC"
 description: Email security triad to prevent spoofing and ensure deliverability.
 tags: ['networking', 'cybersecurity']
 
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
 status: published
@@ -123,15 +123,8 @@ DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;
 # Using opendkim
 opendkim-genkey -s selector -d example.com
 
-# Using Python
-python3 -c "
-import dkim
-key = dkim.rsa_key_gen()
-print('Private key:')
-print(key[0].decode())
-print('Public key:')
-print(key[1].decode())
-"
+# With dkimpy (creates selector.key and selector.dns)
+dknewkey selector
 ```
 
 #### In Postfix
@@ -148,7 +141,7 @@ milter_default_action = accept
 dig TXT selector._domainkey.example.com
 
 # Test DKIM
-dkimpy-milter --test
+opendkim-testkey -d example.com -s selector -vvv
 ```
 
 ## DMARC (Domain-based Message Authentication, Reporting and Conformance)
@@ -178,6 +171,7 @@ v=DMARC1; p=quarantine; rua=mailto:dmarc@example.com; ruf=mailto:dmarc@example.c
 | `sp` | Subdomain policy | `none`, `quarantine`, `reject` |
 | `rua` | Aggregate reports | `mailto:usuario@dominio.com` |
 | `ruf` | Forensic reports | `mailto:usuario@dominio.com` |
+| `t` | Test mode: asks receivers not to apply the policy (replaces `pct`, removed in [RFC 9989](https://www.rfc-editor.org/rfc/rfc9989)) | `y`, `n` |
 | `fo` | Reporting options | `0`, `1`, `d`, `s` |
 | `adkim` | DKIM alignment | `r` (relaxed), `s` (strict) |
 | `aspf` | SPF alignment | `r` (relaxed), `s` (strict) |
@@ -212,7 +206,7 @@ _dmarc IN TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc@example.com; ruf=mailto:
 dig TXT _dmarc.example.com
 
 # Validate syntax
-dmarc-validate example.com
+checkdmarc example.com
 ```
 
 ## Complete Implementation
@@ -240,7 +234,7 @@ v=spf1 include:_spf.google.com include:spf.protection.outlook.com -all
 
 #### 3. DMARC Record
 ```
-v=DMARC1; p=quarantine; rua=mailto:dmarc@example.com; ruf=mailto:dmarc@example.com; fo=1; pct=100
+v=DMARC1; p=quarantine; rua=mailto:dmarc@example.com; ruf=mailto:dmarc@example.com; fo=1
 ```
 
 ### Testing Tools
@@ -253,7 +247,9 @@ v=DMARC1; p=quarantine; rua=mailto:dmarc@example.com; ruf=mailto:dmarc@example.c
 #### Commands
 ```bash
 # Check all records
-dig TXT example.com _dmarc.example.com selector._domainkey.example.com
+dig TXT example.com
+dig TXT _dmarc.example.com
+dig TXT selector._domainkey.example.com
 
 # Send a test email
 swaks --to test@example.com --from user@example.com --server mail.example.com --tls
@@ -351,7 +347,7 @@ parse_dmarc_report('dmarc_report.xml.gz')
 
 - [RFC 7208: Sender Policy Framework (SPF)](https://www.rfc-editor.org/rfc/rfc7208)
 - [RFC 6376: DomainKeys Identified Mail (DKIM)](https://www.rfc-editor.org/rfc/rfc6376)
-- [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://www.rfc-editor.org/rfc/rfc7489)
+- [RFC 9989: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://www.rfc-editor.org/rfc/rfc9989)
 - [RFC 8461: SMTP MTA Strict Transport Security (MTA-STS)](https://www.rfc-editor.org/rfc/rfc8461)
 - [Self-hosted DNS: resolver and authoritative server](dns_selfhosted.md)
 - [DNSSEC](dnssec.md)

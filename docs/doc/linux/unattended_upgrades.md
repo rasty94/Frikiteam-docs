@@ -8,7 +8,7 @@ difficulty: intermediate
 estimated_time: 21 min
 category: Linux
 status: published
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-26
 prerequisites:
   - "Debian 13 (trixie) con acceso sudo"
   - "systemd básico (units, timers, journalctl)"

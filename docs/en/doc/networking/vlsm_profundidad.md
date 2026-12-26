@@ -3,8 +3,8 @@ title: "VLSM in Depth"
 description: Guide to Variable Length Subnet Masking to optimize IP address usage.
 tags: ['networking']
 
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
 status: published
@@ -136,6 +136,8 @@ def calcular_vlsm(red_base, subredes):
         
         prefijo = 32 - bits_host
         nueva_red = ipaddress.ip_network(f"{direccion_actual}/{prefijo}")
+        if not nueva_red.subnet_of(red):
+            raise ValueError(f"The subnets do not fit in {red}")
         
         resultado.append({
             'nombre': nombre,

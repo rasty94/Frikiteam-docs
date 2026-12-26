@@ -4,12 +4,12 @@ title: "Introducción a Large Language Models (LLMs)"
 description: "Conceptos fundamentales de LLMs, arquitectura transformers, diferencias entre modelos open-source vs proprietary y aplicaciones en DevOps"
 keywords: "llms, transformers, openai, anthropic, meta, mistral, devops, ia"
 tags: ['ai', 'llm', 'devops']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: beginner
 estimated_time: 5 min
 category: Inteligencia Artificial
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Python básico"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -116,10 +116,10 @@ LLM: [Genera código Terraform completo]
 ### Ollama
 ```bash
 # Instalación simple
-curl -fsSL https://ollama.ai/install.sh | sh
+curl -fsSL https://ollama.com/install.sh | sh
 
 # Ejecutar un modelo
-ollama run llama2
+ollama run llama3.2
 ```
 
 ### LM Studio
@@ -159,7 +159,7 @@ ollama run llama2
 ## 🚀 Próximos pasos
 
 1. **Elige tu herramienta**: Ollama para simplicidad, LM Studio para testing
-2. **Selecciona un modelo**: Empieza con algo pequeño como Llama 2 7B
+2. **Selecciona un modelo**: Empieza con algo pequeño como Llama 3.2 3B
 3. **Experimenta**: Prueba prompts simples y mide respuestas
 4. **Integra**: Conecta con tus herramientas DevOps existentes
 
@@ -167,7 +167,6 @@ ollama run llama2
 
 - [The Illustrated Transformer](http://jalammar.github.io/illustrated-transformer/)
 - [Hugging Face Model Hub](https://huggingface.co/models)
-- [Papers with Code - Language Models](https://paperswithcode.com/task/language-modelling)
 - [Ollama: Instalación y primeros pasos](ollama_basics.md)
 - [Ecosistema de Modelos Locales](local_ecosystems.md)
 - [LLMs open-source vs cloud: coste, latencia, privacidad y control](opensource_vs_cloud.md)

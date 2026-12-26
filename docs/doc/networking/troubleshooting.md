@@ -2,12 +2,12 @@
 title: "Resolución de problemas (Networking)"
 description: "Metodología y comandos clave para diagnosticar problemas de red en Linux: ip, ss, tcpdump, dig, mtr y análisis de capas."
 tags: ['networking', 'troubleshooting', 'linux']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 1 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -38,6 +38,7 @@ traceroute <peer_ip>
 - Ajusta MTU en la interfaz de la VPN y/o en el bridge
 
 ```bash
+# 1280 ya es el valor por defecto de Tailscale: baja solo si el camino admite menos
 sudo ip link set dev tailscale0 mtu 1280 || true
 sudo ip link set dev ztXXXXXX mtu 1400 || true
 ```

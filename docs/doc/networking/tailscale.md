@@ -2,12 +2,12 @@
 title: "Tailscale: instalación y configuración básica"
 description: "Instalación y configuración básica de Tailscale: VPN mesh sobre WireGuard con MagicDNS, subredes y ACLs en minutos."
 tags: ['networking', 'vpn', 'wireguard']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 10 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -135,8 +135,9 @@ sudo tailscale down
 
 ```json
 {
+  "groups": {"group:admins": ["ana@example.com"]},
   "acls": [
-    {"action": "accept", "src": ["group:admins"], "dst": ["*"]}
+    {"action": "accept", "src": ["group:admins"], "dst": ["*:*"]}
   ]
 }
 ```
@@ -150,6 +151,8 @@ sudo tailscale up --accept-dns=true
 - Subnet router (acceso a una LAN):
 
 ```bash
+echo 'net.ipv4.ip_forward = 1' | sudo tee -a /etc/sysctl.d/99-tailscale.conf
+sudo sysctl -p /etc/sysctl.d/99-tailscale.conf
 sudo tailscale up --advertise-routes=192.168.10.0/24
 ```
 Autoriza la ruta en el panel.
@@ -189,9 +192,10 @@ sudo systemctl restart tailscaled
 ```bash
 docker run -d --name tailscale \
   --cap-add NET_ADMIN --device /dev/net/tun \
+  -e TS_USERSPACE=false -e TS_STATE_DIR=/var/lib/tailscale -e TS_AUTHKEY \
   -v tailscale_state:/var/lib/tailscale \
   --network container:miapp \
-  tailscale:latest
+  tailscale/tailscale:latest
 ```
 
 - Opción 3 (host networking): ejecutar Tailscale en el host o contenedor con `--network host` y el resto usa la red del host.

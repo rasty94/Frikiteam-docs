@@ -3,12 +3,12 @@ title: "Ollama: Instalación y primeros pasos"
 description: "Guía completa de Ollama: instalación, gestión de modelos locales, APIs REST, integración con Docker y casos de uso en DevOps"
 keywords: "ollama, llm, local models, docker, api, devops"
 tags: ['ai', 'ollama', 'llm', 'docker', 'api']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 17 min
 category: Inteligencia Artificial
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Python básico"
@@ -28,17 +28,12 @@ Ollama es una herramienta que simplifica la ejecución de Large Language Models 
 brew install ollama
 
 # O usando el script oficial
-curl -fsSL https://ollama.ai/install.sh | sh
+curl -fsSL https://ollama.com/install.sh | sh
 ```
 
 ### Linux
 ```bash
-# Ubuntu/Debian
-curl -fsSL https://ollama.ai/install.sh | sh
-
-# O usando el paquete
-sudo apt update
-sudo apt install ollama
+curl -fsSL https://ollama.com/install.sh | sh
 ```
 
 ### Windows
@@ -52,7 +47,6 @@ winget install Ollama.Ollama
 ### Verificación de instalación
 ```bash
 ollama --version
-# Output: ollama version is 0.1.x
 ```
 
 ## 🚀 Primeros pasos
@@ -73,10 +67,10 @@ sudo systemctl start ollama # Linux
 ollama list
 
 # Descarga un modelo pequeño para empezar
-ollama pull llama2:7b
+ollama pull llama3.2
 
 # Modelos populares
-ollama pull llama2          # 7B parámetros, buen balance
+ollama pull llama3.2          # 3B parámetros, buen balance
 ollama pull codellama       # Especializado en código
 ollama pull mistral         # Modelo eficiente
 ollama pull phi             # Muy pequeño, rápido
@@ -85,7 +79,7 @@ ollama pull phi             # Muy pequeño, rápido
 ### Ejecutar un modelo
 ```bash
 # Modo interactivo
-ollama run llama2
+ollama run llama3.2
 
 # Una vez dentro, puedes hacer preguntas:
 # >>> ¿Qué es Kubernetes?
@@ -98,9 +92,8 @@ ollama run llama2
 ### Ejecutar modelos específicos
 ```bash
 # Modelos con diferentes tamaños
-ollama run llama2:13b      # Más inteligente, más lento
-ollama run llama2:7b       # Balance velocidad/inteligencia
-ollama run llama2:3.2b     # Muy rápido, menos inteligente
+ollama run llama3.2:3b      # Más inteligente, más lento
+ollama run llama3.2:1b     # Muy rápido, menos inteligente
 
 # Modelos especializados
 ollama run codellama       # Para generación de código
@@ -123,7 +116,7 @@ import requests
 
 response = requests.post('http://localhost:11434/api/generate',
     json={
-        'model': 'llama2',
+        'model': 'llama3.2',
         'prompt': 'Explica Docker en 3 líneas',
         'stream': False
     })
@@ -137,16 +130,16 @@ print(response.json()['response'])
 ollama list
 
 # Ver información detallada
-ollama show llama2
+ollama show llama3.2
 
 # Eliminar un modelo
-ollama rm llama2:7b
+ollama rm llama3.2
 
 # Copiar un modelo con nuevo nombre
-ollama cp llama2 my-custom-model
+ollama cp llama3.2 my-custom-model
 
 # Crear modelo personalizado
-echo 'FROM llama2
+echo 'FROM llama3.2
 PARAMETER temperature 0.8
 PARAMETER top_p 0.9' > Modelfile
 
@@ -161,21 +154,9 @@ ollama create my-model -f Modelfile
 export OLLAMA_MODELS=/opt/ollama/models
 
 # Puerto personalizado
+# La API no pide autenticación: con 0.0.0.0 cualquiera que llegue al puerto puede usarla.
+# Limita el acceso en el cortafuegos.
 export OLLAMA_HOST=0.0.0.0:8080
-
-# GPU (si disponible)
-export OLLAMA_GPU_LAYERS=35  # Para modelos grandes
-```
-
-### Configuración del sistema
-```yaml
-# ~/.ollama/config.yaml (si existe)
-models:
-  - name: llama2
-    parameters:
-      temperature: 0.7
-      top_p: 0.9
-      max_tokens: 2048
 ```
 
 ## 🔧 Integración con DevOps
@@ -186,11 +167,11 @@ FROM ollama/ollama:latest
 
 # Pre-descarga modelos
 RUN ollama serve & sleep 5 && \
-    ollama pull llama2:7b && \
+    ollama pull llama3.2 && \
     ollama pull codellama:7b
 
 EXPOSE 11434
-CMD ["ollama", "serve"]
+CMD ["serve"]
 ```
 
 ### En Kubernetes
@@ -236,7 +217,7 @@ spec:
 # setup_ollama.sh
 
 # Instalar Ollama
-curl -fsSL https://ollama.ai/install.sh | sh
+curl -fsSL https://ollama.com/install.sh | sh
 
 # Iniciar servicio
 sudo systemctl enable ollama
@@ -246,7 +227,7 @@ sudo systemctl start ollama
 sleep 10
 
 # Descargar modelos esenciales
-ollama pull llama2:7b
+ollama pull llama3.2
 ollama pull codellama:7b
 ollama pull mistral:7b
 
@@ -274,7 +255,7 @@ ps aux | grep ollama
 curl http://localhost:11434/api/tags
 
 # Liberar memoria GPU
-ollama stop all-models
+ollama stop llama3.2
 ```
 
 ### Métricas de rendimiento
@@ -294,10 +275,10 @@ watch -n 1 nvidia-smi
 ### 1. Análisis de logs
 ```bash
 # Analizar logs de aplicación
-cat app.log | ollama run llama2 "Analiza estos logs y encuentra errores:"
+cat app.log | ollama run llama3.2 "Analiza estos logs y encuentra errores:"
 
 # Troubleshooting Kubernetes
-kubectl logs pod-name | ollama run llama2 "Explica estos errores de K8s:"
+kubectl logs pod-name | ollama run llama3.2 "Explica estos errores de K8s:"
 ```
 
 ### 2. Generación de código
@@ -306,13 +287,13 @@ kubectl logs pod-name | ollama run llama2 "Explica estos errores de K8s:"
 ollama run codellama "Crea un script bash para backup de PostgreSQL"
 
 # Configuraciones IaC
-ollama run llama2 "Genera configuración Terraform para un cluster EKS"
+ollama run llama3.2 "Genera configuración Terraform para un cluster EKS"
 ```
 
 ### 3. Documentación
 ```bash
 # Crear README
-ollama run llama2 "Crea un README.md para una API REST de usuarios"
+ollama run llama3.2 "Crea un README.md para una API REST de usuarios"
 
 # Documentar código
 ollama run codellama "Documenta esta función Python:"
@@ -321,7 +302,7 @@ ollama run codellama "Documenta esta función Python:"
 ## Referencias
 
 - [Documentación oficial](https://github.com/ollama/ollama)
-- [Modelos disponibles](https://ollama.ai/library)
-- [API Reference](https://github.com/ollama/ollama/blob/main/docs/api.md)
+- [Modelos disponibles](https://ollama.com/library)
+- [API Reference](https://docs.ollama.com/api)
 - [Comunidad Discord](https://discord.gg/ollama)
 - [Introducción a Large Language Models (LLMs)](llms_fundamentals.md)

@@ -4,8 +4,8 @@ tags: ['openstack', 'virtualization']
 description: "Discover OpenStack: open-source platform for cloud computing. Learn about its modules, deployments and use cases in public and private cloud infrastructures."
 keywords: "OpenStack, cloud computing, cloud infrastructure, virtualization, Nova, Neutron, Cinder, Swift, Glance, Keystone, Horizon"
 sync_date: "2025-11-15"
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: beginner
 category: Cloud Computing
 status: published
@@ -49,10 +49,10 @@ OpenStack is a powerful and flexible solution for managing cloud infrastructures
 
 There are several distributions and deployment methods for OpenStack, each with its own features and advantages. Some of the most popular are:
 
-- **Red Hat OpenStack Platform**: A commercial distribution of OpenStack offered by Red Hat, which includes additional support and services. It is known for its stability and enterprise support.
+- **Red Hat OpenStack Services on OpenShift**: Red Hat's commercial distribution, successor to Red Hat OpenStack Platform. It runs the control plane on OpenShift.
 - **Mirantis OpenStack**: Offered by Mirantis, this distribution focuses on ease of use and flexibility, providing advanced tools for managing and deploying OpenStack.
 - **Canonical OpenStack**: Distributed by Canonical, the company behind Ubuntu. This version of OpenStack is optimized to work with Ubuntu and offers integration with other Canonical tools.
-- **SUSE OpenStack Cloud**: A distribution of OpenStack offered by SUSE, which focuses on ease of use and integration with other SUSE solutions.
+- **SUSE OpenStack Cloud**: discontinued; general support for its last version (9) [ended in April 2022](https://www.suse.com/lifecycle/).
 - **OpenStack-Ansible**: A deployment method that uses Ansible to automate the installation and configuration of OpenStack. It is ideal for those who prefer an Ansible-based solution.
 - **Kolla-Ansible**: Uses Docker containers and Ansible to deploy OpenStack. It is known for its flexibility and ability to manage complex deployments.
 - **DevStack**: A quick and easy deployment tool for developers who want to test and develop on OpenStack. It is not intended for production environments but is excellent for testing and development.
@@ -96,7 +96,7 @@ These use cases demonstrate the versatility and capability of OpenStack to adapt
 
 ### Community and support
 - **Reddit:** [r/openstack](https://www.reddit.com/r/openstack/)
-- **IRC:** #openstack on freenode
+- **IRC:** #openstack on OFTC
 - **Official forums:** [ask.openstack.org](https://ask.openstack.org/)
 
 ### Notable use cases

@@ -3,12 +3,12 @@ title: "MeshLLM: inferencia LLM distribuida en malla P2P"
 description: "Guía de Mesh LLM: agrupa GPUs de varias máquinas en una malla P2P sobre iroh y expón un único endpoint OpenAI-compatible en localhost:9337/v1"
 keywords: "meshllm, mesh-llm, llm distribuido, p2p, iroh, gpu, inferencia, openai compatible, skippy"
 tags: ['ai', 'llm', 'high-availability', 'networking', 'gpu']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 19 min
 category: Inteligencia Artificial
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Fundamentos de LLMs locales"
   - "Conceptos de redes P2P"
@@ -23,7 +23,7 @@ Mesh LLM agrupa GPUs y memoria de varias máquinas y expone el resultado como **
 Es software libre (Apache-2.0), escrito principalmente en Rust, y construido sobre [iroh](https://www.iroh.computer/) para la capa de red peer-to-peer.
 
 !!! warning "Proyecto joven: la API y el CLI pueden cambiar"
-    Mesh LLM se presentó públicamente en julio de 2026 y sus propios mantenedores lo describen como *"experimental distributed-systems software"*. Los comandos, flags y formatos de configuración de esta guía están tomados de la documentación oficial en el momento de la revisión (2026-07-18), pero **pueden cambiar entre versiones**. Antes de automatizar nada, contrasta siempre con `docs/CLI.md` del repositorio oficial.
+    Mesh LLM se presentó públicamente en julio de 2026 y sus propios mantenedores lo describen como *"experimental distributed-systems software"*. Los comandos, flags y formatos de configuración de esta guía están tomados de la documentación oficial en el momento de la revisión (2026-12-26, v0.81.0), pero **pueden cambiar entre versiones**. Antes de automatizar nada, contrasta siempre con `docs/CLI.md` del repositorio oficial.
 
 ## 🎯 Qué problema resuelve
 
@@ -55,7 +55,7 @@ Cada nodo levanta un *endpoint* de iroh cuya clave pública es su identidad de r
 Sobre QUIC, Mesh LLM define varios ALPN según la documentación de iroh:
 
 - `mesh-llm/1` — gossip, routing, túneles HTTP y canales de plugins.
-- `mesh-llm-control/1` — plano de control: configuración y ownership del operador.
+- `mesh-llm-control/2` — plano de control: configuración y ownership del operador.
 - `skippy-stage/2` — transporte de activaciones, sensible a latencia.
 
 ```mermaid
@@ -83,21 +83,21 @@ graph TB
     Nodo_A <-.->|"gossip / descubrimiento"| Nodo_C
 ```
 
-!!! info "Descubrimiento público vs. privado"
-    Las mallas **publicadas** se anuncian mediante descubrimiento Nostr. Las mallas **privadas** se mantienen basadas en tokens de invitación: sólo entra quien tiene el token.
+!!! info "Publicar no es lo mismo que restringir"
+    Las mallas **publicadas** se anuncian mediante descubrimiento Nostr. No publicar una malla, o guardarte el token de invitación, **no la hace privada**: el token sirve para conectar, no para autorizar. Para restringir quién entra hay que configurar el [control de admisión](https://github.com/Mesh-LLM/mesh-llm/blob/main/mesh/docs/MESHES.md#ownership-and-admission-control) (claves de propietario y `--trust-policy allowlist`).
 
 ## 📦 Instalación
 
 El instalador oficial descarga el ejecutable de release. El binario se llama `mesh-llm` (`mesh-llm.exe` en Windows).
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Mesh-LLM/mesh-llm/main/install.sh | bash
+curl -fsSL https://meshllm.cloud/install.sh | bash
 ```
 
 En Windows, con PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/Mesh-LLM/mesh-llm/main/install.ps1 | iex
+irm https://meshllm.cloud/install.ps1 | iex
 ```
 
 Después, completa la configuración inicial:
@@ -114,7 +114,7 @@ mesh-llm setup
     cd mesh-llm
     just build
     ```
-    Requiere `just`, `cmake`, Rust y Node.js 24 + npm. Las builds CUDA necesitan `nvcc`, las de ROCm necesitan ROCm/HIP y las de Vulkan necesitan las cabeceras de Vulkan más `glslc`. Metal es sólo macOS.
+    Requiere `just`, `cmake`, Rust y Node.js 24 + npm, además de `sccache` y el enlazador rápido de tu plataforma (`mold` en Linux, `lld` en macOS y Windows). Las builds CUDA necesitan `nvcc`, las de ROCm necesitan ROCm/HIP y las de Vulkan necesitan las cabeceras de Vulkan más `glslc`. Metal es sólo macOS.
 
 Para desinstalar más adelante, previsualiza primero la limpieza:
 
@@ -207,7 +207,7 @@ mesh-llm serve --model hf://meshllm/Qwen3-235B-A22B-UD-Q4_K_XL-layers@<revision>
 
 Todos los nodos exponen la misma API `/v1`. Las peticiones se enrutan **por el campo `model`** hacia el peer capaz de servir ese modelo. Eso permite un patrón muy natural en un homelab: una máquina con el modelo de código, otra con el modelo generalista grande, otra con un modelo multimodal, y un único endpoint para todos.
 
-Además existe una pasarela **Mixture-of-Agents**: enviando `"model": "mesh"` el proxy abanica la petición a todos los modelos disponibles en la malla en paralelo, arbitra las respuestas con lógica determinista y devuelve una única respuesta OpenAI-compatible. Requiere al menos dos modelos distintos en la malla.
+Con `"model": "mesh"` la malla elige por ti **un** modelo compatible con la petición. La pasarela **Mixture-of-Agents**, que consulta varios modelos y arbitra sus respuestas, ahora es un [plugin externo](https://github.com/Mesh-LLM/moa-plugin) (`mesh-llm plugins install Mesh-LLM/moa-plugin`).
 
 ```bash
 curl http://localhost:9337/v1/chat/completions \
@@ -215,8 +215,8 @@ curl http://localhost:9337/v1/chat/completions \
   -d '{"model":"mesh","messages":[{"role":"user","content":"What is the capital of Japan?"}]}'
 ```
 
-!!! danger "MoA está marcado como experimental por el propio proyecto"
-    La documentación oficial advierte de que el comportamiento, las heurísticas de routing, las formas de error y los parámetros de ajuste de `"model": "mesh"` **pueden cambiar entre versiones**. Úsalo como *preview*; para semántica estable, indica un id de modelo concreto.
+!!! danger "La selección automática no es estable"
+    El comportamiento de `"model": "mesh"` depende de los modelos y plugins que haya en la malla y **puede cambiar entre versiones**. Si necesitas semántica estable, indica un id de modelo concreto.
 
 ## ⚡ Speculative decoding
 
@@ -237,7 +237,7 @@ Con `auto`, se prueba primero MTP nativo para objetivos con pinta de MTP, despu�
 
 ## 🔒 Seguridad y modelo de confianza
 
-Las mallas pueden crearse con **requisitos inmutables** fijados en el momento de creación: versión mínima de nodo, generación de protocolo y política de *release attestation*. Cambiar esos requisitos deriva un identificador de malla nuevo. Las mallas con requisitos usan **tokens de bootstrap firmados**; las privadas y las heredadas sin restricciones siguen usando el camino de tokens de invitación no firmados.
+Las mallas pueden crearse con **requisitos inmutables** fijados en el momento de creación: versión mínima de nodo, generación de protocolo y política de *release attestation*. Cambiar esos requisitos deriva un identificador de malla nuevo. Las mallas con requisitos usan **tokens de bootstrap firmados**; las heredadas sin requisitos siguen usando el camino de tokens de invitación no firmados.
 
 !!! danger "La attestation es procedencia de build, no atestación de runtime"
     La documentación es explícita: una *release attestation* firmada prueba que el binario de un peer fue publicado por un firmante de release de confianza. **No** prueba que el proceso remoto esté ejecutando código sin modificar, ni que el SO o el hardware del host no hayan sido manipulados. Trata a los peers de una malla pública como código y datos no confiables: la inferencia que envías a un peer la ve ese peer.
@@ -245,7 +245,7 @@ Las mallas pueden crearse con **requisitos inmutables** fijados en el momento de
 Verificación de un binario empaquetado y sellado:
 
 ```bash
-cargo run -p xtask -- release-attestation inspect \
+cargo run -p mesh-llm-release-attestation -- inspect \
   --binary <path-to-packaged-mesh-llm> \
   --public-key-file <release-signing-public-key.json>
 ```
@@ -254,8 +254,8 @@ Un binario de release empaquetado reporta `valid`, una build local o de desarrol
 
 ## 🧪 Casos de uso realistas
 
-- **Homelab multi-máquina**: tres equipos heterogéneos (Apple Silicon + una NVIDIA + un mini-PC) unidos en malla privada, sirviendo un modelo de 70B+ por splits que ninguno cargaría solo.
-- **Equipo de investigación**: cada investigador arranca `mesh-llm serve --join <token>`; el grupo comparte una malla privada con modelos grandes y modelos especializados, y todos apuntan sus scripts al mismo `localhost:9337/v1`.
+- **Homelab multi-máquina**: tres equipos heterogéneos (Apple Silicon + una NVIDIA + un mini-PC) unidos en malla propia, sirviendo un modelo de 70B+ por splits que ninguno cargaría solo.
+- **Equipo de investigación**: cada investigador arranca `mesh-llm serve --join <token>`; el grupo comparte una malla con control de admisión con modelos grandes y modelos especializados, y todos apuntan sus scripts al mismo `localhost:9337/v1`.
 - **Nodo cliente ligero**: un portátil sin GPU usa `mesh-llm client --join <token>` para consumir la malla como si fuera una API remota, pero sin sacar datos fuera de la red del equipo.
 - **Aprovechar horas ociosas**: máquinas de escritorio que fuera del horario laboral aportan su GPU a la malla del equipo.
 
@@ -263,7 +263,7 @@ Un binario de release empaquetado reporta `valid`, una build local o de desarrol
 
 !!! warning "Lee esto antes de invertir tiempo"
     - **Latencia de red**: los splits por capas hacen que las activaciones viajen entre máquinas en cada token. Una LAN gigabit ya se nota; sobre WAN o Wi-Fi la degradación es severa. El propio proyecto define un ALPN específico (`skippy-stage/2`) precisamente porque ese transporte es sensible a latencia.
-    - **Madurez**: el proyecto se autodescribe como experimental. Funcionalidades como el gateway MoA están marcadas como *preview*. No es una base estable para SLAs.
+    - **Madurez**: el proyecto se autodescribe como experimental. Funcionalidades como el gateway MoA han pasado a plugins externos. No es una base estable para SLAs.
     - **Superficie de red**: un demonio P2P con NAT traversal y relays crea conectividad que tu red quizá no espera. En mallas públicas, tus prompts salen de tu máquina.
     - **Confianza en peers**: no hay atestación de runtime remoto. En malla pública, un peer malicioso ve el tráfico de inferencia que le enrutas.
     - **Complejidad operativa**: descubrimiento, tokens, política de owner, planificación de stages y compatibilidad entre versiones son piezas que hay que operar.
@@ -272,7 +272,7 @@ Un binario de release empaquetado reporta `valid`, una build local o de desarrol
 
 - El modelo que necesitas **cabe en una sola máquina**: usa [Ollama](ollama_basics.md) o [llama.cpp](llama_cpp.md) y ahórrate la red entera.
 - Necesitas **throughput en producción con SLA**: usa vLLM sobre [Kubernetes](despliegue_kubernetes.md) con nodos homogéneos.
-- Tus datos son **sensibles y no controlas todos los nodos**: la malla pública queda descartada; como mínimo, malla privada con tokens y nodos propios.
+- Tus datos son **sensibles y no controlas todos los nodos**: la malla pública queda descartada; como mínimo, nodos propios con control de admisión.
 - Sólo tienes **una máquina**: no hay malla que formar.
 
 !!! tip "Reportar bugs"
@@ -288,7 +288,7 @@ Un binario de release empaquetado reporta `valid`, una build local o de desarrol
 
 ## 📚 Referencias
 
-Fuentes oficiales consultadas el 2026-07-18:
+Fuentes oficiales consultadas el 2026-12-26:
 
 - [Mesh LLM — sitio oficial](https://meshllm.cloud/)
 - [Repositorio oficial: Mesh-LLM/mesh-llm (Apache-2.0)](https://github.com/Mesh-LLM/mesh-llm)

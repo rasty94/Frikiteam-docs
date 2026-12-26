@@ -3,8 +3,8 @@ title: "Vulnerability Scanning"
 description: "Scanning Docker images, containers and dependencies for vulnerabilities with Trivy, Clair and Snyk in CI/CD pipelines."
 tags: ['cybersecurity', 'vulnerability-scanning']
 
-updated: 2026-01-24
-last_reviewed: 2026-01-25
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Cybersecurity
 status: published
@@ -36,10 +36,9 @@ Fast and versatile scanner for vulnerabilities in containers, images, filesystem
 # Using brew (macOS)
 brew install trivy
 
-# Or download the binary
-wget https://github.com/aquasecurity/trivy/releases/latest/download/trivy_$(uname -s)-$(uname -m).tar.gz
-tar -xzf trivy_*.tar.gz
-sudo mv trivy /usr/local/bin/
+# Or the official script, pinned to a version
+curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+  | sudo sh -s -- -b /usr/local/bin v0.77.0
 ```
 
 #### Basic Usage
@@ -48,8 +47,8 @@ sudo mv trivy /usr/local/bin/
 # Scan Docker image
 trivy image nginx:latest
 
-# Scan running container
-trivy container my-container
+# Scan the image of a running container
+trivy image "$(docker inspect --format '{{.Image}}' my-container)"
 
 # Scan filesystem
 trivy fs /path/to/project
@@ -68,9 +67,9 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run Trivy
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: 'fs'
           scan-ref: '.'
@@ -84,11 +83,7 @@ Static vulnerability scanner for container images, developed by Red Hat.
 
 Clair requires a PostgreSQL database and is more complex to configure. Trivy is recommended for simple cases.
 
-```bash
-# Using Docker
-docker run -d --name clair-db -e POSTGRES_PASSWORD=password postgres:13
-docker run -d --name clair --link clair-db:postgres -p 6060:6060 quay.io/projectquay/clair:latest
-```
+Setting it up (PostgreSQL plus a configuration file) is covered in the [official guide](https://github.com/quay/clair/blob/main/Documentation/howto/getting_started.md); each release also ships the `clairctl` client.
 
 ### Snyk
 

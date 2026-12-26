@@ -4,8 +4,8 @@ description: "Fundamental concepts of LLMs, transformer architecture, difference
 keywords: "llms, transformers, openai, anthropic, meta, mistral, devops, ai"
 tags: ['ai', 'llm', 'devops']
 category: Artificial Intelligence
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: beginner
 status: published
 estimated_time: 5 min
@@ -114,10 +114,10 @@ LLM: [Generates complete Terraform code]
 ### Ollama
 ```bash
 # Simple installation
-curl -fsSL https://ollama.ai/install.sh | sh
+curl -fsSL https://ollama.com/install.sh | sh
 
 # Run a model
-ollama run llama2
+ollama run llama3.2
 ```
 
 ### LM Studio
@@ -157,7 +157,7 @@ ollama run llama2
 ## 🚀 Next Steps
 
 1. **Choose your tool**: Ollama for simplicity, LM Studio for testing
-2. **Select a model**: Start with something small like Llama 2 7B
+2. **Select a model**: Start with something small like Llama 3.2 3B
 3. **Experiment**: Test simple prompts and measure responses
 4. **Integrate**: Connect with your existing DevOps tools
 
@@ -165,7 +165,6 @@ ollama run llama2
 
 - [The Illustrated Transformer](http://jalammar.github.io/illustrated-transformer/)
 - [Hugging Face Model Hub](https://huggingface.co/models)
-- [Papers with Code - Language Models](https://paperswithcode.com/task/language-modelling)
 - [Ollama: Installation and Getting Started](ollama_basics.md)
 - [Local Model Ecosystem](local_ecosystems.md)
 - [Open-source vs cloud LLMs: cost, latency, privacy and control](opensource_vs_cloud.md)

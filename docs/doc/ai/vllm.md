@@ -3,12 +3,12 @@ title: "vLLM: servir LLMs a escala con alto throughput"
 description: "Guía avanzada de vLLM: PagedAttention, continuous batching, servidor OpenAI-compatible, tensor parallelism multi-GPU, cuantización AWQ/GPTQ/FP8, tuning de memoria y benchmarking"
 keywords: "vllm, llm serving, paged attention, continuous batching, tensor parallelism, gpu, inference, throughput"
 tags: ['ai', 'llm', 'vllm', 'inference', 'gpu']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 23 min
 category: Inteligencia Artificial
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Fundamentos de LLMs"
   - "Conceptos de GPU y CUDA"
@@ -89,7 +89,7 @@ El scheduler de vLLM decide **en cada paso de decodificación** qué peticiones 
 
 ### Con pip (o uv)
 
-vLLM se distribuye con binarios CUDA precompilados. Requiere Linux, Python 3.9+ y una GPU NVIDIA con capacidad de cómputo 7.0 o superior (V100, T4, A100, L4, H100, RTX 30xx/40xx…).
+vLLM se distribuye con binarios CUDA precompilados. Requiere Linux, Python 3.11+ y una GPU NVIDIA con capacidad de cómputo 7.5 o superior (T4, A100, L4, H100, RTX 20xx/30xx/40xx…).
 
 ```bash
 # Entorno aislado (recomendado: uv es mucho más rápido resolviendo torch)
@@ -249,7 +249,7 @@ vllm serve mistralai/Mistral-7B-Instruct-v0.3 --gpu-memory-utilization 0.70
 !!! warning "Es un límite por instancia, no global"
     Si lanzas dos instancias de vLLM en la misma GPU con 0.9 cada una, cada una cree que puede usar el 90% del total. La segunda muere con OOM. Reparte a mano: 0.45 y 0.45.
 
-Para control determinista existe `--kv-cache-memory`, que fija los bytes exactos de KV cache y **salta el profiling de memoria**, ignorando `gpu_memory_utilization`. El propio log de arranque te sugiere el valor concreto a usar; es la opción para entornos donde la memoria libre inicial varía entre arranques.
+Para control determinista existe `--kv-cache-memory-bytes`, que fija los bytes exactos de KV cache y **salta el profiling de memoria**, ignorando `gpu_memory_utilization`. El propio log de arranque te sugiere el valor concreto a usar; es la opción para entornos donde la memoria libre inicial varía entre arranques.
 
 ### `--max-model-len`
 
@@ -278,7 +278,7 @@ vllm serve meta-llama/Llama-3.1-8B-Instruct --max-num-batched-tokens 16384
 
 ### `--enable-prefix-caching`
 
-Reutiliza los bloques KV de prefijos idénticos entre peticiones. Si tu carga tiene un system prompt largo y compartido, un few-shot fijo o conversaciones multi-turno, el ahorro en prefill es sustancial y **no altera la salida del modelo**. Actívalo salvo que tus prompts sean completamente disjuntos.
+Reutiliza los bloques KV de prefijos idénticos entre peticiones. Si tu carga tiene un system prompt largo y compartido, un few-shot fijo o conversaciones multi-turno, el ahorro en prefill es sustancial y **no altera la salida del modelo**. En las versiones actuales viene activado por defecto.
 
 ### Cuantización
 
@@ -340,7 +340,7 @@ Métricas a mirar:
 | **Request throughput** | Peticiones completadas por segundo |
 
 !!! tip "Metodología antes que números"
-    Cualquier cifra absoluta que leas depende de GPU, modelo, longitud de prompt, longitud de salida y tasa de llegada. Los benchmarks publicados por el proyecto vLLM y por terceros sitúan la mejora de throughput frente a serving basado en HuggingFace Transformers en **órdenes de magnitud** bajo alta concurrencia; la referencia original es el [paper de PagedAttention (SOSP 2023)](https://arxiv.org/abs/2309.06180) y el [dashboard de benchmarks del proyecto](https://blog.vllm.ai/). No extrapoles esas cifras a tu hardware: **corre `vllm bench serve` con tu distribución real de prompts** y compara configuraciones entre sí, no contra números de un blog.
+    Cualquier cifra absoluta que leas depende de GPU, modelo, longitud de prompt, longitud de salida y tasa de llegada. Los benchmarks publicados por el proyecto vLLM y por terceros sitúan la mejora de throughput frente a serving basado en HuggingFace Transformers en **órdenes de magnitud** bajo alta concurrencia; la referencia original es el [paper de PagedAttention (SOSP 2023)](https://arxiv.org/abs/2309.06180) y el [blog del proyecto](https://vllm.ai/blog). No extrapoles esas cifras a tu hardware: **corre `vllm bench serve` con tu distribución real de prompts** y compara configuraciones entre sí, no contra números de un blog.
 
 Procedimiento sensato: fija la carga, varía **un** parámetro cada vez (`max-num-batched-tokens`, luego `max-model-len`, luego cuantización), y quédate con la configuración que cumple tu p99 de TTFT al menor coste por token.
 
@@ -348,13 +348,13 @@ Procedimiento sensato: fija la carga, varía **un** parámetro cada vez (`max-nu
 
 - **Observabilidad**: `/metrics` expone métricas Prometheus listas para scrapear. Las clave son `vllm:num_requests_running`, `vllm:num_requests_waiting` y `vllm:kv_cache_usage_perc`. Si la cola de espera crece de forma sostenida y el uso de cache está al 100%, necesitas más réplicas, no más tuning.
 - **Health checks**: usa `/health` como liveness. Ojo con el readiness: cargar un modelo de 70B puede tardar varios minutos, así que ajusta los `initialDelaySeconds` o usarás un CrashLoopBackOff como método de despliegue.
-- **Autenticación**: `--api-key` es un token estático compartido. Para gestión de claves por usuario, cuotas y presupuestos, esa responsabilidad es del gateway ([LiteLLM](litellm.md)).
+- **Autenticación**: `--api-key` es un token estático compartido y [solo protege las rutas `/v1`, `/v2`, `/inference` y `/cohere`](https://docs.vllm.ai/en/stable/usage/security/). Otras quedan abiertas, así que no publiques el puerto tal cual. Para claves por usuario, cuotas y presupuestos está el gateway ([LiteLLM](litellm.md)).
 - **Descarga de pesos**: precarga el modelo en un volumen persistente. Descargar 140 GB en cada arranque de pod es el error más caro y menos interesante que puedes cometer.
 - **Escalado horizontal**: vLLM escala replicando instancias tras un balanceador, no haciendo una instancia más grande. El detalle de HPA, probes y node affinity está en [Despliegue a escala con Kubernetes](despliegue_kubernetes.md).
 
 !!! success "Resumen operativo"
     1. Empieza con Docker, `--gpu-memory-utilization 0.90` y `--max-model-len` ajustado a tu caso real.
-    2. Activa `--enable-prefix-caching` si compartes system prompts.
+    2. El prefix caching ya viene activado: aprovéchalo poniendo lo común al principio del prompt.
     3. Cuantiza (AWQ/GPTQ, o FP8 si tienes Hopper/Ada) antes de añadir GPUs.
     4. Usa tensor parallelism solo cuando el modelo no quepa; si cabe, replica.
     5. Mide con `vllm bench serve` con tu carga real, no con la del blog de otro.
@@ -367,4 +367,4 @@ Procedimiento sensato: fija la carga, varía **un** parámetro cada vez (`max-nu
 - [Ollama](ollama_basics.md) · [llama.cpp](llama_cpp.md) · [LM Studio](lm_studio.md) — inferencia local de un solo nodo
 - [Documentación oficial de vLLM](https://docs.vllm.ai/en/stable/)
 - [PagedAttention: Efficient Memory Management for LLM Serving (SOSP 2023)](https://arxiv.org/abs/2309.06180)
-- [dashboard de benchmarks del proyecto](https://blog.vllm.ai/)
+- [blog del proyecto](https://vllm.ai/blog)

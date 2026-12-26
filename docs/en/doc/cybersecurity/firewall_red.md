@@ -3,8 +3,8 @@ title: "Firewall and Network Security"
 description: "Configuring Linux firewalls (UFW, iptables, nftables) and intrusion detection with Suricata and Zeek on servers and containers."
 tags: ['cybersecurity', 'firewall', 'networking', 'siem']
 
-updated: 2026-01-23
-last_reviewed: 2026-01-25
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Cybersecurity
 status: published
@@ -37,17 +37,15 @@ Simplified interface for iptables, recommended for beginners.
 sudo apt update
 sudo apt install ufw
 
-# Enable
-sudo ufw enable
-
-# Basic rules
+# Default policy and rules first
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
 sudo ufw allow ssh
 sudo ufw allow 80/tcp
 sudo ufw allow 443/tcp
 
-# Deny everything by default
-sudo ufw default deny incoming
-sudo ufw default allow outgoing
+# Enable last: turning UFW on without allowing SSH locks you out
+sudo ufw enable
 ```
 
 #### Advanced Rules
@@ -113,6 +111,8 @@ sudo nft add chain inet filter output { type filter hook output priority 0 \; }
 sudo nft add rule inet filter input iif lo accept
 sudo nft add rule inet filter input ct state established,related accept
 sudo nft add rule inet filter input tcp dport 22 accept
+# Without ICMPv6, IPv6 stops working
+sudo nft add rule inet filter input meta l4proto { icmp, ipv6-icmp } accept
 sudo nft add rule inet filter input drop
 
 # Show rules
@@ -161,8 +161,11 @@ alert tcp any any -> $HOME_NET 22 (msg:"SSH connection attempt"; sid:1000001; re
 # IDS mode (detection only)
 suricata -c suricata.yaml -i eth0
 
-# IPS mode (prevention)
-suricata -c suricata.yaml -i eth0 --af-packet
+# IPS mode (prevention): traffic goes through NFQUEUE and only "drop" rules block.
+# --queue-bypass avoids cutting the network if Suricata is not running
+sudo iptables -I INPUT -j NFQUEUE --queue-bypass
+sudo iptables -I OUTPUT -j NFQUEUE --queue-bypass
+sudo suricata -c /etc/suricata/suricata.yaml -q 0
 ```
 
 ### Zeek (formerly Bro)
@@ -172,14 +175,17 @@ Network analysis framework focused on security.
 #### Installation and Usage
 
 ```bash
-# Install
-sudo apt install zeek
+# Install from the project repository (Ubuntu 24.04 example)
+echo 'deb https://download.opensuse.org/repositories/security:/zeek/xUbuntu_24.04/ /' | sudo tee /etc/apt/sources.list.d/security:zeek.list
+curl -fsSL https://download.opensuse.org/repositories/security:zeek/xUbuntu_24.04/Release.key | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/security_zeek.gpg > /dev/null
+sudo apt update
+sudo apt install zeek-8.0
 
-# Run
-zeek -i eth0 local
+# Run (logs are written to the current directory)
+sudo /opt/zeek/bin/zeek -i eth0 local
 
 # View logs
-tail -f /var/log/zeek/current/conn.log
+tail -f conn.log
 ```
 
 ## Use in Containers
@@ -193,8 +199,9 @@ docker run --network host nginx
 # Better: use bridge networks and publish specific ports
 docker run -p 8080:80 nginx
 
-# Host firewall for containers
-sudo ufw allow 8080/tcp
+# Careful: ports published by Docker bypass UFW rules.
+# Publish anything that must not be reachable from outside on localhost only
+docker run -p 127.0.0.1:8080:80 nginx
 ```
 
 ### Kubernetes

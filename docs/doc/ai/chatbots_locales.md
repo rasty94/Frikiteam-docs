@@ -7,7 +7,8 @@ estimated_time: 42 min
 category: Inteligencia Artificial
 status: published
 prerequisites: ["ollama_basics", "model_optimization"]
-updated: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 ---
 
 # Chatbots Locales con LLMs
@@ -20,7 +21,7 @@ Los chatbots locales permiten crear asistentes conversacionales privados que eje
 
 ### Ventajas sobre Soluciones Cloud
 
-- ✅ **Privacidad total:** Datos nunca salen de tu red
+- ✅ **Privacidad:** el modelo corre en tu red (los mensajes sí pasan por Slack, Discord o Telegram si los usas)
 - ✅ **Sin costos por uso:** Solo costos de hardware inicial
 - ✅ **Personalización completa:** Modelos fine-tuneados para tu dominio
 - ✅ **Disponibilidad 24/7:** Sin límites de API o downtime
@@ -61,10 +62,10 @@ Usuario → Plataforma (Slack/Discord) → Webhook/API → LLM Server → Respue
 pip install fastapi uvicorn requests python-multipart
 
 # Instalar Ollama
-curl -fsSL https://ollama.ai/install.sh | sh
+curl -fsSL https://ollama.com/install.sh | sh
 
 # Descargar modelo optimizado
-ollama pull llama2:7b-chat-q4_0
+ollama pull llama3.2
 ```
 
 ### 2. API del Chatbot
@@ -74,6 +75,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import requests
 import json
+import os
 
 app = FastAPI(title="Local Chatbot API")
 
@@ -82,7 +84,7 @@ class ChatRequest(BaseModel):
     context: str = ""
     temperature: float = 0.7
 
-OLLAMA_URL = "http://localhost:11434/api/generate"
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434") + "/api/generate"
 
 @app.post("/chat")
 async def chat(request: ChatRequest):
@@ -98,9 +100,9 @@ async def chat(request: ChatRequest):
 
         # Llamar a Ollama
         response = requests.post(OLLAMA_URL, json={
-            "model": "llama2:7b-chat-q4_0",
+            "model": "llama3.2",
             "prompt": prompt,
-            "temperature": request.temperature,
+            "options": {"temperature": request.temperature},
             "stream": False
         })
 
@@ -115,7 +117,7 @@ async def chat(request: ChatRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
 ### 3. Cliente de Prueba
@@ -150,6 +152,7 @@ if __name__ == "__main__":
 2. **Configurar Permissions:**
    - OAuth & Permissions → Scopes:
      - `chat:write` (para enviar mensajes)
+   - `app_mentions:read` (para recibir menciones)
      - `im:history` (para leer mensajes directos)
      - `mpim:history` (para grupos)
 
@@ -160,10 +163,15 @@ if __name__ == "__main__":
 
 ### Código de Integración
 
+Activa también **Socket Mode** y genera un token de aplicación con el permiso `connections:write` (`SLACK_APP_TOKEN`).
+
 ```python
 from slack_sdk import WebClient
 from slack_sdk.socket_mode import SocketModeClient
 from slack_sdk.socket_mode.request import SocketModeRequest
+from slack_sdk.socket_mode.response import SocketModeResponse
+from threading import Event
+import requests
 import os
 
 # Configuración
@@ -206,12 +214,12 @@ def process_message(event_data):
 
 # Handler para eventos
 def process_socket_mode_request(client: SocketModeClient, req: SocketModeRequest):
+    client.send_socket_mode_response(SocketModeResponse(envelope_id=req.envelope_id))
     if req.type == "events_api":
         event = req.payload["event"]
         if event["type"] == "app_mention" or event["type"] == "message":
-            if event.get("subtype") != "bot_message":  # Evitar loops
+            if not event.get("bot_id"):  # Evitar loops
                 process_message(event)
-    req.acknowledge()
 
 # Iniciar cliente
 socket_client = SocketModeClient(
@@ -219,10 +227,11 @@ socket_client = SocketModeClient(
     web_client=client
 )
 
-socket_client.socket_mode_request_listener = process_socket_mode_request
+socket_client.socket_mode_request_listeners.append(process_socket_mode_request)
 socket_client.connect()
 
 print("🤖 Chatbot conectado a Slack!")
+Event().wait()
 ```
 
 ### Despliegue con Docker
@@ -236,9 +245,6 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY slack_bot.py .
-
-# Instalar Ollama CLI (opcional, para gestión)
-RUN curl -fsSL https://ollama.ai/install.sh | sh
 
 CMD ["python", "slack_bot.py"]
 ```
@@ -275,7 +281,7 @@ import os
 intents = discord.Intents.default()
 intents.message_content = True
 
-bot = commands.Bot(command_prefix='!', intents=intents)
+bot = commands.Bot(command_prefix='!', intents=intents, help_command=None)
 
 CHATBOT_API_URL = "http://localhost:8000/chat"
 
@@ -287,6 +293,10 @@ async def on_ready():
 async def on_message(message):
     # Evitar que responda a sus propios mensajes
     if message.author == bot.user:
+        return
+
+    if message.content.startswith("!"):
+        await bot.process_commands(message)
         return
 
     # Responder menciones o mensajes en canales específicos
@@ -350,6 +360,9 @@ bot.run(os.getenv('DISCORD_TOKEN'))
    - Para producción, configurar webhook en lugar de polling
 
 ### Código de Integración
+
+!!! warning "Este ejemplo contesta a cualquiera"
+    Quien encuentre el bot usará tu modelo. Limítalo a tus usuarios añadiendo `& filters.User(user_id=TU_ID)` al `MessageHandler`.
 
 ```python
 from telegram import Update
@@ -600,13 +613,9 @@ async def get_metrics():
 ### Docker Compose Completo
 
 ```yaml
-version: '3.8'
-
 services:
   ollama:
     image: ollama/ollama:latest
-    ports:
-      - "11434:11434"
     volumes:
       - ollama_data:/root/.ollama
     restart: unless-stopped
@@ -614,7 +623,7 @@ services:
   chatbot-api:
     build: .
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       - ollama
     environment:
@@ -623,8 +632,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    ports:
-      - "6379:6379"
     restart: unless-stopped
 
 volumes:
@@ -641,7 +648,7 @@ export REDIS_URL=redis://localhost:6379
 export LOG_LEVEL=INFO
 
 # Ejecutar con Gunicorn
-gunicorn -w 4 -k uvicorn.workers.UvicornWorker main:app --bind 0.0.0.0:8000
+gunicorn -w 4 -k uvicorn.workers.UvicornWorker main:app --bind 127.0.0.1:8000
 ```
 
 ## ⚠️ Consideraciones de Seguridad
@@ -660,6 +667,7 @@ gunicorn -w 4 -k uvicorn.workers.UvicornWorker main:app --bind 0.0.0.0:8000
 # Solo permitir acceso desde redes confiables
 sudo ufw allow from 192.168.1.0/24 to any port 8000
 sudo ufw deny 8000
+# Ojo: los puertos que publica Docker no pasan por las reglas de ufw
 
 # Para APIs públicas, usar reverse proxy con SSL
 sudo certbot --nginx -d chatbot.midominio.com
@@ -667,7 +675,7 @@ sudo certbot --nginx -d chatbot.midominio.com
 
 ## Referencias
 
-- [Ollama API Documentation](https://github.com/jmorganca/ollama/blob/main/docs/api.md)
+- [Ollama API Documentation](https://docs.ollama.com/api)
 - [Slack Bolt for Python](https://tools.slack.dev/bolt-python/)
 - [Discord.py Documentation](https://discordpy.readthedocs.io/)
 - [Telegram Bot API](https://core.telegram.org/bots/api)

@@ -3,8 +3,8 @@ title: "HAProxy"
 description: "Load balancing and reverse proxying with HAProxy: frontends, backends, TLS, health checks, ACLs, and production logging."
 tags: ['networking', 'high-availability']
 category: Networking
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: beginner
 status: published
 estimated_time: 14 min
@@ -42,7 +42,7 @@ HAProxy is a high-performance load balancer and TCP/HTTP proxy that provides:
 New to HAProxy? Start here:
 
 - **[Official tutorial: Get started](https://www.haproxy.com/documentation/hapee/latest/getting-started/)** - Step-by-step basic configuration
-- **[HAProxy Wizard](https://www.haproxy.com/blog/haproxy-configuration-basics-load-balancing/)** - Online configuration generator
+- **[HAProxy configuration basics](https://www.haproxy.com/blog/haproxy-configuration-basics-load-balance-your-servers)** - Official article with an example explained
 
 ## Installation
 
@@ -106,9 +106,9 @@ haproxy -c -f /etc/haproxy/haproxy.cfg
 
 1. **Generate combined certificate**:
 ```bash
-cat /etc/letsencrypt/live/your-domain/fullchain.pem \
-    /etc/letsencrypt/live/your-domain/privkey.pem \
-    | sudo tee /etc/haproxy/certs/your-domain.pem
+sudo mkdir -p /etc/haproxy/certs
+sudo sh -c 'umask 077; cat /etc/letsencrypt/live/your-domain/fullchain.pem \
+    /etc/letsencrypt/live/your-domain/privkey.pem > /etc/haproxy/certs/your-domain.pem'
 ```
 
 2. **Configure HTTPS frontend**:
@@ -151,7 +151,7 @@ backend app
 **By IP hash** (no cookies):
 ```cfg
 backend app
-  balance hdr_ip(X-Forwarded-For)
+  balance source
 ```
 
 ### Least Connections Balancing
@@ -189,10 +189,11 @@ backend admin
 Useful with DNS SRV/round‑robin (consul, kubernetes headless services, etc.):
 
 ```cfg
+resolvers dns
+  nameserver google 8.8.8.8:53
+
 backend app
   balance roundrobin
-  resolvers dns
-    nameserver google 8.8.8.8:53
   server-template srv 5 _app._tcp.example.local resolvers dns resolve-prefer ipv4 check
 ```
 
@@ -234,11 +235,11 @@ frontend https-in
 
 ```cfg
 listen stats
-  bind *:8404
+  bind 127.0.0.1:8404
   stats enable
   stats uri /
   stats refresh 10s
-  stats auth admin:admin
+  stats auth admin:a-long-password
 ```
 
 ### Log Configuration
@@ -323,4 +324,4 @@ sequenceDiagram
 - [Official documentation](https://www.haproxy.org/)
 - [Configuration guide](https://www.haproxy.org/download/2.8/doc/configuration.txt)
 - [Official tutorial: Get started](https://www.haproxy.com/documentation/hapee/latest/getting-started/)
-- [HAProxy Wizard](https://www.haproxy.com/blog/haproxy-configuration-basics-load-balancing/)
+- [HAProxy configuration basics](https://www.haproxy.com/blog/haproxy-configuration-basics-load-balance-your-servers)

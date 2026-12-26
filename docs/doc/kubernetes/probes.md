@@ -2,12 +2,12 @@
 title: Kubernetes — Readiness y Liveness Probes
 description: "Cómo configurar readiness, liveness y startup probes en Kubernetes para evitar cortes en despliegues y reinicios en bucle."
 tags: ['kubernetes', 'high-availability', 'troubleshooting']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: expert
 category: Contenedores
 status: published
 estimated_time: 5 min
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Docker básico"
@@ -70,7 +70,7 @@ spec:
    - `timeoutSeconds`: tiempo de espera de respuesta (típico 3-5s)
    - `failureThreshold`: número de fallos antes de actuar (3 es el valor por defecto)
 3. **Usa readiness para rolling updates**: evita enviar tráfico a contenedores que aún están arrancando.
-4. **Evita falsos positivos**: no dependas solo de endpoints /health; comprueba dependencias reales.
+4. **Cuidado con las dependencias**: la liveness no debe depender de servicios externos (una base de datos caída reiniciaría todos los pods). En readiness, recuerda que una dependencia compartida puede sacar todas las réplicas a la vez.
 
 ## Debugging
 

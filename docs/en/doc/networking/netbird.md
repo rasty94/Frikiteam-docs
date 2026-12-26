@@ -2,12 +2,12 @@
 title: "NetBird: basic installation and configuration"
 description: "Basic installation and configuration of NetBird: WireGuard-based mesh VPN with zero-trust access control and self-hosting."
 tags: ['networking', 'vpn', 'wireguard', 'zero-trust']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 10 min
 category: Networking
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Basic DevOps knowledge"
   - "Networking fundamentals"
@@ -27,7 +27,7 @@ graph TB
         CP[NetBird Management<br/>app.netbird.io]
         CP --> DB[(Database)]
         CP --> API[REST API]
-        CP --> TURN[TURN Servers<br/>optional]
+        CP --> Relay[Relays<br/>optional]
     end
     
     subgraph "Peers/Nodes"
@@ -65,7 +65,7 @@ sequenceDiagram
     participant U as User
     participant P as Peer (Client)
     participant CP as Control Plane
-    participant T as TURN Server
+    participant T as Relay
     
     P->>CP: Initial registration (netbird up)
     CP-->>P: Authentication link
@@ -76,7 +76,7 @@ sequenceDiagram
     CP-->>P: List of authorized peers
     
     P->>P: Establish WireGuard connections
-    P->>T: Use TURN if NAT traversal fails
+    P->>T: Use Relay if NAT traversal fails
     
     Note over P: Connected to the VPN mesh
 ```
@@ -112,7 +112,7 @@ netbird up
 
 ```bash
 netbird status
-netbird peers
+netbird status --detail
 ```
 
 ## Startup and logs
@@ -169,8 +169,9 @@ sudo systemctl restart netbird
 - Option 2 (sidecar namespace): share the network namespace with your app:
 
 ```bash
-docker run -d --name netbird --cap-add NET_ADMIN --device /dev/net/tun \
-  -v netbird_state:/var/lib/netbird --network container:myapp netbird:latest
+docker run -d --name netbird --cap-add NET_ADMIN --cap-add SYS_ADMIN --cap-add SYS_RESOURCE \
+  -e NB_SETUP_KEY \
+  -v netbird_state:/var/lib/netbird --network container:myapp netbirdio/netbird:latest
 ```
 
 - Option 3 (dedicated Docker network): create a Docker network and route through the NetBird container (requires iptables/masquerade inside the VPN container).

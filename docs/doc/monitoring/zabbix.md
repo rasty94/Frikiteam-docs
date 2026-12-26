@@ -3,12 +3,12 @@ title: "Zabbix 8.0 LTS: monitorización de servidores y red"
 description: "Instalar Zabbix 8.0 LTS sobre Debian 13 con PostgreSQL y Nginx, agente 2, plantillas, descubrimiento, triggers, alertas y proxies; cuándo encaja frente a Prometheus o Uptime Kuma."
 keywords: "zabbix, zabbix 8.0, zabbix agent 2, monitorización, triggers, templates, low-level discovery, zabbix proxy, postgresql, timescaledb, snmp"
 tags: ['monitoring', 'linux', 'networking', 'databases']
-updated: 2026-11-23
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 13 min
 category: Monitoreo
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Un servidor Debian 13 con 2 vCPU y 4 GB de RAM para empezar"
   - "Nociones de PostgreSQL ([PostgreSQL en Docker](../databases/postgres.md))"
@@ -78,7 +78,7 @@ graph LR
 Zabbix publica su propio repositorio; los paquetes de Debian van varias versiones por detrás. La 8.0 es la LTS actual (soporte largo) y es la que conviene instalar en un servidor que no quieres actualizar cada seis meses.
 
 !!! warning "Versiones"
-    Esta guía usa Zabbix 8.0.0, la primera de la rama LTS, con paquetes `8.0.0-1+debian13`. Los nombres de paquete y las rutas son los del repositorio oficial en esa versión; si instalas otra rama, revisa las instrucciones de [la página de descarga](https://www.zabbix.com/download) para tu combinación de sistema, base de datos y servidor web.
+    Esta guía se escribió con Zabbix 8.0.0, la primera de la rama LTS; `apt` instala la última 8.0.x (8.0.1 en diciembre de 2026). Los nombres de paquete y las rutas son los del repositorio oficial en esa versión; si instalas otra rama, revisa las instrucciones de [la página de descarga](https://www.zabbix.com/download) para tu combinación de sistema, base de datos y servidor web.
 
 ### Repositorio y paquetes
 
@@ -151,7 +151,9 @@ Los valores por defecto del paquete son `Server=127.0.0.1`, `ServerActive=127.0.
 **Cifrado.** Por defecto el tráfico agente-server va en claro. Con PSK basta:
 
 ```bash
-openssl rand -hex 32 | sudo tee /etc/zabbix/zabbix_agent2.psk
+openssl rand -hex 32 | sudo tee /etc/zabbix/zabbix_agent2.psk > /dev/null
+sudo chown root:zabbix /etc/zabbix/zabbix_agent2.psk
+sudo chmod 640 /etc/zabbix/zabbix_agent2.psk
 ```
 
 ```ini

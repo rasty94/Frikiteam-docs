@@ -3,12 +3,12 @@ title: "NetApp ONTAP — Guía base"
 description: "Arquitectura de ONTAP (cluster, HA pair, agregados, SVM, FlexVol, LIFs), red y failover, NFS/SMB/iSCSI paso a paso, QoS, SnapMirror, REST API, Ansible y conexión con Proxmox y Kubernetes."
 keywords: "netapp, ontap, svm, flexvol, aggregate, lif, snapshot, snapmirror, nfs, smb, iscsi, trident, proxmox, qos, rest api, ansible"
 tags: ['storage', 'netapp']
-updated: 2026-11-23
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 26 min
 category: Almacenamiento
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conceptos de NFS, SMB e iSCSI"
   - "[Protocolos de almacenamiento](../protocols/protocols.md)"
@@ -233,7 +233,7 @@ En sistemas todo-flash también se pueden definir **mínimos garantizados** (`-m
 
 En versiones recientes de ONTAP 9.x existen dos capas de defensa clave (requieren licencia/configuración según modelo):
 
-- **Autonomous Ransomware Protection (ARP):** analiza entropía y patrones de escritura anómalos en volúmenes NAS y dispara un snapshot automático al detectar comportamiento compatible con cifrado masivo.
+- **Autonomous Ransomware Protection (ARP):** analiza entropía y patrones de escritura anómalos en volúmenes NAS (y SAN desde ONTAP 9.17.1) y dispara un snapshot automático al detectar comportamiento compatible con cifrado masivo.
 - **Snapshot Locking (Tamperproof Snapshots / SnapLock):** bloquea el borrado de snapshots durante un periodo de retención incluso con credenciales de administrador, protegiendo las copias frente a un atacante que comprometa la gestión.
 
 ## Snapshots y SnapMirror

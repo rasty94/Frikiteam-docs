@@ -3,8 +3,8 @@ title: "Install Proxmox VE 9 on Debian 13 (Trixie)"
 description: "Step-by-step installation of Proxmox VE 9 on Debian 13 (Trixie): repositories, kernel, network bridge, and checks."
 tags: ['documentation', 'proxmox', 'virtualization', 'linux']
 category: General
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: advanced
 status: published
 estimated_time: 13 min
@@ -36,13 +36,16 @@ Configure the hostname and `/etc/hosts` (adjust `pve01` and the domain):
 ```bash
 echo "pve01.example.lan" | sudo tee /etc/hostname
 sudo hostnamectl set-hostname pve01.example.lan
+# Remove the 127.0.1.1 line Debian leaves: the hostname must resolve to the real IP
+sudo sed -i.bak '/^127\.0\.1\.1/d' /etc/hosts
 cat <<'EOF' | sudo tee -a /etc/hosts
 # Proxmox
 192.168.1.10  pve01.example.lan pve01
 EOF
+hostname --ip-address   # must return the real IP
 ```
 
-Disable `swap` (Proxmox recommends it for performance):
+If you want, disable `swap` (optional, the official guide does not ask for it):
 
 ```bash
 sudo swapoff -a
@@ -53,7 +56,7 @@ Configure timezone and NTP:
 
 ```bash
 sudo timedatectl set-timezone Europe/Madrid
-sudo apt install -y systemd-timesyncd && sudo timedatectl set-ntp true
+sudo apt install -y chrony   # the official guide advises against systemd-timesyncd on servers
 ```
 
 ## 2) Proxmox Repositories
@@ -61,29 +64,39 @@ sudo apt install -y systemd-timesyncd && sudo timedatectl set-ntp true
 Add the `pve-no-subscription` repository (suitable for lab) for Proxmox 9 on Debian 13 (trixie):
 
 ```bash
-sudo install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://enterprise.proxmox.com/debian/proxmox-release-trixie.gpg | sudo tee /etc/apt/keyrings/proxmox-release.gpg > /dev/null
+sudo wget https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg -O /usr/share/keyrings/proxmox-archive-keyring.gpg
+sha256sum /usr/share/keyrings/proxmox-archive-keyring.gpg
+# 136673be77aba35dcce385b28737689ad64fd785a797e57897589aed08db6e45
 
-echo "deb [signed-by=/etc/apt/keyrings/proxmox-release.gpg] http://download.proxmox.com/debian/pve trixie pve-no-subscription" | sudo tee /etc/apt/sources.list.d/pve-no-subscription.list
+sudo tee /etc/apt/sources.list.d/pve-install-repo.sources <<'EOF'
+Types: deb
+URIs: http://download.proxmox.com/debian/pve
+Suites: trixie
+Components: pve-no-subscription
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+EOF
 ```
 
 ## 3) Install Proxmox VE
 
-Update indexes and install:
+First the Proxmox kernel and a reboot; then the packages ([official guide](https://pve.proxmox.com/wiki/Install_Proxmox_VE_on_Debian_13_Trixie)):
 
 ```bash
-sudo apt update
-sudo apt install -y proxmox-ve postfix open-iscsi
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y proxmox-default-kernel
+sudo reboot
+```
+
+```bash
+sudo apt install -y proxmox-ve postfix open-iscsi chrony
+sudo apt remove linux-image-amd64 'linux-image-6.12*'
+sudo update-grub
+sudo apt remove os-prober
+sudo reboot
 ```
 
 - Select `No configuration` in Postfix if you won't send mail from the host.
-- The installer may remove `os-prober` and other packages; accept if requested.
-
-After installation, reboot:
-
-```bash
-sudo reboot
-```
+- Removing the Debian kernel avoids trouble in later upgrades. `os-prober` can add VM partitions to the boot menu; keep it only if you dual boot.
 
 ## 4) First Web UI Access
 
@@ -93,7 +106,7 @@ Access via browser at:
 - User: `root`
 - Authentication: `PAM` (default)
 
-If a subscription notice appears, you can hide it by installing the community alternative package or leave the notice (recommended to leave as is in lab).
+A subscription notice will appear: without a key, that is expected.
 
 ## 5) Recommended Settings
 
@@ -112,39 +125,9 @@ echo "options zfs zfs_arc_max=$((4*1024*1024*1024))" | sudo tee /etc/modprobe.d/
 sudo update-initramfs -u
 ```
 
-- Create network bridges (`vmbr0`) if not created automatically. Example (systemd-networkd):
+### Network and `vmbr0` bridge (ifupdown: /etc/network/interfaces)
 
-```bash
-cat <<'EOF' | sudo tee /etc/systemd/network/10-ens18.network
-[Match]
-Name=ens18
-
-[Network]
-Bridge=vmbr0
-EOF
-
-cat <<'EOF' | sudo tee /etc/systemd/network/20-vmbr0.netdev
-[NetDev]
-Name=vmbr0
-Kind=bridge
-EOF
-
-cat <<'EOF' | sudo tee /etc/systemd/network/21-vmbr0.network
-[Match]
-Name=vmbr0
-
-[Network]
-Address=192.168.1.10/24
-Gateway=192.168.1.1
-DNS=1.1.1.1 8.8.8.8
-EOF
-
-sudo systemctl restart systemd-networkd
-```
-
-### Possible failures or necessary changes (ifupdown: /etc/network/interfaces)
-
-In Proxmox it's common to manage networking with `ifupdown`, editing `/etc/network/interfaces`. If your system doesn't use `systemd-networkd` or you prefer the classic method, these examples will serve you.
+Proxmox manages networking with `ifupdown2` and `/etc/network/interfaces`, which is what the web interface reads. Do not define `vmbr0` with `systemd-networkd`. Use these examples as a starting point:
 
 - Make sure to include the line for `interfaces.d` directory (optional):
 
@@ -233,7 +216,7 @@ bridge link
 To avoid Enterprise repo notices without subscription:
 
 ```bash
-sudo sed -i.bak 's/^deb /# deb /' /etc/apt/sources.list.d/pve-enterprise.list || true
+sudo sed -i.bak '/^Types:/a Enabled: false' /etc/apt/sources.list.d/pve-enterprise.sources
 sudo apt update
 ```
 
@@ -258,8 +241,6 @@ zpool status
 ip -br a
 bridge link
 
-# Manage repos
-proxmox-backup-manager datastore list || true
 ```
 
 ## References

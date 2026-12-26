@@ -2,12 +2,12 @@
 title: "NetBird: instalación y configuración básica"
 description: "Instalación y configuración básica de NetBird: red VPN mesh sobre WireGuard con control de acceso zero-trust y opción self-hosted."
 tags: ['networking', 'vpn', 'wireguard', 'zero-trust']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 10 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -27,7 +27,7 @@ graph TB
         CP[NetBird Management<br/>app.netbird.io]
         CP --> DB[(Base de datos)]
         CP --> API[API REST]
-        CP --> TURN[TURN Servers<br/>opcionales]
+        CP --> Relay[Relays<br/>opcionales]
     end
     
     subgraph "Peers/Nodos"
@@ -65,7 +65,7 @@ sequenceDiagram
     participant U as Usuario
     participant P as Peer (Cliente)
     participant CP as Control Plane
-    participant T as TURN Server
+    participant T as Relay
     
     P->>CP: Registro inicial (netbird up)
     CP-->>P: Enlace de autenticación
@@ -76,7 +76,7 @@ sequenceDiagram
     CP-->>P: Lista de peers autorizados
     
     P->>P: Establecer conexiones WireGuard
-    P->>T: Usar TURN si NAT traversal falla
+    P->>T: Usar Relay si NAT traversal falla
     
     Note over P: Conectado a la mesh VPN
 ```
@@ -112,7 +112,7 @@ netbird up
 
 ```bash
 netbird status
-netbird peers
+netbird status --detail
 ```
 
 ## Arranque y logs
@@ -169,8 +169,9 @@ sudo systemctl restart netbird
 - Opción 2 (sidecar namespace): comparte el namespace de red con tu app:
 
 ```bash
-docker run -d --name netbird --cap-add NET_ADMIN --device /dev/net/tun \
-  -v netbird_state:/var/lib/netbird --network container:miapp netbird:latest
+docker run -d --name netbird --cap-add NET_ADMIN --cap-add SYS_ADMIN --cap-add SYS_RESOURCE \
+  -e NB_SETUP_KEY \
+  -v netbird_state:/var/lib/netbird --network container:miapp netbirdio/netbird:latest
 ```
 
 - Opción 3 (red Docker dedicada): crea una red Docker y enruta a través del contenedor NetBird (requiere iptables/masquerade en el contenedor VPN).

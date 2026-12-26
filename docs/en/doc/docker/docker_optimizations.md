@@ -3,12 +3,12 @@ title: Docker — Optimization and Best Practices
 description: "Reduce build time, size and attack surface of Docker images: multi-stage builds, layer minimization, secrets management, persistence with volumes and an example production Dockerfile."
 keywords: "docker, optimization, multi-stage, dockerfile, layers, image size, secrets, volumes, best practices"
 tags: ['docker', 'containers', 'performance', 'secrets', 'best-practices']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: expert
 category: Containers
 status: published
 estimated_time: 5 min
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Basic knowledge of Docker and Dockerfile"]
 ---
 
@@ -22,20 +22,20 @@ Multi-stage builds allow you to use multiple `FROM` statements in a single Docke
 
 ```dockerfile
 # Build stage
-FROM golang:1.20-alpine AS build
+FROM golang:1.27-alpine AS build
 WORKDIR /app
 COPY . .
 RUN go build -o /out/myapp
 
 # Runtime stage
-FROM alpine:3.19
+FROM alpine:3.25
 COPY --from=build /out/myapp /usr/local/bin/myapp
 USER 1000
 ENTRYPOINT ["/usr/local/bin/myapp"]
 ```
 
 **Benefits:**
-- Reduces final image size (100MB+ → 10-20MB in this example)
+- Reduces final image size
 - Separates build tools from runtime dependencies
 - Improves security by excluding compilers and dev packages
 
@@ -60,7 +60,7 @@ ENTRYPOINT ["/usr/local/bin/myapp"]
   ```
 - **Scan for vulnerabilities**:
   ```bash
-  docker scan myimage
+  docker scout cves myimage
   trivy image myimage
   ```
 - **Keep images updated**: Regularly rebuild with latest base images
@@ -95,7 +95,7 @@ ENTRYPOINT ["/usr/local/bin/myapp"]
 
 ```dockerfile
 # Build stage
-FROM golang:1.21-alpine AS builder
+FROM golang:1.27-alpine AS builder
 WORKDIR /build
 COPY go.* ./
 RUN go mod download
@@ -103,7 +103,7 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -o app
 
 # Runtime stage
-FROM alpine:3.19
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates
 RUN adduser -D -u 1000 appuser
 WORKDIR /app

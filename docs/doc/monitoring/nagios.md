@@ -3,12 +3,12 @@ title: "Nagios Core: monitorización clásica con plugins"
 description: "Instalar Nagios Core 4 en Debian 13 y asegurarlo, definir hosts y servicios en ficheros, usar los Monitoring Plugins, vigilar máquinas remotas con NRPE y escribir un plugin propio."
 keywords: "nagios, nagios core, nagios4, monitoring plugins, nrpe, check_curl, check_disk, plugins, alertas, debian"
 tags: ['monitoring', 'linux', 'networking']
-updated: 2026-11-23
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 13 min
 category: Monitoreo
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Un servidor Debian 13"
   - "Soltura con ficheros de configuración y la línea de comandos"
@@ -66,7 +66,7 @@ graph LR
 
 ## Instalación en Debian 13
 
-Debian empaqueta Nagios como `nagios4`. En Debian 13 es la versión **4.4.6**, con los parches de seguridad que el equipo de Debian ha ido aplicando (entre ellos, la protección CSRF de 4.5.12). La última versión de Nagios Core en el proyecto original es la 4.5.14 (agosto de 2026), y la 4.5 llega a Debian en la siguiente versión estable.
+Debian empaqueta Nagios como `nagios4`. En Debian 13 es la versión **4.4.6**, con los parches de seguridad que el equipo de Debian ha ido aplicando (entre ellos, la protección CSRF de 4.5.12). La última versión de Nagios Core en el proyecto original es la 4.5.15 (diciembre de 2026, de seguridad), y la 4.5 llega a Debian en la siguiente versión estable.
 
 !!! warning "Paquete o compilación"
     Para un uso normal, el paquete de Debian es la opción sensata: recibe parches de seguridad con `apt upgrade`. Compilar la 4.5 desde las fuentes solo compensa si necesitas algo concreto de esa versión, y a cambio las actualizaciones pasan a ser cosa tuya.
@@ -102,7 +102,7 @@ Los pasos:
    sudo htdigest -c /etc/nagios4/htdigest.users Nagios4 nagiosadmin
    ```
 
-2. En `/etc/apache2/conf-available/nagios4-cgi.conf`, cambia el `Require ip …` del bloque principal por autenticación para todo el sitio, con las mismas directivas `AuthDigest*` que el paquete ya usa para `cmd.cgi` y `Require valid-user`. Activa el módulo con `sudo a2enmod auth_digest`.
+2. En `/etc/apache2/conf-available/nagios4-cgi.conf`, cambia el `Require ip …` del bloque principal por autenticación para todo el sitio, con las mismas directivas `AuthDigest*` que el paquete ya usa para `cmd.cgi` y `Require valid-user`, y borra el bloque `<Files "cmd.cgi">`: su `Require all granted` dejaría ese CGI fuera de la autenticación. Activa el módulo con `sudo a2enmod auth_digest`.
 
 3. En `/etc/nagios4/cgi.cfg`, vuelve a activar la autenticación y da permisos al usuario:
 

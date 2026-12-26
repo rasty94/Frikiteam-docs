@@ -2,12 +2,12 @@
 title: "Recetas Rápidas"
 description: "Recetas rápidas de administración Linux, Docker, redes y Kubernetes listas para copiar y usar en el día a día."
 tags: ['documentation', 'linux', 'docker', 'kubernetes']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 5 min
 category: General
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Conocimientos básicos de DevOps"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -70,7 +70,8 @@ sudo systemctl reload haproxy
 ### Ver estadísticas en tiempo real
 
 ```bash
-echo "show stat" | socat stdio /var/run/haproxy.sock
+# La ruta es la de la línea "stats socket" de haproxy.cfg (esta, en Debian/Ubuntu)
+echo "show stat" | sudo socat stdio /run/haproxy/admin.sock
 ```
 
 ## Networking
@@ -92,7 +93,7 @@ ip addr show
 ### Actualizar el sistema
 
 ```bash
-apt update && apt upgrade
+apt update && apt full-upgrade
 ```
 
 ### Crear una VM desde CLI

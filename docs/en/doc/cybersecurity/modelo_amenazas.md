@@ -3,8 +3,8 @@ title: "Threat Modeling"
 description: "How to build a threat model for cloud and DevOps infrastructure using OWASP Top 10 and MITRE ATT&CK to prioritize risks."
 tags: ['cybersecurity', 'devsecops']
 
-updated: 2026-11-23
-last_reviewed: 2026-11-23
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Cybersecurity
 status: published
@@ -36,18 +36,20 @@ A threat model is a structured process for identifying, quantifying and prioriti
 
 ## Common Threats in Infrastructure
 
-### OWASP Top 10 for Infrastructure
+### OWASP Top 10 (2025) Applied to Infrastructure
 
-1. **Broken Access Control:** Unauthorized access to resources.
-2. **Cryptographic Failures:** Weak or misconfigured encryption.
-3. **Injection:** Attacks such as SQL injection in APIs or configs.
-4. **Insecure Design:** Architectures with inherent security flaws.
-5. **Security Misconfiguration:** Default or exposed configurations.
-6. **Vulnerable Components:** Dependencies with known CVEs.
-7. **Identification and Authentication Failures:** Weak authentication.
-8. **Software and Data Integrity Failures:** Manipulation of data or software.
-9. **Security Logging and Monitoring Failures:** Missing logs for detection.
-10. **Server-Side Request Forgery (SSRF):** Attacks launched from the server.
+The current list is [the 2025 one](https://owasp.org/Top10/2025/). It is meant for web applications, so here it serves as a guide.
+
+1. **Broken Access Control:** Unauthorized access to resources; since 2025 it includes SSRF.
+2. **Security Misconfiguration:** Default or exposed configurations.
+3. **Software Supply Chain Failures:** Compromised or vulnerable dependencies, pipelines or artifacts.
+4. **Cryptographic Failures:** Weak or misconfigured encryption.
+5. **Injection:** Attacks such as SQL injection in APIs or configs.
+6. **Insecure Design:** Architectures with inherent security flaws.
+7. **Authentication Failures:** Weak authentication.
+8. **Software or Data Integrity Failures:** Manipulation of data or software.
+9. **Security Logging and Alerting Failures:** Missing logs and alerts for detection.
+10. **Mishandling of Exceptional Conditions:** Poorly handled errors and edge cases.
 
 ### MITRE ATT&CK for Infrastructure
 
@@ -58,7 +60,7 @@ Common tactics in cloud/K8s environments:
 - **Execution:** Remote code execution in containers.
 - **Persistence:** Backdoors in Docker images or K8s configs.
 - **Privilege Escalation:** From user to root in pods.
-- **Defense Evasion:** Hiding malware in ephemeral containers.
+- **Stealth and Defense Impairment** (formerly Defense Evasion): Hiding malware in ephemeral containers or disabling detection.
 
 ## How to Create a Threat Model
 

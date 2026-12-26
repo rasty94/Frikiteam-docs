@@ -3,12 +3,12 @@ title: "DietPi — Debian mínimo para Raspberry Pi, otros SBC y x86"
 description: "DietPi como base del homelab: instalación desatendida con dietpi.txt, dietpi-software con IDs por nombre, RAMlog y swap para cuidar la SD, root en SSD, dietpi-backup, actualizaciones, Dropbear u OpenSSH, y DietPi en mini PC y máquinas virtuales."
 keywords: "dietpi, raspberry pi, sbc, dietpi.txt, dietpi-software, dietpi-backup, dietpi-update, ramlog, dropbear, pi-hole, adguard home, proxmox, homelab"
 tags: ['linux', 'automation', 'best-practices', 'docker']
-updated: 2026-11-25
+updated: 2026-12-26
 difficulty: beginner
 estimated_time: 29 min
 category: Linux
 status: published
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-26
 prerequisites:
   - "Una Raspberry Pi u otro SBC soportado, o un mini PC o hipervisor x86_64"
   - "Una tarjeta SD, memoria USB o disco de al menos 4 GiB y un programa para flashear imágenes"
@@ -26,7 +26,7 @@ Tienes una Raspberry Pi que solo debe hacer una cosa: resolver el DNS de casa co
 DietPi ataca las tres cosas a la vez. Es un Debian recortado con imágenes para decenas de placas y para x86, los logs van a RAM por defecto, y el primer arranque se puede dejar entero escrito en un fichero de texto (`dietpi.txt`) que se edita antes de meter la tarjeta. Si guardas ese fichero, reinstalar es flashear, copiarlo y enchufar.
 
 !!! note "Probado en el homelab"
-    Uso DietPi en el homelab en muchas instalaciones, tanto en Raspberry Pi como en máquinas virtuales x86. Las claves de `dietpi.txt`, los nombres de `dietpi-software` y las opciones están contrastados además con la documentación oficial y con el CHANGELOG de la versión 10.9 (21/11/2026). La instalación en un PC x86 físico sigue la documentación oficial. Si algo no se comporta como aquí se describe, abre una errata.
+    Uso DietPi en el homelab en muchas instalaciones, tanto en Raspberry Pi como en máquinas virtuales x86. Las claves de `dietpi.txt`, los nombres de `dietpi-software` y las opciones están contrastados además con la documentación oficial y con el CHANGELOG hasta la versión 10.10 (25/12/2026). La instalación en un PC x86 físico sigue la documentación oficial. Si algo no se comporta como aquí se describe, abre una errata.
 
 ## 📋 Tabla de Contenidos
 
@@ -48,7 +48,7 @@ DietPi ataca las tres cosas a la vez. Es un Debian recortado con imágenes para 
 
 ## Qué es DietPi y qué cambia
 
-DietPi no es una distribución con paquetes propios: es Debian con una capa de scripts en `/boot/dietpi/` que configuran el sistema, instalan software ya ajustado y lo mantienen. La versión actual es la **10.9**, publicada el 21 de noviembre de 2026, y las imágenes que enlaza su documentación están construidas sobre **Debian 13 (trixie)**. El código todavía contempla Debian 12 (bookworm) en instalaciones existentes, y tienen una guía para pasar de bookworm a trixie.
+DietPi no es una distribución con paquetes propios: es Debian con una capa de scripts en `/boot/dietpi/` que configuran el sistema, instalan software ya ajustado y lo mantienen. La versión actual es la **[10.10](https://github.com/MichaIng/DietPi/releases/tag/v10.10)**, publicada el 25 de diciembre de 2026, y las imágenes que enlaza su documentación están construidas sobre **Debian 13 (trixie)**. El código todavía contempla Debian 12 (bookworm) en instalaciones existentes, y tienen una guía para pasar de bookworm a trixie.
 
 Frente a Raspberry Pi OS Lite o un Debian a secas, lo que cambia en la práctica:
 
@@ -112,7 +112,7 @@ Lo que hace cada bloque, según los comentarios del propio fichero:
 - **Idioma y zona.** `AUTO_SETUP_LOCALE` admite una sola entrada y solo UTF-8; por defecto es `C.UTF-8`. La zona horaria va en formato tz (`Europe/Madrid`).
 - **Red.** Si activas Ethernet y Wi-Fi a la vez, gana el Wi-Fi y Ethernet se desactiva. La máscara en CIDR es opcional y por defecto vale `/24`. Si prefieres que el router dé la IP y luego fijarla, existe `AUTO_SETUP_DHCP_TO_STATIC=1`, que convierte la concesión DHCP en configuración estática en el primer arranque.
 - **Contraseña.** `AUTO_SETUP_GLOBAL_PASSWORD` fija la de `root` y la del usuario `dietpi`, y es la que `dietpi-software` usa por defecto en programas que piden una. Tras aplicarse, DietPi la borra del fichero y la guarda cifrada. Dos avisos del fichero: Dropbear no admite contraseñas de más de 100 bytes, y algunos programas pueden atragantarse con caracteres como `$"|\`. **El nombre de usuario no se configura**: los usuarios son `root` y `dietpi`.
-- **SSH.** `AUTO_SETUP_SSH_SERVER_INDEX` vale `-1` para Dropbear, `-2` para OpenSSH y `0` para ninguno. `AUTO_SETUP_SSH_PUBKEY` añade la clave a `root` y a `dietpi`, y se repite la línea para varias claves. Más detalle en [SSH: Dropbear u OpenSSH](#ssh-dropbear-u-openssh).
+- **SSH.** `AUTO_SETUP_SSH_SERVER_INDEX` vale `-1` para Dropbear, `-2` para OpenSSH, `-3` para Dropbear con servidor SFTP (desde la 10.10) y `0` para ninguno. `AUTO_SETUP_SSH_PUBKEY` añade la clave a `root` y a `dietpi`, y se repite la línea para varias claves. Más detalle en [SSH: Dropbear u OpenSSH](#ssh-dropbear-u-openssh).
 - **Software.** `AUTO_SETUP_INSTALL_SOFTWARE_ID` admite varios IDs separados por espacios. `AUTO_SETUP_APT_INSTALLS` instala además paquetes de APT normales, después del software de DietPi.
 - **Modo desatendido.** Con `AUTO_SETUP_AUTOMATED=1`, el primer arranque actualiza, configura e instala sin preguntar. El fichero insiste en cambiar la contraseña global antes de activarlo. Si algo falla, te ofrece repetirlo en modo interactivo.
 
@@ -219,6 +219,7 @@ dietpi-backup              # menú: destino, filtro, cantidad, copia diaria
 dietpi-backup 1            # copia sin preguntas
 dietpi-backup -1           # restaura sin preguntas (con cuidado)
 dietpi-backup 1 /mnt/nas/backup-dns01
+dietpi-backup list         # desde la 10.10; también "backup" y "restore" en vez de 1 y -1
 ```
 
 La copia diaria va por `cron.daily`; su hora se cambia con `dietpi-cron`. Y hay un truco que encaja con la reinstalación desde cero: `AUTO_SETUP_BACKUP_RESTORE=1` en `dietpi.txt` busca copias en todos los discos conectados durante el primer arranque y te deja elegir una; `2` restaura la primera que encuentre sin preguntar.
@@ -246,7 +247,7 @@ Para el salto de versión de Debian (de bookworm a trixie), DietPi publica una g
 
 DietPi instala **Dropbear** por defecto: un servidor SSH ligero, con menos memoria y menos opciones. **OpenSSH** es el de siempre, con SFTP y SCP. Se elige en `AUTO_SETUP_SSH_SERVER_INDEX` o después en `dietpi-software`, que desinstala uno al instalar el otro.
 
-Cuándo cambiar a OpenSSH: si necesitas SFTP (por ejemplo, para copiar ficheros con un cliente gráfico), `Match`, certificados SSH o la configuración que ya usas en el resto de servidores. En una Raspberry Pi 4 o 5 la diferencia de memoria es irrelevante; en una placa de 512 MiB, quizá no.
+Si solo te falta SFTP (por ejemplo, para copiar ficheros con un cliente gráfico), desde la 10.10 puedes añadirlo a Dropbear con `AUTO_SETUP_SSH_SERVER_INDEX=-3`. Cuándo cambiar a OpenSSH: si necesitas `Match`, certificados SSH o la configuración que ya usas en el resto de servidores. En una Raspberry Pi 4 o 5 la diferencia de memoria es irrelevante; en una placa de 512 MiB, quizá no.
 
 El endurecimiento mínimo se hace desde `dietpi.txt`, antes de que el servidor arranque:
 

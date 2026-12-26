@@ -3,12 +3,12 @@ title: "MeshLLM: distributed LLM inference over a P2P mesh"
 description: "Mesh LLM guide: pool GPUs from several machines into a P2P mesh on iroh and expose a single OpenAI-compatible endpoint at localhost:9337/v1"
 keywords: "meshllm, mesh-llm, distributed llm, p2p, iroh, gpu, inference, openai compatible, skippy"
 tags: ['ai', 'llm', 'high-availability', 'networking', 'gpu']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 19 min
 category: Artificial Intelligence
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Local LLM fundamentals"
   - "P2P networking concepts"
@@ -23,7 +23,7 @@ Mesh LLM pools GPUs and memory across machines and exposes the result as **one O
 It is open source (Apache-2.0), written mainly in Rust, and built on [iroh](https://www.iroh.computer/) for its peer-to-peer networking layer.
 
 !!! warning "Young project: the API and CLI may change"
-    Mesh LLM was publicly introduced in July 2026 and its own maintainers describe it as *"experimental distributed-systems software"*. The commands, flags and configuration formats in this guide come from the official documentation at review time (2026-07-18), but they **may change between versions**. Before automating anything, always cross-check `docs/CLI.md` in the official repository.
+    Mesh LLM was publicly introduced in July 2026 and its own maintainers describe it as *"experimental distributed-systems software"*. The commands, flags and configuration formats in this guide come from the official documentation at review time (2026-12-26, v0.81.0), but they **may change between versions**. Before automating anything, always cross-check `docs/CLI.md` in the official repository.
 
 ## 🎯 The problem it solves
 
@@ -55,7 +55,7 @@ Every node runs an iroh endpoint whose public key is its network identity. iroh 
 On top of QUIC, Mesh LLM defines several ALPNs according to iroh's documentation:
 
 - `mesh-llm/1` — gossip, routing, HTTP tunnels and plugin channels.
-- `mesh-llm-control/1` — control plane: operator configuration and ownership.
+- `mesh-llm-control/2` — control plane: operator configuration and ownership.
 - `skippy-stage/2` — latency-sensitive activation transport.
 
 ```mermaid
@@ -83,21 +83,21 @@ graph TB
     Node_A <-.->|"gossip / discovery"| Node_C
 ```
 
-!!! info "Public vs. private discovery"
-    **Published** meshes advertise through Nostr discovery. **Private** meshes stay invite-token based: only holders of the token can join.
+!!! info "Publishing is not the same as restricting"
+    **Published** meshes advertise through Nostr discovery. Not publishing a mesh, or keeping the invite token to yourself, **does not make it private**: the token is for connecting, not for authorising. To restrict who gets in you must configure [admission control](https://github.com/Mesh-LLM/mesh-llm/blob/main/mesh/docs/MESHES.md#ownership-and-admission-control) (owner keys and `--trust-policy allowlist`).
 
 ## 📦 Installation
 
 The official installer downloads the release executable. The binary is called `mesh-llm` (`mesh-llm.exe` on Windows).
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Mesh-LLM/mesh-llm/main/install.sh | bash
+curl -fsSL https://meshllm.cloud/install.sh | bash
 ```
 
 On Windows, using PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/Mesh-LLM/mesh-llm/main/install.ps1 | iex
+irm https://meshllm.cloud/install.ps1 | iex
 ```
 
 Then finish the initial configuration:
@@ -114,7 +114,7 @@ mesh-llm setup
     cd mesh-llm
     just build
     ```
-    Requires `just`, `cmake`, Rust and Node.js 24 + npm. CUDA builds need `nvcc`, ROCm builds need ROCm/HIP, and Vulkan builds need Vulkan dev files plus `glslc`. Metal is macOS-only.
+    Requires `just`, `cmake`, Rust and Node.js 24 + npm, plus `sccache` and your platform's fast linker (`mold` on Linux, `lld` on macOS and Windows). CUDA builds need `nvcc`, ROCm builds need ROCm/HIP, and Vulkan builds need Vulkan dev files plus `glslc`. Metal is macOS-only.
 
 To remove the install later, preview the cleanup first:
 
@@ -207,7 +207,7 @@ mesh-llm serve --model hf://meshllm/Qwen3-235B-A22B-UD-Q4_K_XL-layers@<revision>
 
 Every node exposes the same `/v1` API. Requests are routed **by the `model` field** to the peer that can serve that model. That enables a very natural homelab pattern: one machine holds the coding model, another the large generalist, another a multimodal model — and a single endpoint fronts them all.
 
-There is also a **Mixture-of-Agents** gateway: sending `"model": "mesh"` makes the proxy fan the request out to every model available in the mesh in parallel, arbitrate the responses with deterministic logic, and return one OpenAI-compatible reply. It requires at least two distinct models in the mesh.
+With `"model": "mesh"` the mesh picks **one** model that can handle the request. The **Mixture-of-Agents** gateway, which queries several models and arbitrates their answers, is now an [external plugin](https://github.com/Mesh-LLM/moa-plugin) (`mesh-llm plugins install Mesh-LLM/moa-plugin`).
 
 ```bash
 curl http://localhost:9337/v1/chat/completions \
@@ -215,8 +215,8 @@ curl http://localhost:9337/v1/chat/completions \
   -d '{"model":"mesh","messages":[{"role":"user","content":"What is the capital of Japan?"}]}'
 ```
 
-!!! danger "MoA is flagged experimental by the project itself"
-    The official documentation warns that behaviour, routing heuristics, error shapes and tuning knobs for `"model": "mesh"` **may change between versions**. Treat it as a preview; use a specific model id when you need stable semantics.
+!!! danger "Automatic selection is not stable"
+    What `"model": "mesh"` does depends on the models and plugins present in the mesh and **may change between versions**. When you need stable semantics, name a specific model id.
 
 ## ⚡ Speculative decoding
 
@@ -237,7 +237,7 @@ With `auto`, native MTP is tried first for MTP-looking targets, then locally dis
 
 ## 🔒 Security and trust model
 
-Meshes can be created with **immutable requirements** fixed at creation time: minimum node version, protocol generation and release-attestation policy. Changing those requirements derives a new mesh id. Requirement-aware meshes use **signed bootstrap tokens**; private and unrestricted legacy meshes keep the older unsigned invite-token path.
+Meshes can be created with **immutable requirements** fixed at creation time: minimum node version, protocol generation and release-attestation policy. Changing those requirements derives a new mesh id. Requirement-aware meshes use **signed bootstrap tokens**; legacy meshes without requirements keep the older unsigned invite-token path.
 
 !!! danger "Attestation is build provenance, not runtime attestation"
     The documentation is explicit: a signed release attestation proves a peer's binary was published by a trusted release signer. It does **not** prove the remote process is running unmodified code, nor that the host OS or hardware has not been tampered with. Treat peers on a public mesh as untrusted code and untrusted data: whatever inference you send to a peer, that peer can see.
@@ -245,7 +245,7 @@ Meshes can be created with **immutable requirements** fixed at creation time: mi
 Verifying a stamped packaged binary:
 
 ```bash
-cargo run -p xtask -- release-attestation inspect \
+cargo run -p mesh-llm-release-attestation -- inspect \
   --binary <path-to-packaged-mesh-llm> \
   --public-key-file <release-signing-public-key.json>
 ```
@@ -254,8 +254,8 @@ A packaged release binary reports `valid`, an unstamped local or dev build repor
 
 ## 🧪 Realistic use cases
 
-- **Multi-machine homelab**: three heterogeneous boxes (Apple Silicon + an NVIDIA desktop + a mini-PC) joined in a private mesh, serving a 70B+ model via splits that none of them could load alone.
-- **Research team**: each researcher runs `mesh-llm serve --join <token>`; the group shares a private mesh with large and specialised models, and everyone points their scripts at the same `localhost:9337/v1`.
+- **Multi-machine homelab**: three heterogeneous boxes (Apple Silicon + an NVIDIA desktop + a mini-PC) joined in their own mesh, serving a 70B+ model via splits that none of them could load alone.
+- **Research team**: each researcher runs `mesh-llm serve --join <token>`; the group shares a mesh with admission control with large and specialised models, and everyone points their scripts at the same `localhost:9337/v1`.
 - **Thin client node**: a GPU-less laptop uses `mesh-llm client --join <token>` to consume the mesh like a remote API, without data leaving the team's network.
 - **Harvesting idle hours**: desktop machines contribute their GPU to the team mesh outside working hours.
 
@@ -263,7 +263,7 @@ A packaged release binary reports `valid`, an unstamped local or dev build repor
 
 !!! warning "Read this before investing time"
     - **Network latency**: layer splits make activations travel between machines on every token. A gigabit LAN is already noticeable; over WAN or Wi-Fi the degradation is severe. The project defines a dedicated ALPN (`skippy-stage/2`) precisely because that transport is latency-sensitive.
-    - **Maturity**: the project self-describes as experimental. Features like the MoA gateway are marked preview. It is not a stable basis for SLAs.
+    - **Maturity**: the project self-describes as experimental. Features like the MoA gateway have moved to external plugins. It is not a stable basis for SLAs.
     - **Network surface**: a P2P daemon with NAT traversal and relays creates connectivity your network may not expect. On public meshes, your prompts leave your machine.
     - **Peer trust**: there is no remote runtime attestation. On a public mesh, a malicious peer sees the inference traffic you route to it.
     - **Operational complexity**: discovery, tokens, owner policy, stage planning and cross-version compatibility are all moving parts you have to operate.
@@ -272,7 +272,7 @@ A packaged release binary reports `valid`, an unstamped local or dev build repor
 
 - The model you need **fits on a single machine**: use [Ollama](ollama_basics.md) or [llama.cpp](llama_cpp.md) and skip the networking entirely.
 - You need **production throughput with an SLA**: use vLLM on [Kubernetes](despliegue_kubernetes.md) with homogeneous nodes.
-- Your data is **sensitive and you do not control every node**: the public mesh is out; at minimum use a private mesh with tokens and your own nodes.
+- Your data is **sensitive and you do not control every node**: the public mesh is out; at minimum, your own nodes with admission control.
 - You only have **one machine**: there is no mesh to form.
 
 !!! tip "Reporting bugs"
@@ -288,7 +288,7 @@ A packaged release binary reports `valid`, an unstamped local or dev build repor
 
 ## 📚 References
 
-Official sources consulted on 2026-07-18:
+Official sources consulted on 2026-12-26:
 
 - [Mesh LLM — official site](https://meshllm.cloud/)
 - [Official repository: Mesh-LLM/mesh-llm (Apache-2.0)](https://github.com/Mesh-LLM/mesh-llm)

@@ -7,7 +7,8 @@ estimated_time: 88 min
 category: Artificial Intelligence
 status: published
 prerequisites: ["llms_fundamentals", "model_evaluation"]
-updated: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 ---
 
 # Coherence Evaluation in LLMs
@@ -55,6 +56,9 @@ def demonstrate_inconsistency():
 - **Education:** Contradictory information disorients students
 
 ## 📊 Coherence Evaluation Framework
+
+!!! warning "This is a sketch, not a package that runs as-is"
+    Imports are missing (`requests`, `re`) and the `_evaluate_*` methods are spread across classes that `LLMConsistencyEvaluator` does not inherit from. Use it as a design and fill in what you need. The heuristics (word Jaccard, term lists) are very crude.
 
 ### Evaluator Architecture
 
@@ -171,7 +175,7 @@ class LLMConsistencyEvaluator:
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": prompt,
-            "temperature": temperature,
+            "options": {"temperature": temperature},
             "stream": False
         })
         
@@ -899,13 +903,13 @@ comprehensive_report = evaluator.run_comprehensive_evaluation(test_cases)
 print("🎯 LLM COHERENCE REPORT")
 print("=" * 50)
 
-print(".2f")
+print(f"Overall score: {comprehensive_report['overall_consistency_score']:.2f}")
 print()
 
 print("Breakdown by Metric:")
 for metric, score in comprehensive_report['metric_breakdown'].items():
     status = "✅" if score >= 0.8 else "⚠️" if score >= 0.6 else "❌"
-    print(".2f")
+    print(f"  {status} {metric}: {score:.2f}")
 print()
 
 print("📋 Recommendations:")
@@ -972,8 +976,7 @@ class ConsistencyImprovementStrategies:
         return {
             "original_prompt": prompt,
             "improved_prompt": improved_prompt,
-            "applied_strategies": applied_strategies,
-            "expected_improvement": self._estimate_improvement(applied_strategies)
+            "applied_strategies": applied_strategies
         }
     
     def _calibrate_temperature(self, prompt: str) -> tuple:
@@ -1083,41 +1086,10 @@ Neutrality guidelines:
         }
         
         return debiased_prompt, metadata
-    
-    def _estimate_improvement(self, applied_strategies: List[Dict]) -> Dict:
-        """Estimates the expected coherence improvement."""
-        
-        base_improvement = 0
-        
-        for strategy in applied_strategies:
-            strategy_name = strategy["strategy"]
-            
-            # Estimates based on field experience
-            improvements = {
-                "temperature_calibration": 0.15,
-                "prompt_engineering": 0.25,
-                "response_normalization": 0.20,
-                "factual_grounding": 0.30,
-                "bias_mitigation": 0.10
-            }
-            
-            base_improvement += improvements.get(strategy_name, 0)
-        
-        # Cap at a maximum 50% improvement per application
-        estimated_improvement = min(base_improvement, 0.5)
-        
-        return {
-            "estimated_consistency_gain": estimated_improvement,
-            "confidence": 0.7,
-            "factors": [s["strategy"] for s in applied_strategies]
-        }
 ```
 
 ## References
 
-- [Consistency in Language Models](https://arxiv.org/abs/2212.09741)
-- [Bias Detection in LLMs](https://arxiv.org/abs/2305.15056)
-- [Temporal Stability of Models](https://arxiv.org/abs/2306.09435)
 - [OpenAI Evals Framework](https://github.com/openai/evals)
 
 ## 🔄 Next Steps

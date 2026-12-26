@@ -3,12 +3,12 @@ title: "LLaMA.cpp: Compilación, cuantización y benchmarking"
 description: "Guía práctica de llama.cpp: compilación para CPU, CUDA, Metal y Vulkan, formato GGUF y cuantización, uso de llama-cli y llama-server con API compatible OpenAI, y benchmarking con llama-bench"
 keywords: "llama.cpp, llm, gguf, quantization, cuda, metal, vulkan, llama-server, benchmarking"
 tags: ['ai', 'llm', 'quantization']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 14 min
 category: Inteligencia Artificial
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de línea de comandos (Linux/macOS)"
   - "Compilador C/C++ (gcc/clang) y CMake instalados"
@@ -162,7 +162,8 @@ python convert_hf_to_gguf.py ./models/mi-modelo --outfile modelo-f16.gguf --outt
 ./build/bin/llama-cli -m modelo-q4_k_m.gguf \
   -p "Explica qué es Kubernetes en 3 líneas" \
   -n 256 \
-  --no-display-prompt
+  --no-display-prompt \
+  -st
 ```
 
 ### Flags esenciales
@@ -172,7 +173,7 @@ python convert_hf_to_gguf.py ./models/mi-modelo --outfile modelo-f16.gguf --outt
 | `-m` | Ruta al fichero GGUF |
 | `-p` | Prompt de entrada |
 | `-n` | Número máximo de tokens a generar (`-1` = infinito) |
-| `-c` | Tamaño del contexto (por defecto 4096; `0` = el del modelo) |
+| `-c` | Tamaño del contexto (por defecto `0` = el del modelo) |
 | `-ngl` | Capas descargadas a la GPU (*n-gpu-layers*) |
 | `-t` | Número de hilos de CPU |
 | `--temp` | Temperatura de muestreo (0 = determinista) |
@@ -197,9 +198,10 @@ python convert_hf_to_gguf.py ./models/mi-modelo --outfile modelo-f16.gguf --outt
   -m modelo-q4_k_m.gguf \
   -c 8192 \
   -ngl 99 \
-  --host 0.0.0.0 \
   --port 8080
 ```
+
+Escucha solo en `127.0.0.1`. Para exponerlo en la red añade `--host 0.0.0.0` junto con `--api-key`, porque por defecto no pide clave. Sin `--port`, las versiones recientes usan el 9931 (antes, 8080).
 
 ### Llamar al endpoint de chat (OpenAI-compatible)
 
@@ -251,14 +253,7 @@ print(resp.choices[0].message.content)
 ./build/bin/llama-bench -m modelo-q4_k_m.gguf -ngl 0,20,40,99
 ```
 
-Salida típica (resumida):
-
-```
-| model            | size   | backend | ngl | test  |    t/s |
-| ---------------- | ------ | ------- | --- | ----- | ------ |
-| llama 7B Q4_K_M  | 3.8GiB | CUDA    |  99 | pp512 | 2450.3 |
-| llama 7B Q4_K_M  | 3.8GiB | CUDA    |  99 | tg128 |  118.7 |
-```
+La salida es una tabla con el modelo, el backend, las capas en GPU, la prueba (`pp` o `tg`) y los tokens por segundo (`t/s`).
 
 !!! tip "Compara peras con peras"
     Para comparar cuantizaciones o backends, fija siempre los mismos `-p` y `-n`. Repite (`-r 5`) para promediar y reducir ruido.

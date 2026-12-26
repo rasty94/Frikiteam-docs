@@ -3,8 +3,8 @@ title: "Upgrade Proxmox VE 8 to Proxmox VE 9 (Debian 13 Trixie)"
 description: "How to upgrade Proxmox VE 8 to Proxmox VE 9 (Debian 13 Trixie) safely: pre-checks, pve8to9, and post-upgrade verification."
 tags: ['documentation', 'proxmox', 'virtualization', 'migration', 'linux']
 category: General
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: advanced
 status: published
 estimated_time: 3 min
@@ -24,6 +24,9 @@ prerequisites: ["Basic DevOps knowledge"]
 - **Kernel and packages updated** in PVE 8: `apt update && apt full-upgrade -y` and reboot
 - **CPU/BIOS/firmware versions** up to date if applicable (especially for ZFS)
 - **Maintenance window**: planned; service interruption likely
+- **Starting version**: PVE 8.4.1 or later on every node. PVE 8 [has been unsupported since August 2026](https://pve.proxmox.com/wiki/FAQ)
+- **Hyper-converged Ceph**: on Ceph 19.2 Squid before you start
+- **`pve8to9 --full`** with no pending errors; run it again after each fix and after upgrading
 
 ## 2) Preparation in PVE 8 (Bookworm)
 
@@ -43,24 +46,25 @@ apt update
 
 ## 3) Switch to Proxmox 9 repos (Trixie)
 
-Create keyring and `trixie` repos:
+Add the PVE 9 repository in deb822 format, as the [official guide](https://pve.proxmox.com/wiki/Upgrade_from_8_to_9) does. This is `pve-no-subscription`; with a subscription, use the `enterprise` one from the guide:
 
 ```bash
-install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://enterprise.proxmox.com/debian/proxmox-release-trixie.gpg > /etc/apt/keyrings/proxmox-release.gpg
-
-cat >/etc/apt/sources.list.d/pve-no-subscription.list <<'EOF'
-deb [signed-by=/etc/apt/keyrings/proxmox-release.gpg] http://download.proxmox.com/debian/pve trixie pve-no-subscription
+cat > /etc/apt/sources.list.d/proxmox.sources << EOF
+Types: deb
+URIs: http://download.proxmox.com/debian/pve
+Suites: trixie
+Components: pve-no-subscription
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
 EOF
 ```
 
-Adjust other repos to `trixie` (Debian base):
+Move the Debian base repositories to `trixie`:
 
 ```bash
-sed -ri 's/bookworm/trixie/g' /etc/apt/sources.list
+sed -i 's/bookworm/trixie/g' /etc/apt/sources.list
 ```
 
-Review files in `/etc/apt/sources.list.d/` and remove/adjust old entries.
+Check `/etc/apt/sources.list.d/`: delete the old PVE 8 entry, adapt or comment out the other Bookworm entries (including Ceph, which the official guide moves to `ceph-squid` for Trixie) and verify the result with `apt update` and `apt policy`.
 
 ## 4) Perform the major upgrade
 
@@ -129,7 +133,7 @@ apt -o APT::Get::Trivial-Only=true dist-upgrade
 apt-mark showhold || true
 
 # Clean obsolete packages
-autoremove --purge -y || true
+apt autoremove --purge
 apt clean
 ```
 

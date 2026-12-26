@@ -2,8 +2,8 @@
 title: Secrets Management
 description: "How to manage secrets in DevOps without committing credentials to Git: Vault, SOPS, encrypted variables and safe rotation."
 tags: ['cybersecurity', 'secrets', 'kubernetes', 'devops']
-updated: 2026-01-24
-last_reviewed: 2026-01-25
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Cybersecurity
 status: published
@@ -26,7 +26,7 @@ This guide compares secrets management options in DevOps: HashiCorp Vault, AWS S
 
 ### HashiCorp Vault
 
-Vault is an open-source, central secrets manager with encryption, auditing, and automatic rotation.
+Vault is a central secrets manager with encryption, auditing, and automatic rotation. Since version 1.15 it is licensed under [BSL 1.1](https://github.com/hashicorp/vault/blob/main/LICENSE), which is no longer open source.
 
 #### Features
 - **Secret engines:** KV, databases, cloud providers.
@@ -40,7 +40,7 @@ Vault is an open-source, central secrets manager with encryption, auditing, and 
 helm repo add hashicorp https://helm.releases.hashicorp.com
 helm install vault hashicorp/vault
 
-wget https://releases.hashicorp.com/vault/1.15.0/vault_1.15.0_linux_amd64.zip
+wget https://releases.hashicorp.com/vault/2.2.3/vault_2.2.3_linux_amd64.zip
 unzip vault_*.zip
 sudo mv vault /usr/local/bin/
 ```
@@ -48,7 +48,9 @@ sudo mv vault /usr/local/bin/
 #### Basic Usage
 
 ```bash
+# Test server: in memory, no TLS. Leave it running and use another terminal
 vault server -dev
+export VAULT_ADDR='http://127.0.0.1:8200'
 vault kv put secret/myapp db_password="supersecret"
 vault kv get secret/myapp
 ```
@@ -63,6 +65,7 @@ metadata:
 spec:
   vaultAuthRef: vault-auth
   mount: secret
+  type: kv-v2
   path: myapp
   destination:
     create: true
@@ -103,7 +106,7 @@ Native K8s resource for sensitive data.
 #### Limitations
 - Not encrypted at rest in etcd by default.
 - Access via RBAC, but limited auditing.
-- Best for low-sensitivity data or when paired with external managers.
+- Enable [encryption at rest](https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/) and restrict who can read them with RBAC, or use an external manager.
 
 #### Example
 
@@ -122,10 +125,10 @@ data:
 
 | Aspect | Vault | AWS Secrets Manager | K8s Secrets |
 |--------|-------|---------------------|-------------|
-| Cost | Free (open source) | Pay-per-use | Free |
+| Cost | Free Community edition (BSL) | Pay-per-use | Free |
 | Scalability | High | High | Medium |
 | Cloud integration | Good | Excellent (AWS) | Good |
-| Auditing | Advanced | Basic | Limited |
+| Auditing | Advanced | Via CloudTrail | Limited |
 | Complexity | High | Low | Medium |
 
 ## Best Practices
@@ -140,10 +143,9 @@ data:
 
 ```mermaid
 graph TD
-    A[App] --> B[External Secrets Operator]
-    B --> C[Vault/AWS SM]
-    C --> D[Secret Store]
-    D --> E[K8s Secret]
+    C[Vault/AWS SM] --> B[External Secrets Operator]
+    B --> E[K8s Secret]
+    E --> A[App]
 ```
 
 ## References

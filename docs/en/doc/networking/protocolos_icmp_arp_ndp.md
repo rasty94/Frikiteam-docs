@@ -3,8 +3,8 @@ title: "ICMP/ARP/NDP Protocols"
 description: Key differences between IPv4 (ARP) and IPv6 (NDP) and ICMP message types for diagnostics.
 tags: ['networking', 'troubleshooting']
 
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: advanced
 category: Networking
 status: published
@@ -57,16 +57,16 @@ ICMP carries control and error messages between IP devices. It is an integral pa
 ping 192.168.1.1
 
 # Ping with a specific size
-ping -s 1472 192.168.1.1  # To detect MTU
+ping -M do -s 1472 192.168.1.1  # To detect MTU
 
-# Continuous ping
+# Continuous ping (Windows; Linux pings continuously by default)
 ping -t 192.168.1.1
 ```
 
 #### Traceroute (TTL Exceeded)
 ```bash
 # Traceroute using ICMP
-traceroute 8.8.8.8
+sudo traceroute -I 8.8.8.8
 
 # Windows tracert
 tracert 8.8.8.8
@@ -114,7 +114,7 @@ arp -s 192.168.1.1 aa:bb:cc:dd:ee:ff
 - **ARP Reply (2):** Resolution reply
 - **RARP Request (3):** Reverse ARP (obsolete)
 - **RARP Reply (4):** Reverse ARP reply
-- **ARP Announcement (8):** Gratuitous announcement (gratuitous ARP)
+- **Gratuitous ARP:** has no opcode of its own, it uses a Request or a Reply
 
 ### Gratuitous ARP
 
@@ -165,7 +165,7 @@ Router discovery:
 radvdump
 
 # Configure RA on the router
-radvd -d  # Debug mode
+radvd -d 5 -n  # Debug mode
 ```
 
 #### Redirect
@@ -199,7 +199,7 @@ Address conflict prevention:
 #### ARP Spoofing/Poisoning
 - Attacker sends forged ARP replies
 - Redirects traffic through their machine
-- **Mitigation:** ARP inspection, certificates
+- **Mitigation:** DHCP snooping and Dynamic ARP Inspection on the switch
 
 #### ICMP Attacks
 - **Smurf:** Amplification using broadcast
@@ -209,7 +209,7 @@ Address conflict prevention:
 #### NDP Attacks
 - **NDP Spoofing:** Similar to ARP poisoning
 - **RA Spoofing:** Fake router advertisement
-- **Mitigation:** RA Guard, DHCPv6 with authentication
+- **Mitigation:** RA Guard on the switch
 
 ### Best Practices
 
@@ -220,6 +220,7 @@ sysctl -w net.ipv4.conf.all.accept_redirects=0
 
 # Rate limiting ICMP
 iptables -A INPUT -p icmp --icmp-type echo-request -m limit --limit 1/s -j ACCEPT
+iptables -A INPUT -p icmp --icmp-type echo-request -j DROP
 ```
 
 #### Monitoring
@@ -228,7 +229,7 @@ iptables -A INPUT -p icmp --icmp-type echo-request -m limit --limit 1/s -j ACCEP
 arpwatch
 
 # Detect ARP spoofing
-arpspoof -i eth0 192.168.1.1 192.168.1.2
+tcpdump -n -i eth0 arp
 ```
 
 ## Diagnostic Tools

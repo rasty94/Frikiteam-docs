@@ -7,7 +7,8 @@ estimated_time: 107 min
 category: Artificial Intelligence
 status: published
 prerequisites: ["llms_fundamentals", "ollama_basics", "model_evaluation"]
-updated: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 ---
 
 # Basic LLM Fine-tuning
@@ -73,7 +74,7 @@ class FineTuningConfig:
     """Full configuration for fine-tuning."""
     
     # Base model
-    base_model_name: str = "microsoft/DialoGPT-medium"
+    base_model_name: str = "Qwen/Qwen2.5-0.5B-Instruct"
     
     # Data
     train_data_path: str = "data/train.jsonl"
@@ -180,6 +181,7 @@ class LLMFineTuner:
         # Enable gradient checkpointing
         if self.config.use_gradient_checkpointing:
             self.model.gradient_checkpointing_enable()
+            self.model.enable_input_require_grads()  # needed with LoRA
     
     def _apply_lora(self):
         """Applies LoRA for efficient fine-tuning."""
@@ -201,6 +203,8 @@ class LLMFineTuner:
     def setup_training(self, dataset: DatasetDict):
         """Sets up the training run."""
         
+        self.test_dataset = dataset["test"]
+        
         print("⚙️ Setting up training...")
         
         # Data collator
@@ -221,7 +225,7 @@ class LLMFineTuner:
             logging_steps=self.config.logging_steps,
             save_steps=self.config.save_steps,
             eval_steps=self.config.eval_steps,
-            evaluation_strategy="steps",
+            eval_strategy="steps",
             save_strategy="steps",
             load_best_model_at_end=True,
             metric_for_best_model="eval_loss",
@@ -238,8 +242,7 @@ class LLMFineTuner:
             args=training_args,
             train_dataset=dataset["train"],
             eval_dataset=dataset["eval"],
-            data_collator=data_collator,
-            compute_metrics=self._compute_metrics
+            data_collator=data_collator
         )
     
     def train(self):
@@ -254,7 +257,7 @@ class LLMFineTuner:
         self._save_model()
         
         # Evaluate on the test set
-        test_results = self.trainer.evaluate(dataset["test"])
+        test_results = self.trainer.evaluate(self.test_dataset)
         
         print("✅ Fine-tuning complete!")
         print(f"Final results: {test_results}")
@@ -699,7 +702,7 @@ class DataPreparationPipeline:
 
 ```python
 class LoRAFineTuner:
-    def __init__(self, model_name: str = "microsoft/DialoGPT-medium"):
+    def __init__(self, model_name: str = "Qwen/Qwen2.5-0.5B-Instruct"):
         self.model_name = model_name
         self.lora_config = None
         
@@ -767,7 +770,7 @@ class LoRAFineTuner:
         return merged_model
 ```
 
-### Quantization-Aware Training (QAT)
+### Fine-tuning a quantized model (QLoRA)
 
 ```python
 class QuantizedFineTuner:
@@ -805,22 +808,6 @@ class QuantizedFineTuner:
         )
         
         return quantized_model
-    
-    def prepare_for_qat(self, model):
-        """
-        Prepares the model for Quantization-Aware Training.
-        
-        Args:
-            model: Model to prepare
-            
-        Returns:
-            Model ready for QAT
-        """
-        
-        # QAT-specific configuration would go here
-        # For simplicity, we return the model as is
-        
-        return model
 ```
 
 ## 📈 Evaluation and Validation
@@ -1141,7 +1128,7 @@ class ModelDeployer:
         """Deploys in a Docker container."""
         
         dockerfile_content = f"""
-FROM python:3.9-slim
+FROM python:3.12-slim
 
 WORKDIR /app
 
@@ -1235,6 +1222,7 @@ class ModelMonitor:
     def _measure_accuracy(self) -> float:
         """Measures task accuracy."""
         
+        # Hard-coded placeholder: replace with a real evaluation
         return 0.85  # percentage
     
     def _detect_drift(self) -> Dict[str, Any]:
@@ -1277,7 +1265,7 @@ class ModelMonitor:
 ```python
 # Full configuration
 config = FineTuningConfig(
-    base_model_name="microsoft/DialoGPT-medium",
+    base_model_name="Qwen/Qwen2.5-0.5B-Instruct",
     train_data_path="data/technical_support_train.jsonl",
     eval_data_path="data/technical_support_eval.jsonl", 
     test_data_path="data/technical_support_test.jsonl",

@@ -3,12 +3,12 @@ title: Docker - Contenedores
 description: Guía básica de Docker para principiantes, incluyendo conceptos fundamentales y comandos básicos.
 keywords: docker, contenedores, imágenes, dockerfile, comandos
 tags: ['docker', 'containers', 'virtualization']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: beginner
 estimated_time: 5 min
 category: Contenedores
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Ninguno"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -23,7 +23,6 @@ Docker es una plataforma de contenedores que permite empaquetar aplicaciones y s
 ¿Nuevo en Docker? Comienza aquí:
 
 - **[Tutorial oficial: Get started](https://docs.docker.com/get-started/)** - Tu primer contenedor en minutos
-- **[Play with Docker](https://labs.play-with-docker.com/)** - Entorno interactivo online gratuito
 
 ## Conceptos fundamentales
 
@@ -38,7 +37,7 @@ Un Dockerfile es un script que contiene instrucciones para construir una imagen.
 
 ```dockerfile
 # Dockerfile de ejemplo
-FROM ubuntu:20.04
+FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y nginx
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
@@ -79,14 +78,13 @@ Docker Compose permite definir y ejecutar aplicaciones multi-contenedor.
 
 ```yaml
 # docker-compose.yml
-version: '3.8'
 services:
   web:
     build: .
     ports:
       - "8080:80"
   db:
-    image: postgres:13
+    image: postgres:18
     environment:
       POSTGRES_DB: myapp
       POSTGRES_USER: user
@@ -161,5 +159,4 @@ En las siguientes secciones exploraremos:
 !!! warning "¿Problemas con Docker?"
   Revisa nuestra **[sección de troubleshooting](../../troubleshooting.md)** para soluciones a errores comunes.
 - [Tutorial oficial: Get started](https://docs.docker.com/get-started/)
-- [Play with Docker](https://labs.play-with-docker.com/)
 - [Docker vs Kubernetes vs Máquinas Virtuales: Una Comparación Curiosa](../curiosidades/docker_kubernetes_vm_comparison.md)

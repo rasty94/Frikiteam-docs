@@ -3,8 +3,8 @@ title: "PTR Records and Reverse Zones"
 description: How reverse lookups (in-addr.arpa) work and their importance for IP reputation.
 tags: ['networking']
 
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
 status: published
@@ -183,9 +183,8 @@ dig TXT dkim._domainkey.example.com
 
 ### Anti-spam Filters
 
-- **Hotmail/Outlook:** Requires a valid PTR
-- **Gmail:** Uses PTR as a reputation factor
-- **Spamhaus:** Lists IPs without a valid PTR
+- **Gmail:** [requires valid forward and reverse DNS](https://support.google.com/a/answer/81126) for sending IPs, from all senders
+- **Yahoo:** [asks for the same](https://senders.yahooinc.com/best-practices/)
 
 ### Best Practices
 
@@ -201,7 +200,7 @@ dig TXT dkim._domainkey.example.com
 #### host command
 ```bash
 host 192.168.1.1
-# Should return: 192.168.1.1.in-addr.arpa domain name pointer mail.example.com
+# Should return: 1.1.168.192.in-addr.arpa domain name pointer mail.example.com
 ```
 
 #### Dig
@@ -233,9 +232,6 @@ nslookup
 ;; AUTHORITY SECTION:
 1.168.192.in-addr.arpa. 86400 IN NS ns1.isp.com.
 ```
-
-#### 3. Inconsistent TTL
-A PTR with a TTL different from the A record can cause caching problems.
 
 ### Monitoring Scripts
 

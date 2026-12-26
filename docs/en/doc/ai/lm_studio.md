@@ -3,12 +3,12 @@ title: "LM Studio: local LLMs with a graphical interface"
 description: "Practical guide to LM Studio: installation, downloading and managing models, configuring context length and GPU offload, a local OpenAI-compatible API server, and the lms CLI"
 keywords: "lm studio, llm, local models, gguf, mlx, openai api, lms cli, gpu offload"
 tags: ['ai', 'llm']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 6 min
 category: Artificial Intelligence
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "A machine with at least 8 GB of RAM (16 GB recommended)"
   - "Basic understanding of LLMs (see LLM Fundamentals)"
@@ -46,8 +46,8 @@ Download the installer from the official site and follow the wizard:
 ```
 
 - **Windows**: `.exe` installer (requires Windows 10/11, preferably with AVX2 support).
-- **macOS**: `.dmg` for Apple Silicon (M1/M2/M3/M4) — leverages MLX and unified memory.
-- **Linux**: `AppImage` (x64 with AVX2).
+- **macOS**: `.dmg` for Apple Silicon (M1/M2/M3/M4) — leverages MLX and unified memory. Requires macOS 14 or later; Intel Macs are not supported.
+- **Linux**: `AppImage` (x64 or ARM64; Ubuntu 20.04 or later).
 
 !!! warning "CPU requirement"
     LM Studio needs **AVX2** instructions on x86. On older machines without AVX2 it will not start; in that case use a custom-built [llama.cpp](llama_cpp.md).
@@ -134,17 +134,15 @@ print(resp.choices[0].message.content)
 
 Available endpoints: `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings` and `/v1/models`.
 
+!!! warning "No authentication by default"
+    If you serve on the network (`lms server start --bind 0.0.0.0` or *Serve on Local Network*), enable [API tokens](https://lmstudio.ai/docs/developer/core/authentication) first.
+
 !!! info "Drop-in compatibility"
     Just like llama.cpp's [llama-server](llama_cpp.md), any tool that speaks the OpenAI API works by changing only `base_url`. To change the port: `1234` is LM Studio's default.
 
 ## 🖥️ The `lms` CLI: automation from the terminal
 
-LM Studio ships `lms`, a CLI for scripting and CI. First, enable it:
-
-```bash
-# Register the lms command on the PATH (once)
-npx lmstudio install-cli
-```
+`lms` is LM Studio's CLI for scripting and CI. It ships with the application: open it at least once before using it.
 
 ```bash
 # List downloaded models

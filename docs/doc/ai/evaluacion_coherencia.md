@@ -7,7 +7,8 @@ estimated_time: 88 min
 category: Inteligencia Artificial
 status: published
 prerequisites: ["llms_fundamentals", "model_evaluation"]
-updated: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 ---
 
 # Evaluación de Coherencia en LLMs
@@ -55,6 +56,9 @@ def demonstrate_inconsistency():
 - **Educación:** Información contradictoria desorienta estudiantes
 
 ## 📊 Framework de Evaluación de Coherencia
+
+!!! warning "Es un esquema, no un paquete que funcione tal cual"
+    Faltan imports (`requests`, `re`) y los métodos `_evaluate_*` están repartidos en clases que `LLMConsistencyEvaluator` no hereda. Úsalo como diseño y completa lo que necesites. Las heurísticas (Jaccard de palabras, listas de términos) son muy toscas.
 
 ### Arquitectura del Evaluador
 
@@ -171,7 +175,7 @@ class LLMConsistencyEvaluator:
         response = requests.post(self.ollama_url, json={
             "model": self.model,
             "prompt": prompt,
-            "temperature": temperature,
+            "options": {"temperature": temperature},
             "stream": False
         })
         
@@ -899,13 +903,13 @@ comprehensive_report = evaluator.run_comprehensive_evaluation(test_cases)
 print("🎯 REPORTE DE COHERENCIA LLM")
 print("=" * 50)
 
-print(".2f")
+print(f"Puntuación global: {comprehensive_report['overall_consistency_score']:.2f}")
 print()
 
 print("Desglose por Métrica:")
 for metric, score in comprehensive_report['metric_breakdown'].items():
     status = "✅" if score >= 0.8 else "⚠️" if score >= 0.6 else "❌"
-    print(".2f")
+    print(f"  {status} {metric}: {score:.2f}")
 print()
 
 print("📋 Recomendaciones:")
@@ -972,8 +976,7 @@ class ConsistencyImprovementStrategies:
         return {
             "original_prompt": prompt,
             "improved_prompt": improved_prompt,
-            "applied_strategies": applied_strategies,
-            "expected_improvement": self._estimate_improvement(applied_strategies)
+            "applied_strategies": applied_strategies
         }
     
     def _calibrate_temperature(self, prompt: str) -> tuple:
@@ -1083,41 +1086,10 @@ Directrices de neutralidad:
         }
         
         return debiased_prompt, metadata
-    
-    def _estimate_improvement(self, applied_strategies: List[Dict]) -> Dict:
-        """Estima mejora esperada en coherencia."""
-        
-        base_improvement = 0
-        
-        for strategy in applied_strategies:
-            strategy_name = strategy["strategy"]
-            
-            # Estimaciones basadas en experiencia
-            improvements = {
-                "temperature_calibration": 0.15,
-                "prompt_engineering": 0.25,
-                "response_normalization": 0.20,
-                "factual_grounding": 0.30,
-                "bias_mitigation": 0.10
-            }
-            
-            base_improvement += improvements.get(strategy_name, 0)
-        
-        # Limitar a 50% mejora máxima por aplicación
-        estimated_improvement = min(base_improvement, 0.5)
-        
-        return {
-            "estimated_consistency_gain": estimated_improvement,
-            "confidence": 0.7,
-            "factors": [s["strategy"] for s in applied_strategies]
-        }
 ```
 
 ## Referencias
 
-- [Consistency in Language Models](https://arxiv.org/abs/2212.09741)
-- [Bias Detection in LLMs](https://arxiv.org/abs/2305.15056)
-- [Temporal Stability of Models](https://arxiv.org/abs/2306.09435)
 - [OpenAI Evals Framework](https://github.com/openai/evals)
 
 ## 🔄 Próximos Pasos

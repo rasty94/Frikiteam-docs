@@ -4,12 +4,12 @@ description: "Declarative GitOps for Kubernetes with ArgoCD: installation, repos
 keywords: "argocd, gitops, kubernetes, ci-cd, kustomize, helm, synchronization, rbac"
 tags: ['ci-cd', 'gitops', 'argocd', 'kubernetes']
 
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: beginner
 category: DevOps
 status: published
 estimated_time: 9 min
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["None"]
 ---
 
@@ -41,7 +41,7 @@ ArgoCD is a declarative, GitOps continuous delivery tool for Kubernetes. It sync
 kubectl create namespace argocd
 
 # Install ArgoCD
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 
 # Access the UI (port-forward)
 kubectl port-forward svc/argocd-server -n argocd 8080:443
@@ -170,18 +170,19 @@ GitHub → Settings → Webhooks → Add webhook:
 2. **Use Kustomize or Helm for overlays**:
    ```yaml
    # kustomization.yaml
-   bases:
+   resources:
    - ../../base
-   patchesStrategicMerge:
-   - replicas.yaml
+   patches:
+   - path: replicas.yaml
    ```
 
 3. **Implement RBAC**:
    ```yaml
-   apiVersion: v1
+   apiVersion: argoproj.io/v1alpha1
    kind: AppProject
    metadata:
      name: staging
+     namespace: argocd
    spec:
      sourceRepos:
      - 'https://github.com/myorg/*'
@@ -221,12 +222,7 @@ destinations:
 
 ### Notifications (Slack Example)
 
-```bash
-# Install Notifications extension
-kubectl apply -f https://raw.githubusercontent.com/argoproj-labs/argocd-notifications/release-1.0/manifests/install.yaml
-
-# Configure Slack integration (see ArgoCD docs)
-```
+Since Argo CD 2.3 notifications ship with the installation: there is nothing extra to install. They are configured in the `argocd-notifications-cm` ConfigMap and the Slack token goes in the `argocd-notifications-secret` Secret ([documentation](https://argo-cd.readthedocs.io/en/stable/operator-manual/notifications/)).
 
 ## See Also
 

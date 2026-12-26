@@ -2,12 +2,12 @@
 title: Tablas de Puertos Comunes
 tags: ['networking']
 description: Lista de puertos TCP/UDP estándar y servicios asociados (ej. 22 SSH, 443 HTTPS, 53 DNS).
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 9 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -48,7 +48,7 @@ Esta guía proporciona una referencia completa de los puertos TCP/UDP más comun
 |--------|-----------|----------|-------------|
 | 53 | TCP/UDP | DNS | Domain Name System |
 | 5353 | UDP | mDNS | Multicast DNS (Bonjour) |
-| 5355 | TCP | LLMNR | Link-Local Multicast Name Resolution |
+| 5355 | TCP/UDP | LLMNR | Link-Local Multicast Name Resolution |
 
 ### Servicios de Autenticación y Seguridad
 
@@ -138,7 +138,6 @@ Esta guía proporciona una referencia completa de los puertos TCP/UDP más comun
 | 199 | TCP | SNMP Multiplex | SNMP multiplexing |
 | 10050 | TCP | Zabbix Agent | Zabbix monitoring agent |
 | 10051 | TCP | Zabbix Server | Zabbix server |
-| 24224 | TCP | Zabbix Proxy | Zabbix proxy |
 | 5666 | TCP | NRPE | Nagios Remote Plugin Executor |
 | 6556 | TCP | Checkmk | Checkmk monitoring |
 
@@ -172,10 +171,7 @@ Esta guía proporciona una referencia completa de los puertos TCP/UDP más comun
 
 | Puerto | Protocolo | Servicio | Descripción |
 |--------|-----------|----------|-------------|
-| 50000-50099 | TCP | SAP | SAP Dispatcher ports |
-| 54321 | TCP | PostgreSQL | PostgreSQL alternativo |
-| 55000 | TCP | Oracle | Oracle Listener |
-| 60000-61000 | TCP | X11 | X Window System |
+| 6000-6063 | TCP | X11 | X Window System |
 
 ## Puertos por Protocolo
 
@@ -223,7 +219,7 @@ nmap -p 1-1000 example.com
 # Ver servicios por puerto
 lsof -i :80
 
-# Ver tabla de rutas de puertos
+# Lista local de puertos y nombres de servicio
 cat /etc/services | grep -E "^[0-9]"
 ```
 
@@ -240,7 +236,7 @@ echo "Verificando puertos en $HOST..."
 
 for port in "${PORTS[@]}"; do
     if nc -z -w5 $HOST $port 2>/dev/null; then
-        service=$(grep "^$port/" /etc/services | head -1 | awk '{print $1}')
+        service=$(awk -v p="$port/tcp" '$2 == p {print $1; exit}' /etc/services)
         echo "✓ Puerto $port abierto ($service)"
     else
         echo "✗ Puerto $port cerrado"

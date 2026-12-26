@@ -3,12 +3,12 @@ title: "OpenStack Guide: Complete Cloud Platform Overview"
 tags: ['openstack', 'virtualization']
 description: "Comprehensive guide to OpenStack, the open-source cloud computing platform. Learn about modules, deployments, use cases, and resources for building private and public clouds."
 keywords: OpenStack, cloud computing, Nova, Neutron, Cinder, Swift, Glance, Keystone, Horizon, Heat, Ceilometer, IaaS, PaaS, private cloud, public cloud, infrastructure as a service
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: beginner
 estimated_time: 7 min
 category: Cloud Computing
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Ninguno"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -51,10 +51,10 @@ OpenStack es una solución poderosa y flexible para la gestión de infraestructu
 
 Existen varias distribuciones y métodos de despliegue de OpenStack, cada una con sus propias características y ventajas. Algunas de las más populares son:
 
-- **Red Hat OpenStack Platform**: Una distribución comercial de OpenStack ofrecida por Red Hat, que incluye soporte y servicios adicionales. Es conocida por su estabilidad y soporte empresarial.
+- **Red Hat OpenStack Services on OpenShift**: la distribución comercial de Red Hat, sucesora de Red Hat OpenStack Platform. Ejecuta el plano de control sobre OpenShift.
 - **Mirantis OpenStack**: Ofrecida por Mirantis, esta distribución se centra en la facilidad de uso y la flexibilidad, proporcionando herramientas avanzadas para la gestión y el despliegue de OpenStack.
 - **Canonical OpenStack**: Distribuida por Canonical, la empresa detrás de Ubuntu. Esta versión de OpenStack está optimizada para funcionar con Ubuntu y ofrece integración con otras herramientas de Canonical.
-- **SUSE OpenStack Cloud**: Una distribución de OpenStack ofrecida por SUSE, que se enfoca en la facilidad de uso y la integración con otras soluciones de SUSE.
+- **SUSE OpenStack Cloud**: descontinuada; el soporte general de su última versión (la 9) [terminó en abril de 2022](https://www.suse.com/lifecycle/).
 - **OpenStack-Ansible**: Un método de despliegue que utiliza Ansible para automatizar la instalación y configuración de OpenStack. Es ideal para aquellos que prefieren una solución basada en Ansible.
 - **Kolla-Ansible**: Utiliza contenedores Docker y Ansible para desplegar OpenStack. Es conocido por su flexibilidad y capacidad para gestionar despliegues complejos.
 - **DevStack**: Una herramienta de despliegue rápida y sencilla para desarrolladores que desean probar y desarrollar sobre OpenStack. No está destinada para entornos de producción, pero es excelente para pruebas y desarrollo.
@@ -107,7 +107,7 @@ Estos casos de uso demuestran la versatilidad y capacidad de OpenStack para adap
 *Video: OpenStack desde cero - Plataforma de nube completa*
 
 - **Reddit:** [r/openstack](https://www.reddit.com/r/openstack/)
-- **IRC:** #openstack en freenode
+- **IRC:** #openstack en OFTC
 - **Foros oficiales:** [ask.openstack.org](https://ask.openstack.org/)
 
 ### Casos de uso destacados

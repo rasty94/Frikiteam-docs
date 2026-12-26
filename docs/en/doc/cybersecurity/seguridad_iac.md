@@ -3,12 +3,12 @@ title: "IaC Security (Checkov and TFLint)"
 description: "Practical guide to scanning Infrastructure as Code (Terraform, Ansible, Kubernetes, Dockerfile) with Checkov and TFLint to catch misconfigurations and shift security left in pre-commit and CI/CD."
 keywords: [iac security, checkov, tflint, terraform, ansible, devsecops, misconfiguration, shift-left]
 tags: ['cybersecurity', 'devops', 'terraform', 'ansible', 'devsecops']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 19 min
 category: Cybersecurity
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Terraform/Ansible knowledge"
   - "CI/CD fundamentals"
@@ -23,7 +23,7 @@ Writing infrastructure as code (IaC) is convenient, repeatable and versionable. 
 ## Prerequisites
 
 - Terraform and/or Ansible installed and a repository with IaC code.
-- Python 3.8+ (for Checkov) and `pip`.
+- Python 3.10+ (for Checkov) and `pip`.
 - Familiarity with CI/CD pipelines (GitHub Actions).
 
 ## What is IaC scanning and why it matters
@@ -137,6 +137,11 @@ resource "aws_s3_bucket_public_access_block" "data" {
   restrict_public_buckets = true
 }
 
+# Separate bucket for the access logs
+resource "aws_s3_bucket" "logs" {
+  bucket = "frikiteam-data-logs"
+}
+
 resource "aws_s3_bucket_logging" "data" {
   bucket        = aws_s3_bucket.data.id
   target_bucket = aws_s3_bucket.logs.id
@@ -156,7 +161,7 @@ Insecure playbook:
     validate_certs: no                    # TLS verification disabled
 ```
 
-Checkov will flag `CKV2_ANSIBLE_1` (HTTP instead of HTTPS) and the disabled certificate verification. The fix is to use `https://` and `validate_certs: yes`.
+Checkov will flag `CKV2_ANSIBLE_2` (`get_url` over HTTP) and `CKV_ANSIBLE_2` (certificate verification disabled). The fix is to use `https://` and `validate_certs: yes`.
 
 ## TFLint
 
@@ -165,11 +170,13 @@ Checkov will flag `CKV2_ANSIBLE_1` (HTTP instead of HTTPS) and the disabled cert
 ### Installation
 
 ```bash
-# Official script
-curl -s https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
+# Linux (amd64): binary from the latest release
+curl -sSLO https://github.com/terraform-linters/tflint/releases/latest/download/tflint_linux_amd64.zip
+unzip tflint_linux_amd64.zip
+sudo install -m 755 tflint /usr/local/bin/
 
 # Homebrew (macOS)
-brew install tflint
+brew install --cask terraform-linters/tap/tflint
 
 # Verify
 tflint --version
@@ -182,13 +189,13 @@ Create a `.tflint.hcl` file at the project root:
 ```hcl
 plugin "aws" {
   enabled = true
-  version = "0.34.0"
+  version = "0.50.0"
   source  = "github.com/terraform-linters/tflint-ruleset-aws"
 }
 
 plugin "azurerm" {
   enabled = true
-  version = "0.27.0"
+  version = "0.33.0"
   source  = "github.com/terraform-linters/tflint-ruleset-azurerm"
 }
 
@@ -235,15 +242,20 @@ Install [pre-commit](https://pre-commit.com/) (`pip install pre-commit`) and cre
 ```yaml
 repos:
   - repo: https://github.com/bridgecrewio/checkov
-    rev: 3.2.0
+    rev: 3.4.16
     hooks:
       - id: checkov
         args: ["--framework", "terraform", "--framework", "ansible", "--quiet"]
 
-  - repo: https://github.com/terraform-linters/tflint
-    rev: v0.53.0
+  # TFLint ships no hook of its own: call the installed binary
+  - repo: local
     hooks:
       - id: tflint
+        name: tflint
+        entry: tflint --recursive
+        language: system
+        files: \.tf$
+        pass_filenames: false
 ```
 
 ```bash
@@ -268,6 +280,10 @@ on:
       - "**/*.yml"
       - "**/*.yaml"
 
+permissions:
+  contents: read
+  security-events: write
+
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -284,15 +300,15 @@ jobs:
           soft_fail: false        # fail the job on findings
 
       - name: Upload SARIF to Code Scanning
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: results.sarif
 
       - name: TFLint
-        uses: terraform-linters/setup-tflint@v4
+        uses: terraform-linters/setup-tflint@v6
         with:
-          tflint_version: v0.53.0
+          tflint_version: v0.66.0
       - run: |
           tflint --init
           tflint --recursive --format compact
@@ -312,7 +328,7 @@ jobs:
 | Dockerfile               | Yes                | No                     | No                     | Yes                |
 | Provider rules (AWS/Azure) | Via policies     | Yes (plugins)          | Via rules              | Via policies       |
 | Custom policy            | Python / YAML      | TFLint rules           | Rego (custom)          | Rego (OPA)         |
-| Project status           | Active             | Active                 | Merged into Trivy      | Active             |
+| Project status           | Active             | Active                 | Merged into Trivy      | Archived  |
 | Policy language          | YAML / Python      | HCL                    | JSON / Rego            | Rego               |
 
 !!! note "Which one should I pick?"

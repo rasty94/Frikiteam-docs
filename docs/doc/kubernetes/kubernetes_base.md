@@ -2,12 +2,12 @@
 title: "Kubernetes - Orquestación de Contenedores"
 description: "Guía práctica de Kubernetes: arquitectura del clúster, Pods, Deployments, Services, Ingress, almacenamiento y operación diaria."
 tags: ['kubernetes', 'containers']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: beginner
 estimated_time: 10 min
 category: Contenedores
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Docker básico"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -24,7 +24,6 @@ Kubernetes (K8s) es una plataforma de orquestación de contenedores de código a
 ¿Nuevo en Kubernetes? Comienza aquí:
 
 - **[Tutorial oficial: Primeros pasos](https://kubernetes.io/docs/tutorials/kubernetes-basics/)** - Crea tu primer cluster y despliega una app
-- **[Play with Kubernetes](https://labs.play-with-k8s.com/)** - Entorno interactivo online gratuito
 
 ## Arquitectura de Kubernetes
 
@@ -161,7 +160,7 @@ En las siguientes secciones exploraremos:
   <iframe src="https://www.youtube.com/embed/X48VuDVv0do" frameborder="0" allowfullscreen style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></iframe>
 </div>
 
-*Video: Kubernetes en 5 minutos - Introducción rápida y completa*
+*Vídeo (en inglés): curso completo de Kubernetes para principiantes, de TechWorld with Nana*
 
 ### Documentación oficial
 - **Sitio web oficial:** [kubernetes.io](https://kubernetes.io/)
@@ -172,7 +171,6 @@ En las siguientes secciones exploraremos:
 ### Comunidad
 - **Reddit:** [r/kubernetes](https://www.reddit.com/r/kubernetes/)
 - **Slack:** [slack.k8s.io](https://slack.k8s.io/)
-- **Discord:** [discord.gg/kubernetes](https://discord.gg/kubernetes)
 
 ---
 
@@ -182,6 +180,5 @@ En las siguientes secciones exploraremos:
 !!! warning "¿Problemas con Kubernetes?"
     Revisa nuestra **[sección de troubleshooting](../../troubleshooting.md)** para soluciones a errores comunes.
 - [Tutorial oficial: Primeros pasos](https://kubernetes.io/docs/tutorials/kubernetes-basics/)
-- [Play with Kubernetes](https://labs.play-with-k8s.com/)
 - [Docker vs Kubernetes vs Máquinas Virtuales: Una Comparación Curiosa](../curiosidades/docker_kubernetes_vm_comparison.md)
 - [Backup de Kubernetes: Velero y snapshots de etcd](../backups/kubernetes_backup.md)

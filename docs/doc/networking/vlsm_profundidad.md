@@ -2,12 +2,12 @@
 title: VLSM en Profundidad
 tags: ['networking']
 description: Guía sobre Variable Length Subnet Masking para optimizar el uso de direcciones IP.
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 9 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -137,6 +137,8 @@ def calcular_vlsm(red_base, subredes):
         
         prefijo = 32 - bits_host
         nueva_red = ipaddress.ip_network(f"{direccion_actual}/{prefijo}")
+        if not nueva_red.subnet_of(red):
+            raise ValueError(f"No caben las subredes en {red}")
         
         resultado.append({
             'nombre': nombre,

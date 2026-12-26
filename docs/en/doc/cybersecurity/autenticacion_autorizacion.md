@@ -3,8 +3,8 @@ title: "Authentication and Authorization"
 description: "Authentication and authorization in modern infrastructure: OAuth2, OIDC, JWT, RBAC and solid access control."
 tags: ['cybersecurity', 'identity']
 
-updated: 2026-01-23
-last_reviewed: 2026-01-25
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Cybersecurity
 status: published
@@ -112,7 +112,7 @@ Open-source identity server; supports OAuth2, SAML, LDAP.
 #### Installation with Docker
 
 ```bash
-docker run -p 8080:8080 -e KEYCLOAK_ADMIN=admin -e KEYCLOAK_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:latest start-dev
+docker run -p 127.0.0.1:8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD='change-me' quay.io/keycloak/keycloak:latest start-dev
 ```
 
 #### Basic Configuration
@@ -146,8 +146,8 @@ Integrated suite for identity management (LDAP + Kerberos + DNS + CA).
 #### Installation
 
 ```bash
-# On CentOS/RHEL
-sudo yum install freeipa-server
+# On RHEL and derivatives (on Fedora the package is freeipa-server)
+sudo dnf install ipa-server
 sudo ipa-server-install
 ```
 
@@ -176,16 +176,18 @@ kind: Config
 clusters:
 - cluster:
     server: https://k8s.example.com
+  name: kubernetes
 contexts:
 - context:
     cluster: kubernetes
     user: oidc
+  name: oidc
 current-context: oidc
 users:
 - name: oidc
   user:
     exec:
-      apiVersion: client.authentication.k8s.io/v1beta1
+      apiVersion: client.authentication.k8s.io/v1
       command: kubectl
       args:
       - oidc-login
@@ -198,18 +200,24 @@ users:
 ### Web Application with JWT
 
 ```javascript
-// Verify JWT token
-const jwt = require('jsonwebtoken');
+// Verify a JWT with the server public keys
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 
-function verifyToken(req, res, next) {
-  const token = req.headers['authorization'];
-  if (!token) return res.status(403).send('Token required');
+const issuer = 'https://keycloak.example.com/realms/myrealm';
+const jwks = createRemoteJWKSet(new URL(`${issuer}/protocol/openid-connect/certs`));
 
-  jwt.verify(token, 'secretkey', (err, decoded) => {
-    if (err) return res.status(401).send('Invalid token');
-    req.user = decoded;
+export async function verifyToken(req, res, next) {
+  const [scheme, token] = (req.headers.authorization ?? '').split(' ');
+  if (scheme !== 'Bearer' || !token) return res.status(401).send('Token required');
+
+  try {
+    // Signature, expiry, issuer and audience (in Keycloak, "aud" is added with an audience mapper)
+    const { payload } = await jwtVerify(token, jwks, { issuer, audience: 'my-api', algorithms: ['RS256'] });
+    req.user = payload;
     next();
-  });
+  } catch {
+    res.status(401).send('Invalid token');
+  }
 }
 ```
 

@@ -1,13 +1,13 @@
 ---
 title: "Hardening de Servidores Linux"
 description: "Guía práctica de hardening en servidores Linux: SSH, usuarios, kernel sysctl, servicios mínimos y auditoría continua."
-updated: 2026-10-11
+updated: 2026-12-26
 tags: ['cybersecurity', 'linux', 'hardening', 'firewall']
 difficulty: intermediate
 estimated_time: 35 min
 category: Ciberseguridad
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Linux intermedio"
@@ -45,7 +45,7 @@ yum update -y
 
 # Configurar actualizaciones automáticas
 yum install dnf-automatic -y
-systemctl enable --now dnf-automatic.timer
+systemctl enable --now dnf-automatic-install.timer
 
 # Verificar integridad
 rpm -Va
@@ -79,11 +79,13 @@ minclass = 4
 # Expiración de contraseñas
 chage -M 90 -m 7 -W 14 admin
 
-# Bloqueo de cuenta tras intentos fallidos
-# /etc/pam.d/common-auth (Debian) o /etc/pam.d/system-auth (RHEL)
-auth required pam_faillock.so preauth silent audit deny=5 unlock_time=900
-auth [default=die] pam_faillock.so authfail audit deny=5 unlock_time=900
-account required pam_faillock.so
+# Bloqueo de cuenta tras intentos fallidos (pam_faillock)
+# RHEL/Rocky: con authselect, sin editar PAM a mano
+authselect enable-feature with-faillock
+# y en /etc/security/faillock.conf:
+deny = 5
+unlock_time = 900
+# Debian/Ubuntu: el orden de las líneas PAM importa; ver pam_faillock(8) en Referencias
 ```
 
 ### 3. SSH Hardening Avanzado
@@ -110,7 +112,7 @@ AllowUsers admin                       # Solo usuarios específicos
 # Criptografía fuerte
 Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com
 MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
-KexAlgorithms curve25519-sha256,diffie-hellman-group-exchange-sha256
+# KexAlgorithms: no la fijes, o perderás el intercambio poscuántico por defecto
 
 # Reiniciar SSH
 systemctl restart sshd
@@ -181,10 +183,10 @@ firewall-cmd --set-default-zone=public
 # Permitir servicios
 firewall-cmd --permanent --add-service=http
 firewall-cmd --permanent --add-service=https
-firewall-cmd --permanent --add-port=2222/tcp
 
 # Rate limiting para SSH
-firewall-cmd --permanent --add-rich-rule='rule service name="ssh" limit value="3/m" accept'
+firewall-cmd --permanent --remove-service=ssh
+firewall-cmd --permanent --add-rich-rule='rule port port="2222" protocol="tcp" accept limit value="3/m"'
 
 # Aplicar cambios
 firewall-cmd --reload
@@ -278,7 +280,7 @@ systemctl restart auditd
 ```bash
 # /etc/rsyslog.conf
 *.* @@log-server.example.com:514  # TCP
-*.* @log-server.example.com:514   # UDP
+# *.* @log-server.example.com:514 # UDP (uno de los dos, no ambos)
 
 systemctl restart rsyslog
 ```
@@ -364,20 +366,20 @@ chkrootkit
 
 #### Configurar particiones con opciones de montaje seguras
 ```bash
-# /etc/fstab
-/dev/sda1 /tmp    ext4 defaults,noexec,nosuid,nodev 0 0
-/dev/sda2 /var    ext4 defaults,nosuid                0 0
-/dev/sda3 /home   ext4 defaults,nodev,nosuid          0 0
+# /etc/fstab (UUID de ejemplo: saca los tuyos con blkid)
+UUID=11111111-1111-1111-1111-111111111111 /tmp  ext4 defaults,noexec,nosuid,nodev 0 0
+UUID=22222222-2222-2222-2222-222222222222 /var  ext4 defaults,nosuid              0 0
+UUID=33333333-3333-3333-3333-333333333333 /home ext4 defaults,nodev,nosuid        0 0
 
-# Aplicar cambios
+# Comprobar el fichero antes de remontar o reiniciar
+findmnt --verify
 mount -o remount /tmp
 ```
 
 #### Configurar permisos críticos
 ```bash
 # Proteger archivos sensibles
-chmod 640 /etc/shadow
-chmod 640 /etc/gshadow
+# /etc/shadow y /etc/gshadow: deja los permisos del paquete (cambian según la distribución)
 chmod 644 /etc/passwd
 chmod 644 /etc/group
 
@@ -418,10 +420,18 @@ ufw --force enable
 
 # SSH hardening
 log "Configurando SSH..."
-cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak
-sed -i 's/^#PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
-sed -i 's/^#PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
-systemctl restart sshd
+# En sshd gana el primer valor leído: 00- se lee antes que el resto de fragmentos.
+# Antes de ejecutar, comprueba que entras con clave.
+cat > /etc/ssh/sshd_config.d/00-hardening.conf <<EOF
+PermitRootLogin no
+PasswordAuthentication no
+EOF
+if ! sshd -t; then
+    rm /etc/ssh/sshd_config.d/00-hardening.conf
+    log "sshd -t falla: cambio de SSH retirado"
+    exit 1
+fi
+systemctl reload ssh
 
 # Kernel hardening
 log "Aplicando configuración de kernel..."
@@ -578,7 +588,7 @@ aide --check
 - [NIST Cybersecurity Framework](https://www.nist.gov/cyberframework)
 - [Debian Hardening (wiki)](https://wiki.debian.org/Hardening)
 - [Red Hat Security Hardening (RHEL 9)](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/security_hardening/index)
-- [pam_faillock(8)](https://manpages.ubuntu.com/manpages/noble/man8/pam_faillock.8.html)
+- [pam_faillock(8)](https://manpages.ubuntu.com/manpages/noble/man8/pam_faillock.8.html) · [`with-faillock` en authselect](https://github.com/authselect/authselect/blob/master/profiles/sssd/README) · [sshd_config(5)](https://man.openbsd.org/sshd_config) · [findmnt(8)](https://man7.org/linux/man-pages/man8/findmnt.8.html)
 - [Ubuntu: cambiar Port con ssh.socket (bug 2069041)](https://bugs.launchpad.net/ubuntu/+source/openssh/+bug/2069041)
 - [Seguridad SSH](../linux/ssh_security.md)
 - [nftables + fail2ban — Muralla y portero](nftables_fail2ban.md)

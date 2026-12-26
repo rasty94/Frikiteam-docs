@@ -3,12 +3,12 @@ title: "Proxmox as code with OpenTofu"
 description: "Managing Proxmox VE VMs with OpenTofu and the bpg/proxmox provider: least-privilege API token, cloning cloud-init templates, several VMs with for_each, remote state, drift and importing existing VMs."
 keywords: "proxmox, opentofu, terraform, bpg/proxmox, cloud-init, api token, pveum, for_each, import, drift, infrastructure as code"
 tags: ['proxmox', 'terraform', 'automation', 'virtualization']
-updated: 2026-11-25
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 30 min
 category: Virtualization
 status: published
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-26
 prerequisites:
   - "[Proxmox VE](proxmox_base.md)"
   - "[Cloud-init templates in Proxmox](cloud_init_templates.md)"
@@ -46,7 +46,7 @@ With OpenTofu, your VMs become a text file in Git. You say how many you want and
 ## What you need
 
 - **Proxmox VE 9.x.** The provider declares full support for 9; 8 works "with some limitations" and is not a testing priority.
-- **OpenTofu 1.10 or later.** The provider asks for 1.6+, but the native S3 locking used further down (`use_lockfile`) arrived in 1.10. The latest published release is 1.13.10.
+- **OpenTofu 1.10 or later.** The provider asks for 1.6+, but the native S3 locking used further down (`use_lockfile`) arrived in 1.10. The latest published release is 1.13.13.
 - **A cloud-init template** already created on the node. How to build one is in [Cloud-init templates in Proxmox](cloud_init_templates.md); here it is assumed to be VM `9000` on node `pve`.
 - **TLS 1.3 on the API.** It is the provider's default minimum; if your endpoint does not offer it, there is the `min_tls` argument.
 

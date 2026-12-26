@@ -3,8 +3,8 @@ title: "Common Port Tables"
 description: List of standard TCP/UDP ports and associated services (e.g. 22 SSH, 443 HTTPS, 53 DNS).
 tags: ['networking']
 
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
 status: published
@@ -47,7 +47,7 @@ This guide provides a complete reference of the most common TCP/UDP ports used i
 |--------|-----------|----------|-------------|
 | 53 | TCP/UDP | DNS | Domain Name System |
 | 5353 | UDP | mDNS | Multicast DNS (Bonjour) |
-| 5355 | TCP | LLMNR | Link-Local Multicast Name Resolution |
+| 5355 | TCP/UDP | LLMNR | Link-Local Multicast Name Resolution |
 
 ### Authentication and Security Services
 
@@ -137,7 +137,6 @@ This guide provides a complete reference of the most common TCP/UDP ports used i
 | 199 | TCP | SNMP Multiplex | SNMP multiplexing |
 | 10050 | TCP | Zabbix Agent | Zabbix monitoring agent |
 | 10051 | TCP | Zabbix Server | Zabbix server |
-| 24224 | TCP | Zabbix Proxy | Zabbix proxy |
 | 5666 | TCP | NRPE | Nagios Remote Plugin Executor |
 | 6556 | TCP | Checkmk | Checkmk monitoring |
 
@@ -171,10 +170,7 @@ This guide provides a complete reference of the most common TCP/UDP ports used i
 
 | Port | Protocol | Service | Description |
 |--------|-----------|----------|-------------|
-| 50000-50099 | TCP | SAP | SAP Dispatcher ports |
-| 54321 | TCP | PostgreSQL | Alternative PostgreSQL |
-| 55000 | TCP | Oracle | Oracle Listener |
-| 60000-61000 | TCP | X11 | X Window System |
+| 6000-6063 | TCP | X11 | X Window System |
 
 ## Ports by Protocol
 
@@ -239,7 +235,7 @@ echo "Checking ports on $HOST..."
 
 for port in "${PORTS[@]}"; do
     if nc -z -w5 $HOST $port 2>/dev/null; then
-        service=$(grep "^$port/" /etc/services | head -1 | awk '{print $1}')
+        service=$(awk -v p="$port/tcp" '$2 == p {print $1; exit}' /etc/services)
         echo "✓ Port $port open ($service)"
     else
         echo "✗ Port $port closed"
