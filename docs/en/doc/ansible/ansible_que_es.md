@@ -38,7 +38,7 @@ With Ansible, instead of starting from scratch, we can rely on proven official c
 
 ## Where to go next
 
-To go from the idea to your first inventories, playbooks and roles, continue with [Ansible: infrastructure automation](ansible_base.md), organised by levels. To test your roles before running them, see [Roles and testing with Molecule](roles_testing.md).
+To go from the idea to your first inventories, playbooks and roles, continue with [Ansible: infrastructure automation](ansible_base.md). To test your roles before running them, see [Roles and testing with Molecule](roles_testing.md).
 
 ## References
 

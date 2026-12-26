@@ -38,7 +38,7 @@ Con Ansible, en lugar de empezar desde cero, podemos apoyarnos en colecciones of
 
 ## Por dónde seguir
 
-Si quieres pasar de la idea a tus primeros inventarios, playbooks y roles, sigue con [Ansible: automatización de infraestructura](ansible_base.md), organizada por niveles. Para probar los roles antes de lanzarlos, [Roles y testing con Molecule](roles_testing.md).
+Si quieres pasar de la idea a tus primeros inventarios, playbooks y roles, sigue con [Ansible: automatización de infraestructura](ansible_base.md). Para probar los roles antes de lanzarlos, [Roles y testing con Molecule](roles_testing.md).
 
 ## Referencias
 
