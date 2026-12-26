@@ -16,6 +16,15 @@ Mi idea es proporcionar documentación práctica, clara y útil sobre las tecnol
 
 ## 🆕 Últimas Novedades
 
+### 📅 **26 de diciembre de 2026**
+
+#### **Del blog a la documentación (ES/EN)**
+
+- **DevOps**: [n8n: alta de usuarios y un bot de Telegram sin escribir código](doc/automation/n8n.md).
+- **DevOps**: [Ansible: qué es y para qué sirve](doc/ansible/ansible_que_es.md).
+- **Contenedores**: [Docker: qué es y en qué se diferencia de una máquina virtual](doc/docker/docker_que_es.md).
+- **Redes**: [HAProxy con varios certificados en el mismo frontend](doc/haproxy/haproxy_multicertificado.md).
+
 ### 📅 **13 de diciembre de 2026**
 
 #### **SSH invisible (ES/EN)**
