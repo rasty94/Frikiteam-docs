@@ -2,12 +2,12 @@
 title: "MikroTik CHR (enrutador en la nube)"
 description: "Despliegue, licencias, configuración base en RouterOS v7 y endurecimiento de MikroTik CHR para enrutamiento L3 y laboratorios."
 tags: ['networking', 'vrouter']
-updated: 2026-11-23
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 4 min
 category: Redes
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Fundamentos de redes"
   - "Conocimientos básicos de virtualización"
@@ -115,5 +115,5 @@ Además, en el hipervisor toma un snapshot de la VM antes de saltar de rama de R
 
 ## Referencias
 
-- [MikroTik: Cloud Hosted Router (CHR)](https://help.mikrotik.com/docs/spaces/ROS/pages/18350234/Cloud+Hosted+Router+CHR)
-- [MikroTik: Securing your router (RouterOS)](https://help.mikrotik.com/docs/spaces/ROS/pages/328353/Securing+your+router)
+- [MikroTik: Cloud Hosted Router (CHR)](https://manual.mikrotik.com/docs/getting-started/installation-and-upgrade/install/chr-installation/)
+- [MikroTik: Securing your router (RouterOS)](https://manual.mikrotik.com/docs/getting-started/securing-your-router/)

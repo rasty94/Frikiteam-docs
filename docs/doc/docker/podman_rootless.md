@@ -3,12 +3,12 @@ title: "Podman Rootless — Contenedores sin daemon ni root"
 description: "Por qué rootless cambia el modelo de amenaza: user namespaces, subuid/subgid, arquitectura daemonless, migración desde Docker, pods y Quadlet, networking con pasta/slirp4netns y limitaciones reales."
 keywords: "podman, rootless, contenedores, user namespaces, subuid, subgid, daemonless, quadlet, pasta, slirp4netns, seguridad, docker"
 tags: ['containers', 'podman', 'cybersecurity']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 20 min
 category: Contenedores
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos de Docker"
   - "Linux intermedio (usuarios, permisos, systemd)"
@@ -139,7 +139,7 @@ alias docker=podman
 | Imágenes sin registry prefijado | Podman pregunta o falla; no asume Docker Hub | Definir `unqualified-search-registries` en `registries.conf` o escribir `docker.io/library/nginx` |
 | `--net=host` con puertos bajos | Sigue sin poder bindear `<1024` | `ip_unprivileged_port_start` |
 | `--cpus`, límites de memoria | Requieren cgroups v2 con delegación | Distro moderna con cgroups v2 (estándar hoy) |
-| Cambiar de rootful a rootless | El storage no es el mismo | `podman system migrate` |
+| Cambiar de rootful a rootless | El storage no es el mismo | Volver a descargar las imágenes, o `podman save` / `podman load`; los datos de volúmenes se copian aparte |
 | Sistemas de ficheros en imágenes | Necesita `fuse-overlayfs` en kernels antiguos; overlayfs nativo en los modernos | Instalar `fuse-overlayfs` si `podman info` se queja |
 
 !!! tip "Verifica en qué modo estás"
@@ -218,7 +218,7 @@ El comando `podman generate systemd` genera units a partir de un contenedor exis
 Un usuario sin privilegios no puede crear interfaces `veth` en el host ni manipular `iptables` del namespace de red raíz. Por eso el networking rootless se implementa **en espacio de usuario**.
 
 - **pasta** (del proyecto passt): el backend por defecto en las versiones actuales de Podman rootless. Copia por defecto las direcciones y rutas IPv4/IPv6 del host, y **preserva la IP de origen** en el reenvío de puertos.
-- **slirp4netns**: el backend clásico, anterior a pasta. Sigue disponible con `--network=slirp4netns`.
+- **slirp4netns**: el backend clásico, anterior a pasta. [Podman 6.0 lo eliminó](https://github.com/containers/podman/blob/main/RELEASE_NOTES.md); solo existe en 5.x y anteriores.
 
 ```bash
 podman info -f '{{.Host.RootlessNetworkCmd}}'
@@ -226,7 +226,7 @@ podman info -f '{{.Host.RootlessNetworkCmd}}'
 
 # Forzar un backend concreto
 podman run --network=pasta ...
-podman run --network=slirp4netns ...
+podman run --network=slirp4netns ...   # solo Podman 5.x o anterior
 ```
 
 Ambos traducen el tráfico en userspace, lo que tiene un coste: la ruta de datos pasa por un proceso adicional en vez de por el stack del kernel directamente. No damos cifras aquí; mídelo en tu carga si es crítico.

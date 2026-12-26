@@ -3,12 +3,12 @@ title: "Observability: Centralized Logging with Wazuh"
 description: "Log collection with Wazuh: agent-manager-indexer architecture, localfile and supported log formats, decoders and custom rules, alert levels, FIM, rootcheck, agent groups and retention."
 keywords: "wazuh, logs, siem, ossec.conf, localfile, decoders, rules, wazuh-logtest, fim, syscheck, rootcheck, agent.conf, retention"
 tags: ['monitoring', 'siem', 'logs', 'cybersecurity']
-updated: 2026-09-02
+updated: 2026-12-26
 difficulty: intermediate
-estimated_time: 20 min
+estimated_time: 27 min
 category: Monitoring
 status: published
-last_reviewed: 2026-09-02
+last_reviewed: 2026-12-26
 prerequisites:
   - "Intermediate Linux (systemd, journalctl, permissions)"
   - "Basic XML"
@@ -27,6 +27,9 @@ The problem is not the tool: an untuned SIEM produces noise as efficiently as it
 
 !!! note "What this covers and what it doesn't"
     This page is about **log collection and analysis**: `localfile`, decoders, rules, levels and tuning. Initial installation and the comparison with Falco live in [Security Monitoring](../cybersecurity/monitoreo_seguridad.md). Using the alerts during an incident lives in [Incident Response](../cybersecurity/respuesta_incidentes.md).
+
+!!! warning "Wazuh 5.0 changes almost everything on this page"
+    What follows is for Wazuh **4.14**. [5.0, released on 15 December 2026](https://documentation.wazuh.com/current/release-notes/release-5-0-0.html), replaces the analysis engine, moves detection to the indexer with Sigma-like rules and changes paths, configuration format and agent protocol. It is not an in-place upgrade: read the [migration guide](https://documentation.wazuh.com/current/migration-guide/index.html) before touching anything.
 
 ## 📋 Table of Contents
 
@@ -98,7 +101,7 @@ Every source you want to ingest is a `<localfile>` block with two mandatory fiel
 !!! danger "Duplicates: journald and the file at the same time"
     If you ingest `journald` without a filter **and** `/var/log/auth.log`, the same event comes in twice, fires the same rule twice and doubles your storage. Pick one path per source. On distributions where rsyslog no longer writes files, journald is the only real option.
 
-`<label>` entries are attached to the alert and survive all the way to the indexer. Use them for what the log does not tell you: environment, owning team, criticality. Searching `app_name:frikiteam-service AND rule.level:>=10` is far faster than guessing which host each line came from.
+`<label>` entries (only with `log_format` `json`) are added to the event and survive all the way to the indexer. Use them for what the log does not tell you: environment, owning team, criticality. Searching `data.app_name:frikiteam-service AND rule.level:>=10` is far faster than guessing which host each line came from.
 
 ## Decoders and rules
 
@@ -124,9 +127,9 @@ Golden rule: **do not touch the system ruleset**. The files installed by the pac
     <description>SSH: successful login from an external IP</description>
     <group>authentication_success,</group>
   </rule>
-  <!-- Correlation: 5 failures from the same source within 120 seconds -->
+  <!-- Correlation: 5 failed passwords from the same source in 120 seconds -->
   <rule id="100011" level="12" frequency="5" timeframe="120">
-    <if_matched_sid>5710</if_matched_sid>
+    <if_matched_sid>5760</if_matched_sid>
     <same_source_ip />
     <description>SSH: possible brute force</description>
     <group>authentication_failures,</group>
@@ -145,10 +148,10 @@ Dropping to level 0 what does not help you — a child rule with `<if_sid>` on t
 
 ## Test before you apply: wazuh-logtest
 
-`/var/ossec/bin/wazuh-logtest` runs the three phases on the line you paste, against the ruleset loaded in the manager, and tells you which decoder and which rule matched. It is the difference between deploying a rule and knowing it works. It returns the phases: pre-decoding with timestamp, hostname and program; decoding with the extracted fields; and the rule that matched, with its ID, level and description. If your rule does not show up, the problem is in the rule; if decoding comes back empty, the problem is earlier, in the decoder.
+`/var/ossec/bin/wazuh-logtest` runs the three phases on the line you paste, against the manager's rules, and tells you which decoder and which rule matched. It is the difference between deploying a rule and knowing it works. It returns the phases: pre-decoding with timestamp, hostname and program; decoding with the extracted fields; and the rule that matched, with its ID, level and description. If your rule does not show up, the problem is in the rule; if decoding comes back empty, the problem is earlier, in the decoder.
 
-!!! tip "The ruleset it evaluates is the loaded one"
-    After editing `local_rules.xml` you must restart the manager (`/var/ossec/bin/wazuh-control restart`) for the session to see your new rule. Malformed XML stops the manager from starting and leaves you without analysis until you fix it, so validate before restarting during a delicate window.
+!!! tip "Test before restarting"
+    Each `wazuh-logtest` session [loads its own copy of rules and decoders](https://documentation.wazuh.com/4.14/user-manual/ruleset/testing.html): open a new session after editing `local_rules.xml` and you will see the change. Live analysis does need a manager restart (`systemctl restart wazuh-manager`), and malformed XML stops it from starting, so test first.
 
     The same check exists as the API's `PUT /logtest` endpoint, useful for validating rules in a CI pipeline before touching the manager. See [CI Security Scanning](../cybersecurity/ci_security_scanning.md).
 
@@ -292,7 +295,7 @@ The cost of a SIEM is almost all storage, and it grows with the number of agents
 |---|---|---|
 | Agent stuck at `Never connected` | Incomplete enrollment, or 1514/TCP closed | Re-enroll the agent and open the port towards the manager |
 | Log arrives but generates no alert | No rule matches, or its level < `log_alert_level` | `wazuh-logtest` with that line; check the threshold |
-| `wazuh-logtest` does not see the new rule | The loaded ruleset is the previous one | `wazuh-control restart` after editing |
+| `wazuh-logtest` does not see the new rule | The session predates the change | Quit and open a new session |
 | Manager will not start after editing rules | Malformed XML in `local_rules.xml` | Read the manager log, it names the file and line |
 | FIM avalanche after an update | `check_all` includes mtime | `<ignore>` for volatile paths, or restrict the checks |
 | `realtime` FIM stops reporting | inotify limit exhausted | Raise `fs.inotify.max_user_watches` |
@@ -320,8 +323,8 @@ If `ossec.log` is clean and `alerts.log` is not growing, the problem is ingestio
 
 ## References
 
-- [Wazuh documentation](https://documentation.wazuh.com/) · [Log data collection](https://documentation.wazuh.com/current/user-manual/capabilities/log-data-collection/index.html)
-- [Rules classification](https://documentation.wazuh.com/current/user-manual/ruleset/rules/rules-classification.html) · [Centralized configuration (agent.conf)](https://documentation.wazuh.com/current/user-manual/reference/centralized-configuration.html)
+- [Wazuh documentation](https://documentation.wazuh.com/) · [Log data collection](https://documentation.wazuh.com/4.14/user-manual/capabilities/log-data-collection/index.html)
+- [Rules classification](https://documentation.wazuh.com/4.14/user-manual/ruleset/rules/rules-classification.html) · [Centralized configuration (agent.conf)](https://documentation.wazuh.com/4.14/user-manual/reference/centralized-configuration.html)
 - [Security Monitoring](../cybersecurity/monitoreo_seguridad.md) · [Incident Response](../cybersecurity/respuesta_incidentes.md)
 - [Observability Stack](observability_stack.md) · [nftables and fail2ban](../cybersecurity/nftables_fail2ban.md)
 - [Linux Hardening](../cybersecurity/hardening_linux.md) · [Compliance and Auditing](../cybersecurity/cumplimiento_auditoria.md)

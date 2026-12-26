@@ -3,8 +3,8 @@ title: "Proxmox vs VMware vs OpenStack: Migration to Open Source Solutions"
 description: "Comparison of Proxmox VE, VMware, and OpenStack to plan a realistic migration to open-source virtualization."
 tags: ['documentation', 'proxmox', 'openstack', 'virtualization', 'migration']
 category: General
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: advanced
 status: published
 estimated_time: 6 min
@@ -13,255 +13,69 @@ prerequisites: ["Basic DevOps knowledge"]
 
 # Proxmox vs VMware vs OpenStack: Migration to Open Source Solutions
 
-## 🚨 The Context: VMware Changes
+## Context
 
-### What's happening with VMware?
-In 2023, Broadcom acquired VMware and announced significant changes to its licensing model that have deeply impacted organizations:
+Broadcom completed the acquisition of VMware in November 2023 and VMware [stopped selling perpetual licences](https://blogs.vmware.com/cloud-foundation/2024/01/22/vmware-end-of-availability-of-perpetual-licensing-and-saas-services/): it is now sold by subscription, with the catalogue grouped into fewer products. How much it affects you depends on your contract.
 
-- **Elimination of perpetual licenses**: Subscription-only licenses
-- **Dramatic cost increases**: Up to 10x more expensive in some cases
-- **Product consolidation**: Elimination of popular SKUs
-- **Support changes**: Restructuring of the support model
+Proxmox VE and OpenStack don't solve the same problem. Proxmox is a virtualization platform for a team that manages its own machines; OpenStack is a cloud where users request resources through an API.
 
-### 💰 Economic Impact
-- **Annual costs**: From $5,000 to $50,000+ for medium environments
-- **Per-core licensing**: New model based on physical cores
-- **Premium support**: Significant additional costs
-- **Forced migration**: Obligation to upgrade to new versions
-
-## 🆚 Detailed Technical Comparison
+## Technical comparison
 
 | Aspect | Proxmox VE | VMware vSphere | OpenStack |
 |---------|------------|----------------|-----------|
-| **License model** | Open Source (GPL) | Proprietary (Subscription) | Open Source (Apache 2.0) |
-| **Initial cost** | Free | $5,000+ annually | Free |
-| **Cost per core** | $0 | $200-500+ annually | $0 |
-| **Commercial support** | €95-€1,200/year | Included in license | Various providers |
-| **Complexity** | Low-Medium | Medium | High |
-| **Learning curve** | Gentle | Medium | Steep |
-| **Community** | Active | Limited | Very active |
-| **Documentation** | Excellent | Good | Extensive |
+| **Licence** | AGPLv3 | Proprietary, by subscription | Apache 2.0 |
+| **Hypervisor** | KVM | ESXi | Several; KVM is the usual one |
+| **Containers** | Built-in LXC | Kubernetes through VMware products on top of the hypervisor | Through projects such as Magnum |
+| **Commercial support** | Optional per-socket subscription | With the subscription | Distributions and vendors |
+| **Operation** | Web interface, built-in cluster | vCenter | Many services to deploy and maintain |
 
-## 🏢 Proxmox VE: The Open Source Alternative
+## Proxmox VE
 
-### ✅ Advantages
-- **Free**: No licensing costs
-- **Easy to use**: Intuitive web interface
-- **All-in-one**: Virtualization + containers + storage
-- **Integrated backup**: Robust backup system
-- **High availability**: Native HA included
-- **VMware migration**: Migration tools available
+It brings together virtual machines (KVM) and containers (LXC), storage (ZFS and Ceph among others), high availability, live migration and backups, which can be combined with Proxmox Backup Server. The features are available without a subscription; the subscription gives access to the enterprise repository and, depending on the plan, to support.
 
-### ⚠️ Considerations
-- **Support**: Mainly community (commercial support optional)
-- **Ecosystem**: Smaller than VMware
-- **Integration**: Some enterprise integrations limited
+It fits when your own systems team creates the machines, from a homelab to a multi-node cluster.
 
-### 💡 Ideal Use Cases
-- **HomeLabs**: Perfect for home and development environments
-- **SMBs**: Ideal for medium-sized companies
-- **Small data centers**: Up to 100+ hosts
-- **VMware migration**: Smooth and economical transition
+## OpenStack
 
-## ☁️ OpenStack: The Cloud Platform
+It is a set of services (compute, networking, storage, identity, images) with an API, isolated projects and quotas. In exchange, you have to install, monitor and upgrade it, and that takes dedicated people.
 
-### ✅ Advantages
-- **Massive scalability**: Thousands of nodes
-- **Industry standard**: Adopted by large enterprises
-- **Total flexibility**: Complete control over infrastructure
-- **Multi-tenant**: Perfect isolation between projects
-- **Standard APIs**: Compatible with AWS/Google Cloud
-- **Rich ecosystem**: Hundreds of complementary projects
+It pays off when other teams or customers are going to request resources on their own.
 
-### ⚠️ Considerations
-- **Complexity**: Requires significant expertise
-- **Resources**: Needs dedicated teams
-- **Implementation time**: Months of configuration
-- **Maintenance**: Continuous operation required
+## Migration
 
-### 💡 Ideal Use Cases
-- **Large enterprises**: Infrastructure at scale
-- **Service providers**: Public/private clouds
-- **Organizations with dedicated teams**: DevOps/SRE teams
-- **Strict compliance**: Total control over data
+### From VMware to Proxmox VE
 
-## 🔄 Migration Strategies
+The [official guide](https://pve.proxmox.com/wiki/Migrate_to_Proxmox_VE) describes the ESXi importer (added as storage in Datacenter → Storage → Add → ESXi), OVF import and single disk import. Before importing:
 
-### 🎯 Migration from VMware to Proxmox
+- Connect to the ESXi directly: going through vCenter is much slower.
+- Consolidate snapshots.
+- Disks on vSAN can't be imported: move them to another datastore first.
+- The vTPM state is not migrated: have the recovery keys at hand (BitLocker, for instance).
+- On Windows, install the VirtIO drivers before moving the machine.
+- The source machine must be powered off. Live import shortens the downtime, it doesn't remove it.
 
-#### **Phase 1: Evaluation (1-2 weeks)**
-- Inventory of existing VMs
-- Dependency analysis
-- Proof of concept in laboratory
-- Resource planning
+### From VMware to OpenStack
 
-#### **Phase 2: Preparation (2-4 weeks)**
-- Proxmox installation on new hardware
-- Network and storage configuration
-- VM migration (v2v)
-- Functionality testing
+[`virt-v2v`](https://libguestfs.org/virt-v2v-output-openstack.1.html) converts the machine and leaves its disks as Cinder volumes; with OpenStack output it has to run inside a virtual machine in that same OpenStack. `qemu-img` is enough if you only need to convert a disk format. Networks, security groups and addresses have to be redesigned in the cloud.
 
-#### **Phase 3: Migration (1-2 weeks)**
-- Gradual migration by services
-- Application validation
-- Backup configuration
-- Process documentation
+### Recommended order
 
-#### **Migration Tools**
-- **qemu-img**: Disk conversion
-- **virt-v2v**: Direct migration
-- **Proxmox Backup**: Synchronization
-- **Custom scripts**: Automation
+1. Inventory the machines and their dependencies.
+2. Migrate an unimportant machine first, back it up and restore it.
+3. Migrate by service groups and validate each application.
+4. Keep the old environment until you have tested restores on the new one.
 
-### 🎯 Migration from VMware to OpenStack
+## Costs
 
-#### **Phase 1: Design (4-8 weeks)**
-- Cloud architecture
-- Component selection
-- Network and storage design
-- Security plan
-
-#### **Phase 2: Implementation (8-16 weeks)**
-- OpenStack installation
-- Service configuration
-- Integration with existing systems
-- Load testing
-
-#### **Phase 3: Migration (4-8 weeks)**
-- Workload migration
-- Application reconfiguration
-- Performance optimization
-- Team training
-
-## 💰 Cost Analysis
-
-### **Scenario: 50 hosts, 500 VMs**
-
-#### VMware vSphere (New model)
-- **Licenses**: $250,000/year
-- **Support**: Included
-- **Total annual**: $250,000
-
-#### Proxmox VE
-- **Licenses**: $0
-- **Commercial support**: $60,000/year (optional)
-- **Migration consulting**: $50,000 (once)
-- **Total first year**: $110,000
-- **Total following years**: $60,000
-
-#### OpenStack
-- **Licenses**: $0
-- **Commercial support**: $200,000/year
-- **Implementation**: $300,000 (once)
-- **Total first year**: $500,000
-- **Total following years**: $200,000
-
-### **Migration ROI**
-- **Proxmox**: ROI in 6 months
-- **OpenStack**: ROI in 2-3 years (for large environments)
+Proxmox VE and OpenStack software has no licence cost; the support you buy, the hardware and the hours of migration and operation do. Check the [Proxmox subscription prices](https://www.proxmox.com/en/products/proxmox-virtual-environment/pricing) and ask in writing for your VMware renewal and for a support quote for the OpenStack distribution you are considering.
 
 ## References
 
-### **For Proxmox**
-- **Proxmox VE**: [proxmox.com](https://www.proxmox.com)
-- **Documentation**: [pve.proxmox.com/wiki](https://pve.proxmox.com/wiki)
-- **Community**: [forum.proxmox.com](https://forum.proxmox.com)
-- **Migration**: [pve.proxmox.com/wiki/Migration_of_servers_to_Proxmox_VE](https://pve.proxmox.com/wiki/Migration_of_servers_to_Proxmox_VE)
-
-### **For OpenStack**
-- **OpenStack**: [openstack.org](https://www.openstack.org)
-- **Documentation**: [docs.openstack.org](https://docs.openstack.org)
-- **Community**: [ask.openstack.org](https://ask.openstack.org)
-- **Distributions**: Red Hat OpenStack, Canonical OpenStack, SUSE OpenStack
-
-### **Migration Tools**
-- **VMware vCenter Converter**: Basic migration
-- **qemu-img**: Disk format conversion
-- **virt-v2v**: KVM migration
-- **OpenStack Heat**: Migration orchestration
+- [Proxmox VE: documentation](https://pve.proxmox.com/pve-docs/)
+- [Proxmox VE: forum](https://forum.proxmox.com/)
+- [Migrate to Proxmox VE](https://pve.proxmox.com/wiki/Migrate_to_Proxmox_VE)
+- [OpenStack: documentation](https://docs.openstack.org/)
+- [virt-v2v: output to OpenStack](https://libguestfs.org/virt-v2v-output-openstack.1.html)
 - [Enterprise SDN: OpenStack Neutron vs VMware NSX vs Cisco ACI](../networking/sdn_enterprise_comparison.md)
-
-## 📊 Success Cases
-
-### **Company A: SMB (20 hosts)**
-- **Before**: VMware vSphere Standard ($50,000/year)
-- **After**: Proxmox VE ($0/year)
-- **Savings**: $50,000/year
-- **Migration time**: 3 weeks
-- **Result**: 100% functionality, better performance
-
-### **Company B: Corporation (200 hosts)**
-- **Before**: VMware vSphere Enterprise ($500,000/year)
-- **After**: OpenStack ($200,000/year)
-- **Savings**: $300,000/year
-- **Migration time**: 6 months
-- **Result**: Greater flexibility, total control
-
-### **Company C: Startup (5 hosts)**
-- **Before**: VMware vSphere Essentials ($5,000/year)
-- **After**: Proxmox VE ($0/year)
-- **Savings**: $5,000/year
-- **Migration time**: 1 week
-- **Result**: Scalability without license limits
-
-## 🎯 Recommendations by Organization Type
-
-### **Startups and SMBs**
-**Recommendation**: Proxmox VE
-- **Reason**: Zero cost, easy to use, complete functionality
-- **Migration**: 1-4 weeks
-- **ROI**: Immediate
-
-### **Medium Companies (50-500 hosts)**
-**Recommendation**: Proxmox VE or OpenStack
-- **Proxmox**: If seeking simplicity and savings
-- **OpenStack**: If massive scalability needed
-- **Migration**: 1-6 months
-- **ROI**: 6 months - 2 years
-
-### **Large Corporations (500+ hosts)**
-**Recommendation**: OpenStack
-- **Reason**: Scalability, total control, standards
-- **Migration**: 6-18 months
-- **ROI**: 2-3 years
-
-## 🔮 The Future of Virtualization
-
-### **Emerging Trends**
-- **Containers**: Kubernetes dominating
-- **Serverless**: Function as a Service
-- **Edge Computing**: Distributed processing
-- **Hybrid Cloud**: Cloud combination
-
-### **Impact on VMware**
-- **Market loss**: Massive migration to alternatives
-- **Strategy change**: Focus on hybrid cloud
-- **Competition**: Proxmox and OpenStack gaining ground
-
-### **Opportunities**
-- **Training**: Demand for open source expertise
-- **Consulting**: Migration opportunities
-- **Development**: Contribution to open source projects
-
-## 📚 Conclusion
-
-Migration from VMware to open source solutions is not just an economic option, but a **strategic necessity** for many organizations. VMware's licensing changes have created a unique opportunity to:
-
-### **Immediate Benefits**
-- **Significant savings**: 60-90% cost reduction
-- **Total control**: No dependency on a single vendor
-- **Flexibility**: Adaptation to specific needs
-- **Innovation**: Access to latest technologies
-
-### **Long-term Benefits**
-- **Scalability**: No license limits
-- **Community**: Support from thousands of developers
-- **Standards**: Open and documented technologies
-- **Future**: Preparation for next trends
-
-### **Final Recommendation**
-**Don't wait any longer**. VMware costs will continue to rise, and the longer you wait, the more complex the migration will be. Open source solutions like Proxmox and OpenStack are mature, stable, and production-ready.
-
----
-
-*Need help with your migration? Explore our technical documentation on [Proxmox](../proxmox/proxmox_base.md) and [OpenStack](../openstack/openstack_base.md) to start your transition to open source!*
+- [Proxmox](../proxmox/proxmox_base.md)
+- [OpenStack](../openstack/openstack_base.md)

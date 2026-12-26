@@ -3,12 +3,12 @@ title: "Proxmox — Redes definidas por software (SDN)"
 description: "Zonas simple, VLAN, QinQ, VXLAN y EVPN en Proxmox VE: VNets y subredes, el ciclo de aplicar la configuración, IPAM, requisitos de MTU en overlays, cortafuegos y diagnóstico de conectividad entre nodos."
 keywords: "proxmox, sdn, vxlan, evpn, vlan, qinq, vnet, ipam, mtu, overlay, frr, bgp, redes definidas por software"
 tags: ['proxmox', 'networking', 'virtualization']
-updated: 2026-09-03
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 25 min
 category: Virtualización
 status: published
-last_reviewed: 2026-09-03
+last_reviewed: 2026-12-26
 prerequisites:
   - "[Proxmox VE](proxmox_base.md)"
   - "Cluster con quórum y red de gestión funcionando"
@@ -101,7 +101,7 @@ flowchart LR
 Aplicar hace tres cosas en cada nodo: escribe `/etc/network/interfaces.d/sdn`, recarga la red y deja constancia en el registro de tareas. Desde la interfaz es **Datacenter → SDN → Apply**; desde la línea de comandos, y comprobando el resultado:
 
 ```bash
-pvesh get /cluster/sdn          # la configuración tal y como está funcionando
+cat /etc/pve/sdn/.running-config   # la configuración aplicada en el cluster
 pvesh set /cluster/sdn          # aplicarla en todo el cluster
 
 cat /etc/network/interfaces.d/sdn

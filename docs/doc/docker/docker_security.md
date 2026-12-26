@@ -3,12 +3,12 @@ title: "Docker — Seguridad: hardening, secretos y escaneo"
 description: "Endurecer imágenes y contenedores Docker: por qué el daemon es root equivalente, usuario no-root, capabilities, filesystem de solo lectura, no-new-privileges, límites de recursos, seccomp/AppArmor, secretos fuera de la imagen, escaneo con Trivy y publicación segura de puertos."
 keywords: "docker, seguridad, hardening, contenedores, capabilities, seccomp, apparmor, no-new-privileges, read-only, secretos, trivy, escaneo, cosign, dockerfile"
 tags: ['docker', 'containers', 'hardening', 'cybersecurity']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 25 min
 category: Contenedores
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "[Docker — Base](docker_base.md)"
   - "Linux intermedio (usuarios, permisos, procesos)"
@@ -64,7 +64,7 @@ Sin instrucción `USER`, el proceso principal corre como root **dentro** del con
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM alpine:3.20
+FROM alpine:3.24
 RUN addgroup -g 10001 app && \
     adduser -D -u 10001 -G app app
 COPY --chown=10001:10001 app /usr/local/bin/app
@@ -90,7 +90,9 @@ Si el segundo comando devuelve vacío, la imagen corre como root y da igual lo q
 Root dentro de un contenedor no es root completo: Docker retiene un subconjunto de capabilities (`CHOWN`, `SETUID`, `NET_RAW`, `KILL`…) y descarta las más peligrosas, como `SYS_ADMIN`. Ese subconjunto sigue siendo bastante más de lo que necesita una aplicación web.
 
 ```bash
-docker run --cap-drop=ALL --cap-add=NET_BIND_SERVICE nginx:alpine
+# La imagen oficial de nginx arranca como root: necesita también CHOWN, SETUID y SETGID
+docker run --cap-drop=ALL --cap-add=NET_BIND_SERVICE \
+  --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID nginx:alpine
 ```
 
 La regla es siempre la misma: **`--cap-drop=ALL` y añadir solo lo que falle**. La mayoría de servicios con `USER` no-root y puertos altos no necesitan ninguna.
@@ -175,7 +177,8 @@ La forma correcta con BuildKit es montar el secreto solo durante ese `RUN`, sin 
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM node:20-alpine
+FROM node:24-alpine
+WORKDIR /app
 COPY package*.json ./
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
     npm ci --omit=dev
@@ -219,12 +222,12 @@ El multi-stage separa lo necesario para **compilar** de lo necesario para **ejec
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-FROM golang:1.22 AS build
+FROM golang:1.27 AS build
 WORKDIR /src
 COPY . .
 RUN CGO_ENABLED=0 go build -o /out/app ./cmd/app
 
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian13:nonroot
 COPY --from=build /out/app /app
 USER nonroot:nonroot
 ENTRYPOINT ["/app"]
@@ -265,7 +268,7 @@ Escanear responde a "¿esta imagen tiene fallos conocidos?". Firmar responde a o
 Referenciar por digest es el paso previo a todo lo demás y no requiere ninguna herramienta nueva: `docker pull miregistro/miimagen@sha256:<digest>`. El tag se puede reasignar, el digest no. El flujo completo de firma, SBOM y verificación está en [Supply Chain Security](../cybersecurity/supply_chain_security.md).
 
 !!! note "Docker Content Trust"
-    `DOCKER_CONTENT_TRUST=1` sigue existiendo y se basa en Notary v1. El ecosistema se ha movido hacia Sigstore/Cosign; si empiezas hoy, empieza por ahí, y comprueba qué soporta tu registro antes de decidir.
+    Docker Content Trust (`DOCKER_CONTENT_TRUST=1`) está [retirado](https://docs.docker.com/engine/security/trust/): el cierre del servicio `notary.docker.io` estaba fijado para el 8 de diciembre de 2026. Para firmar, usa Sigstore/Cosign y comprueba qué soporta tu registro.
 
 ## Red: dónde publicas los puertos
 

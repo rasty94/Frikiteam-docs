@@ -3,12 +3,12 @@ title: "Respuesta a Incidentes: playbook práctico con TheHive y MISP"
 description: "Qué hacer cuando la alerta ya ha saltado. Ciclo NIST SP 800-61 aterrizado en infraestructura real: preservación de evidencia, contención en Kubernetes, gestión de casos con TheHive, threat intel con MISP y post-mortem sin culpa."
 keywords: "incident response, thehive, misp, cortex, nist 800-61, forensics, memory dump, chain of custody, post-mortem, kubernetes, ioc"
 tags: ['cybersecurity', 'incident-response', 'siem', 'forensics', 'kubernetes']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 47 min
 category: Ciberseguridad
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Monitoreo de seguridad desplegado (Falco/Wazuh)"
   - "Acceso administrativo a la infraestructura"
@@ -25,6 +25,8 @@ Todo lo demás de esta sección construye defensas. [Hardening](hardening_linux.
     Reiniciar la máquina comprometida. Es el reflejo natural ("a ver si así se arregla") y borra la memoria RAM, los procesos vivos, las conexiones abiertas y a menudo el propio malware si solo residía en memoria. Si te llevas una sola idea de esta guía, que sea: **no reinicies, no apagues, aísla**.
 
 ## El ciclo de vida según NIST SP 800-61
+
+El ciclo clásico de fases que sigue es el de la Rev. 2. La [Rev. 3](https://csrc.nist.gov/pubs/sp/800/61/r3/final), de abril de 2025, la sustituye y organiza la respuesta según las funciones del CSF 2.0; como guion operativo, las fases siguen sirviendo.
 
 ```mermaid
 graph LR
@@ -118,7 +120,7 @@ Esta es la sección que más se hace mal y la que menos se puede arreglar despu�
 
 La regla de oro: **aislar no es apagar**. Corta la red, deja la máquina encendida. Una máquina aislada con la memoria intacta es una mina de información; una máquina apagada es una imagen de disco y muchas preguntas sin responder.
 
-### Snapshot de disco antes que nada
+### Snapshot de disco
 
 ```bash
 # --- Cloud (AWS): snapshot del volumen sin tocar la instancia ---
@@ -210,8 +212,10 @@ kubectl label pod payments-7d9f-x2k4 -n prod app- quarantine=INC-2026-0042 --ove
 # 2. Aplicar la network policy de cuarentena
 kubectl apply -f quarantine-netpol.yaml
 
-# 3. Verificar que ha quedado realmente aislado
-kubectl exec -n prod payments-7d9f-x2k4 -- timeout 5 curl -s https://example.internal || echo "aislado OK"
+# 3. Verificar el aislamiento: desde un pod de prueba con la misma etiqueta,
+#    contra un destino que antes respondía (no hagas exec en el pod comprometido)
+kubectl run netcheck -n prod --rm -it --restart=Never --image=busybox \
+  --labels=quarantine=INC-2026-0042 -- wget -T 5 -qO- http://<IP-que-antes-respondia>
 ```
 
 ```yaml
@@ -231,6 +235,9 @@ spec:
   # Sin reglas ingress/egress = todo denegado. Para acceso forense desde un
   # jump host, añade solo: ingress con namespaceSelector {name: forensics}
 ```
+
+!!! danger "Las políticas se suman"
+    Las NetworkPolicy [son aditivas](https://kubernetes.io/docs/concepts/services-networking/network-policies/): si otra política del namespace también selecciona ese pod y permite tráfico, sigue permitido. Y que se corten las conexiones ya abiertas depende del plugin de red.
 
 !!! warning "El CNI debe soportar egress"
     Las NetworkPolicy solo las aplica el plugin de red. Calico y Cilium sí; algunos CNI antiguos ignoran las reglas de egress silenciosamente. **Verifica el aislamiento con el paso 3**, no des por hecho que el YAML funciona. Ver [Seguridad en Kubernetes](kubernetes_security.md).
@@ -266,8 +273,12 @@ aws iam put-user-policy --user-name deploy-bot \
 
 aws iam update-access-key --user-name deploy-bot --access-key-id AKIA... --status Inactive
 
-# --- Kubernetes: invalidar el token de una ServiceAccount ---
-kubectl delete secret sa-token-payments -n prod
+# --- Kubernetes: invalidar los tokens de una ServiceAccount ---
+# Los tokens de corta duración solo se revocan recreando la ServiceAccount
+# (guarda antes su YAML; los RoleBindings van por nombre y siguen valiendo)
+kubectl get serviceaccount payments -n prod -o yaml > sa-payments.yaml
+kubectl delete serviceaccount payments -n prod
+kubectl create serviceaccount payments -n prod   # repón anotaciones si tenía
 kubectl rollout restart deployment/payments -n prod
 
 # --- SSH: revocar una clave concreta en toda la flota ---
@@ -282,7 +293,9 @@ Para la rotación de los secretos de aplicación, el flujo ya está descrito en 
 
 ## TheHive: gestión de casos
 
-Durante un incidente la información se dispersa: capturas en el chat, hashes en un `.txt` local, la línea temporal en la cabeza del IC. TheHive es una plataforma libre de gestión de casos de seguridad que centraliza eso — casos, tareas asignables, observables (IoCs) y línea temporal automática. Es la diferencia entre un post-mortem reconstruido de memoria y uno con marcas de tiempo reales.
+Durante un incidente la información se dispersa: capturas en el chat, hashes en un `.txt` local, la línea temporal en la cabeza del IC. TheHive es una plataforma de gestión de casos de seguridad que centraliza eso — casos, tareas asignables, observables (IoCs) y línea temporal automática. Es la diferencia entre un post-mortem reconstruido de memoria y uno con marcas de tiempo reales.
+
+No es software libre: la [Community Edition es gratuita](https://docs.strangebee.com/thehive/installation/licenses/about-licenses/) para uso no comercial, aprendizaje y laboratorios, y necesita activar una licencia; sin ella la interfaz queda en solo lectura.
 
 ```yaml
 # docker-compose.yml — TheHive 5 con Cassandra y Elasticsearch
@@ -332,25 +345,13 @@ volumes: {cassandra-data: , es-data: , thehive-data: }
 
 ### Integración con Falco y Wazuh
 
-Las alertas de [monitoreo de seguridad](monitoreo_seguridad.md) deben crear alertas en TheHive automáticamente. Falco lo hace vía Falcosidekick sin escribir código:
-
-```yaml
-# values.yaml de Falco — envío directo a TheHive
-falcosidekick:
-  enabled: true
-  config:
-    customfields: "cluster:prod,env:production"
-    webhook:
-      address: "http://thehive:9000/api/v1/alert"
-      customHeaders: "Authorization:Bearer ${THEHIVE_API_KEY}"
-      minimumpriority: "warning"
-```
+Las alertas de [monitoreo de seguridad](monitoreo_seguridad.md) deberían crear alertas en TheHive automáticamente. Con Falco no basta con configurar Falcosidekick: no tiene salida para TheHive y su webhook genérico envía el formato de Falco, no el de una alerta de TheHive, así que hace falta un intermediario que lo traduzca, como el de Wazuh de abajo.
 
 Para Wazuh, un integrador que traduce la alerta al formato de TheHive:
 
 ```python
 #!/usr/bin/env python3
-# /var/ossec/integrations/custom-thehive.py
+# /var/ossec/integrations/custom-thehive  (sin .py; root:wazuh, permisos 750)
 # Wazuh lo invoca como: script <alert_file> <api_key> <hook_url>
 import json, sys, urllib.request
 
@@ -535,7 +536,7 @@ aws iam update-access-key --user-name $USER --access-key-id $KEY --status Inacti
 
 # 2. Determinar la ventana de exposición: cuándo entró y si sigue en HEAD
 git log --all --oneline -S 'AKIAIOSFODNN7EXAMPLE' -- .
-git log -1 --format='%aI %an %H' -S 'AKIAIOSFODNN7EXAMPLE'
+git log --all --reverse --format='%aI %an %H' -S 'AKIAIOSFODNN7EXAMPLE' | head -1
 
 # 3. ¿Se ha usado? Esta es la pregunta que decide la severidad.
 aws cloudtrail lookup-events \
@@ -625,8 +626,8 @@ Imprime esto. Pégalo donde la guardia lo vea.
 **5-20 min — Preservar**
 
 - [ ] **NO reinicies. NO apagues. NO borres el pod.**
-- [ ] Snapshot de disco de todo sistema afectado
 - [ ] Volcado de memoria de los hosts comprometidos
+- [ ] Snapshot de disco de todo sistema afectado
 - [ ] Hashea y registra todo en `custody.yaml`
 - [ ] Exporta logs con riesgo de rotación (auth.log, audit log del apiserver)
 

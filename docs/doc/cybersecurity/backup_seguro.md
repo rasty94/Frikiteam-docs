@@ -3,12 +3,12 @@ title: "Backup Seguro: cifrado, inmutabilidad y testing de restauración"
 description: "La capa de seguridad que le falta a tu backup: modelo de amenaza frente a ransomware, cifrado en restic y borg, repositorios append-only e inmutables, y sobre todo cómo probar de verdad que la restauración funciona."
 keywords: "backup seguro, ransomware, restic, borg, append-only, s3 object lock, immutable backup, restore testing, rto, rpo, disaster recovery"
 tags: ['cybersecurity', 'backups']
-updated: 2026-07-19
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 36 min
 category: Ciberseguridad
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Uso básico de restic o borg"
@@ -56,7 +56,7 @@ Una clave de API de S3 filtrada en un log, en un `docker inspect`, en una variab
 
 ### 4. Borrado malicioso o accidental
 
-Un `restic forget --prune` con un filtro mal escrito, un `rm -rf` sobre el datastore, un script de retención con un bug. La mitad de los desastres de backup no tienen atacante: tienen un fallo humano. Las mismas defensas sirven para ambos.
+Un `restic forget --prune` con un filtro mal escrito, un `rm -rf` sobre el datastore, un script de retención con un bug. No todos los desastres de backup tienen atacante: muchos son un fallo humano. Las mismas defensas sirven para ambos.
 
 !!! warning "El principio que resume todo"
     **El servidor de producción no debe poder destruir sus propios backups.** Si puede, tus backups tienen exactamente la misma superficie de ataque que los datos que protegen.
@@ -105,7 +105,7 @@ Exportar la clave es obligatorio con `keyfile`, y muy recomendable también con 
 # Exportar a fichero
 borg key export /ruta/al/repo /ruta/segura/borg-key-backup
 
-# Exportar como texto imprimible en papel (QR + base64), para caja fuerte
+# Exportar en formato imprimible, para teclearlo desde papel (--qr-html añade QR)
 borg key export --paper /ruta/al/repo
 ```
 
@@ -151,6 +151,9 @@ borg compact /srv/backups/web01
 !!! warning "append-only no es magia: revisa el repositorio"
     Con `--append-only`, un cliente comprometido puede seguir escribiendo. Puede llenar el disco con basura o crear archives falsos. Lo que no puede es destruir lo anterior. Monitoriza el crecimiento del repositorio: un salto inexplicable es una señal de compromiso, no una anécdota de disco.
 
+!!! danger "El `prune` posterior hace definitivos los borrados pendientes"
+    En modo append-only los borrados del cliente quedan marcados, no aplicados. En cuanto escribes en el repositorio sin ese modo (`prune`, `compact`), [se eliminan de verdad](https://borgbackup.readthedocs.io/en/stable/usage/notes.html). Antes de un `prune` programado, comprueba que los archives que esperas siguen ahí; no lo automatices a ciegas.
+
 ### S3: Object Lock + versionado
 
 En almacenamiento de objetos la inmutabilidad la aplica el proveedor, no tu software. Dos mecanismos que se complementan:
@@ -159,7 +162,8 @@ En almacenamiento de objetos la inmutabilidad la aplica el proveedor, no tu soft
 - **Object Lock en modo compliance**: durante la ventana de retención **nadie** puede borrar el objeto. Ni el root de la cuenta, ni AWS. En modo `GOVERNANCE` sí se puede saltar con un permiso específico (`s3:BypassGovernanceRetention`), lo que lo hace más flexible y bastante menos útil contra un atacante con privilegios.
 
 ```bash
-# Object Lock solo se puede activar en la CREACIÓN del bucket
+# Object Lock activado al crear el bucket (también se puede en uno existente
+# con versionado, pero solo protege lo que se escriba a partir de entonces)
 aws s3api create-bucket \
   --bucket backups-inmutables-acme \
   --region eu-west-1 \
@@ -185,7 +189,7 @@ aws s3api put-object-lock-configuration \
 
 ### restic: permisos restringidos
 
-restic no tiene un modo append-only propio, así que la restricción se aplica en la capa de almacenamiento. Con S3, una política IAM que permite escribir y leer, pero no borrar:
+El cliente de restic no tiene un modo append-only: la restricción la pone el servidor ([rest-server](https://github.com/restic/rest-server) con `--append-only`) o la capa de almacenamiento. Con S3, una política IAM que permite escribir y leer, y borrar solo los ficheros de `locks/`, que restic crea y elimina en cada ejecución:
 
 ```json
 {
@@ -204,13 +208,24 @@ restic no tiene un modo append-only propio, así que la restricción se aplica e
       "Resource": "arn:aws:s3:::backups-inmutables-acme/*"
     },
     {
-      "Sid": "DenyAllDeletes",
+      "Sid": "DeleteLocks",
+      "Effect": "Allow",
+      "Action": "s3:DeleteObject",
+      "Resource": "arn:aws:s3:::backups-inmutables-acme/locks/*"
+    },
+    {
+      "Sid": "DenyDeletesOutsideLocks",
+      "Effect": "Deny",
+      "Action": "s3:DeleteObject",
+      "NotResource": "arn:aws:s3:::backups-inmutables-acme/locks/*"
+    },
+    {
+      "Sid": "DenyDisarm",
       "Effect": "Deny",
       "Action": [
-        "s3:DeleteObject",
         "s3:DeleteObjectVersion",
         "s3:PutBucketVersioning",
-        "s3:PutObjectLockConfiguration"
+        "s3:PutBucketObjectLockConfiguration"
       ],
       "Resource": [
         "arn:aws:s3:::backups-inmutables-acme",
@@ -221,7 +236,7 @@ restic no tiene un modo append-only propio, así que la restricción se aplica e
 }
 ```
 
-Los `Deny` explícitos sobre `PutBucketVersioning` y `PutObjectLockConfiguration` son tan importantes como el de borrado: sin ellos, un atacante desactiva la protección primero y borra después.
+Los `Deny` explícitos sobre `PutBucketVersioning` y `PutBucketObjectLockConfiguration` son tan importantes como el de borrado: sin ellos, un atacante desactiva la protección primero y borra después.
 
 Con esta política, `restic backup` funciona con normalidad y `restic forget --prune` falla. El prune se ejecuta desde otra identidad, con otras credenciales, idealmente desde otra máquina.
 
@@ -281,7 +296,7 @@ restic -r "$RESTIC_REPOSITORY" check
 restic -r "$RESTIC_REPOSITORY" check --read-data
 
 # restic: compromiso razonable para ejecutar semanalmente.
-# Lee un subconjunto del repositorio, rotando la parte verificada.
+# 1/10 es siempre el mismo grupo: ve cambiando n (2/10, 3/10...) para cubrirlo todo.
 restic -r "$RESTIC_REPOSITORY" check --read-data-subset=1/10
 ```
 
@@ -302,7 +317,7 @@ borg check --verify-data /ruta/al/repo
 
 Dos ejercicios con propósitos distintos. Los dos hay que hacerlos, con cadencia distinta.
 
-**Restore parcial (semanal, automatizable).** Recuperas un conjunto pequeño y conocido de ficheros y compruebas su contenido. Es barato, rápido y detecta el 80 % de los fallos: cron muerto, exclusiones mal puestas, corrupción en zonas activas.
+**Restore parcial (semanal, automatizable).** Recuperas un conjunto pequeño y conocido de ficheros y compruebas su contenido. Es barato, rápido y detecta los fallos más habituales: cron muerto, exclusiones mal puestas, corrupción en zonas activas.
 
 ```bash
 # Recuperar solo una ruta concreta del último snapshot
@@ -366,18 +381,19 @@ trap cleanup EXIT
 fail() { echo "BACKUP-VERIFY FAIL: $*" >&2; exit 1; }
 
 # 1. ¿Existe un snapshot y es reciente?
-last_epoch="$(restic snapshots --latest 1 --json | jq -r '.[0].time' \
+last_epoch="$(restic --no-lock snapshots --latest 1 --json | jq -r '.[0].time' \
   | xargs -I{} date -d {} +%s)" || fail "no se pudo leer el último snapshot"
 age_hours=$(( ( $(date +%s) - last_epoch ) / 3600 ))
 [ "$age_hours" -le "$MAX_AGE_HOURS" ] \
   || fail "el último snapshot tiene ${age_hours}h (máximo ${MAX_AGE_HOURS}h)"
 
-# 2. Integridad estructural + un décimo de los datos (rota entre ejecuciones).
-restic check --read-data-subset=1/10 || fail "restic check detectó corrupción"
+# 2. Integridad estructural + un 10 % de los datos elegido al azar.
+#    --no-lock porque estas credenciales no pueden escribir.
+restic --no-lock check --read-data-subset=10% || fail "restic check detectó corrupción"
 
 # 3. Restaurar los ficheros centinela y comparar hashes con el original vivo.
 for f in "${SENTINELS[@]}"; do
-  restic restore latest --target "$WORKDIR" --include "$f" \
+  restic --no-lock restore latest --target "$WORKDIR" --include "$f" \
     || fail "no se pudo restaurar $f"
   [ -s "${WORKDIR}${f}" ] || fail "$f restaurado vacío o ausente"
 
@@ -392,23 +408,24 @@ done
 # 4. Validación semántica: el dump debe ser restaurable, no solo existir.
 dump="${WORKDIR}/var/backups/postgres/latest.dump"
 if [ -f "$dump" ]; then
-  pg_restore --list "$dump" >/dev/null \
+  pg_restore -f /dev/null "$dump" \
     || fail "el dump de PostgreSQL está corrupto o truncado"
 fi
 
 echo "BACKUP-VERIFY OK: snapshot de hace ${age_hours}h, ${verified} centinelas verificados"
 ```
 
-El paso 4 es el que distingue esta comprobación de una inútil: un fichero de 4 GB puede existir, tener el tamaño correcto y estar truncado por la mitad. `pg_restore --list` lo detecta en segundos sin restaurar nada.
+El paso 4 es el que distingue esta comprobación de una inútil: un fichero de 4 GB puede existir, tener un tamaño razonable y estar truncado por la mitad. `pg_restore -f /dev/null` lee el volcado entero sin tocar ninguna base de datos; `--list` no basta, porque solo muestra el índice.
 
 Programación en cron, con salida a un fichero de log que el monitoring vigila:
 
 ```cron
+# verify.env exporta RESTIC_REPOSITORY, RESTIC_PASSWORD_FILE y las credenciales
 # Verificación semanal, lunes a las 04:15
 15 4 * * 1 root /usr/local/bin/verify-backup.sh >> /var/log/backup-verify.log 2>&1
 
 # Verificación completa mensual (lenta, con coste de egress)
-0 3 1 * * root restic check --read-data >> /var/log/backup-verify.log 2>&1
+0 3 1 * * root . /etc/restic/verify.env && restic --no-lock check --read-data >> /var/log/backup-verify.log 2>&1
 ```
 
 !!! danger "Un cron silencioso es un cron que no existe"
@@ -423,7 +440,7 @@ Dos métricas que convierten "tenemos backups" en un compromiso verificable.
 
 El RTO es donde saltan las sorpresas. Un repositorio de 2 TB en un almacenamiento de archivo tipo Glacier puede tardar horas solo en estar **disponible**, antes de empezar a descargar. Cronométralo por fases:
 
-| Fase | Ejemplo medido |
+| Fase | Ejemplo ilustrativo |
 | --- | --- |
 | Detección del incidente | 20 min |
 | Decisión y aprobación | 30 min |
@@ -486,7 +503,7 @@ Cifrado y claves:
 Inmutabilidad:
 
 - [ ] El host de producción **no puede borrar** del repositorio (append-only, IAM `Deny`, o pull desde el servidor de backup).
-- [ ] El bucket tiene versionado y Object Lock, con `Deny` explícito sobre `PutBucketVersioning` y `PutObjectLockConfiguration`.
+- [ ] El bucket tiene versionado y Object Lock, con `Deny` explícito sobre `PutBucketVersioning` y `PutBucketObjectLockConfiguration`.
 - [ ] El `prune`/`forget` se ejecuta desde una identidad distinta y una máquina distinta.
 - [ ] Se monitoriza el crecimiento anómalo del repositorio.
 

@@ -3,12 +3,12 @@ title: "Incident Response: a practical playbook with TheHive and MISP"
 description: "What to do once the alert has already fired. The NIST SP 800-61 lifecycle grounded in real infrastructure: evidence preservation, Kubernetes containment, case management with TheHive, threat intel with MISP and blameless post-mortems."
 keywords: "incident response, thehive, misp, cortex, nist 800-61, forensics, memory dump, chain of custody, post-mortem, kubernetes, ioc"
 tags: ['cybersecurity', 'incident-response', 'siem', 'forensics', 'kubernetes']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 47 min
 category: Cybersecurity
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Security monitoring deployed (Falco/Wazuh)"
   - "Administrative access to the infrastructure"
@@ -25,6 +25,8 @@ Everything else in this section builds defences. [Hardening](hardening_linux.md)
     Rebooting the compromised machine. It's the natural reflex ("maybe that fixes it") and it wipes RAM, live processes, open connections and often the malware itself if it only lived in memory. If you take one idea away from this guide, make it this: **do not reboot, do not power off, isolate**.
 
 ## The lifecycle according to NIST SP 800-61
+
+The classic phase cycle below comes from Rev. 2. [Rev. 3](https://csrc.nist.gov/pubs/sp/800/61/r3/final), from April 2025, supersedes it and organises response around the CSF 2.0 functions; as an operational script, the phases still work.
 
 ```mermaid
 graph LR
@@ -118,7 +120,7 @@ This is the section people get wrong most often and the one you can least fix af
 
 The golden rule: **isolating is not powering off**. Cut the network, leave the machine running. An isolated machine with intact memory is a goldmine; a powered-off machine is a disk image and a lot of unanswered questions.
 
-### Disk snapshot before anything else
+### Disk snapshot
 
 ```bash
 # --- Cloud (AWS): snapshot the volume without touching the instance ---
@@ -210,8 +212,10 @@ kubectl label pod payments-7d9f-x2k4 -n prod app- quarantine=INC-2026-0042 --ove
 # 2. Apply the quarantine network policy
 kubectl apply -f quarantine-netpol.yaml
 
-# 3. Verify it really is isolated
-kubectl exec -n prod payments-7d9f-x2k4 -- timeout 5 curl -s https://example.internal || echo "isolated OK"
+# 3. Verify the isolation: from a test pod with the same label,
+#    against a destination that used to answer (do not exec into the compromised pod)
+kubectl run netcheck -n prod --rm -it --restart=Never --image=busybox \
+  --labels=quarantine=INC-2026-0042 -- wget -T 5 -qO- http://<IP-that-used-to-answer>
 ```
 
 ```yaml
@@ -231,6 +235,9 @@ spec:
   # No ingress/egress rules = everything denied. For forensic access from a
   # jump host, add only: ingress with namespaceSelector {name: forensics}
 ```
+
+!!! danger "Policies add up"
+    NetworkPolicies [are additive](https://kubernetes.io/docs/concepts/services-networking/network-policies/): if another policy in the namespace also selects that pod and allows traffic, it stays allowed. Whether already-open connections get cut depends on the network plugin.
 
 !!! warning "The CNI must support egress"
     NetworkPolicies are only enforced by the network plugin. Calico and Cilium do; some older CNIs silently ignore egress rules. **Verify the isolation with step 3**, do not assume the YAML works. See [Kubernetes Security](kubernetes_security.md).
@@ -266,8 +273,12 @@ aws iam put-user-policy --user-name deploy-bot \
 
 aws iam update-access-key --user-name deploy-bot --access-key-id AKIA... --status Inactive
 
-# --- Kubernetes: invalidate a ServiceAccount token ---
-kubectl delete secret sa-token-payments -n prod
+# --- Kubernetes: invalidate the tokens of a ServiceAccount ---
+# Short-lived tokens can only be revoked by recreating the ServiceAccount
+# (save its YAML first; RoleBindings match by name and keep working)
+kubectl get serviceaccount payments -n prod -o yaml > sa-payments.yaml
+kubectl delete serviceaccount payments -n prod
+kubectl create serviceaccount payments -n prod   # restore annotations if it had any
 kubectl rollout restart deployment/payments -n prod
 
 # --- SSH: revoke a specific key across the fleet ---
@@ -282,7 +293,9 @@ For rotating application secrets, the flow is already described in [Secrets Mana
 
 ## TheHive: case management
 
-During an incident, information scatters: screenshots in chat, hashes in a local `.txt`, the timeline in the IC's head. TheHive is an open-source security case management platform that centralises exactly that — cases, assignable tasks, observables (IoCs) and an automatic timeline. It is the difference between a post-mortem reconstructed from memory and one with real timestamps.
+During an incident, information scatters: screenshots in chat, hashes in a local `.txt`, the timeline in the IC's head. TheHive is a security case management platform that centralises exactly that — cases, assignable tasks, observables (IoCs) and an automatic timeline. It is the difference between a post-mortem reconstructed from memory and one with real timestamps.
+
+It is not open source: the [Community Edition is free](https://docs.strangebee.com/thehive/installation/licenses/about-licenses/) for non-commercial use, learning and home labs, and it needs a license to be activated; without one the interface is read-only.
 
 ```yaml
 # docker-compose.yml — TheHive 5 with Cassandra and Elasticsearch
@@ -332,25 +345,13 @@ volumes: {cassandra-data: , es-data: , thehive-data: }
 
 ### Integration with Falco and Wazuh
 
-Alerts from [security monitoring](monitoreo_seguridad.md) should create TheHive alerts automatically. Falco does it via Falcosidekick without writing any code:
-
-```yaml
-# Falco values.yaml — direct delivery to TheHive
-falcosidekick:
-  enabled: true
-  config:
-    customfields: "cluster:prod,env:production"
-    webhook:
-      address: "http://thehive:9000/api/v1/alert"
-      customHeaders: "Authorization:Bearer ${THEHIVE_API_KEY}"
-      minimumpriority: "warning"
-```
+Alerts from [security monitoring](monitoreo_seguridad.md) should create TheHive alerts automatically. With Falco, configuring Falcosidekick is not enough: it has no TheHive output and its generic webhook sends Falco's format, not a TheHive alert, so you need something in between to translate it, like the Wazuh one below.
 
 For Wazuh, an integrator that translates the alert into TheHive's format:
 
 ```python
 #!/usr/bin/env python3
-# /var/ossec/integrations/custom-thehive.py
+# /var/ossec/integrations/custom-thehive  (no .py; root:wazuh, mode 750)
 # Wazuh invokes it as: script <alert_file> <api_key> <hook_url>
 import json, sys, urllib.request
 
@@ -535,7 +536,7 @@ aws iam update-access-key --user-name $USER --access-key-id $KEY --status Inacti
 
 # 2. Determine the exposure window: when it landed and whether it is still in HEAD
 git log --all --oneline -S 'AKIAIOSFODNN7EXAMPLE' -- .
-git log -1 --format='%aI %an %H' -S 'AKIAIOSFODNN7EXAMPLE'
+git log --all --reverse --format='%aI %an %H' -S 'AKIAIOSFODNN7EXAMPLE' | head -1
 
 # 3. Has it been used? This is the question that sets the severity.
 aws cloudtrail lookup-events \
@@ -625,8 +626,8 @@ Print this. Stick it where the on-call can see it.
 **5-20 min — Preserve**
 
 - [ ] **DO NOT reboot. DO NOT power off. DO NOT delete the pod.**
-- [ ] Disk snapshot of every affected system
 - [ ] Memory dump of the compromised hosts
+- [ ] Disk snapshot of every affected system
 - [ ] Hash and record everything in `custody.yaml`
 - [ ] Export logs at risk of rotation (auth.log, apiserver audit log)
 

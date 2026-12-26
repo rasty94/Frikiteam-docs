@@ -1,14 +1,14 @@
 ---
 title: "Pure Storage — Guía base"
 description: "Pure Storage FlashArray en infraestructura propia: tiers, volúmenes, hosts, snapshots, protection groups, ActiveCluster y CSI para Kubernetes y virtualización."
-keywords: "pure storage, flasharray, purity, ansible, purestorage.flasharray, protection group, activecluster, csi, iscsi, multipath, snapshots"
+keywords: "pure storage, flasharray, purity, ansible, everpure.flasharray, protection group, activecluster, csi, iscsi, multipath, snapshots"
 tags: ['storage', 'pure-storage']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: beginner
 estimated_time: 17 min
 category: Almacenamiento
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conceptos básicos de SAN (LUN, iSCSI, multipath)"
   - "Acceso administrativo a un FlashArray (CLI por SSH o GUI)"
@@ -18,6 +18,9 @@ contributors: ["@rasty94"]
 ---
 
 # Pure Storage — Guía base
+
+!!! note "Pure Storage ahora se llama Everpure"
+    La empresa [ha cambiado de nombre](https://www.everpuredata.com/) y la colección de Ansible `purestorage.flasharray` [pasó a ser `everpure.flasharray`](https://github.com/Everpure-Ansible/FlashArray-Collection/blob/master/CHANGELOG.rst); la antigua queda como redirección obsoleta.
 
 ## El problema
 
@@ -65,7 +68,7 @@ La regla práctica: **los volúmenes compartidos entre nodos se conectan al host
 
 ## Provisioning con Ansible
 
-La referencia de la CLI de Purity solo está disponible con acceso al soporte de Pure. Para automatizar con una fuente pública, la colección oficial `purestorage.flasharray` de Ansible cubre lo mismo: inventario del array, volúmenes, hosts, snapshots y protection groups. Este playbook crea un volumen y lo presenta a un host:
+La referencia de la CLI de Purity solo está disponible con acceso al soporte de Pure. Para automatizar con una fuente pública, la colección oficial `everpure.flasharray` de Ansible cubre lo mismo: inventario del array, volúmenes, hosts, snapshots y protection groups. Este playbook crea un volumen y lo presenta a un host:
 
 ```yaml
 # provision.yml: ejecutar con ansible-playbook provision.yml
@@ -77,19 +80,19 @@ La referencia de la CLI de Purity solo está disponible con acceso al soporte de
       api_token: REEMPLAZA_POR_TU_TOKEN
   tasks:
     - name: Estado general del array
-      purestorage.flasharray.purefa_info:
+      everpure.flasharray.purefa_info:
         <<: *fa
       register: array_info
 
     - name: Volumen fino de 2 TiB para la base de datos
-      purestorage.flasharray.purefa_volume:
+      everpure.flasharray.purefa_volume:
         <<: *fa
         name: db-prod
         size: 2T
         state: present
 
     - name: Host con su iniciador iSCSI y el volumen presentado
-      purestorage.flasharray.purefa_host:
+      everpure.flasharray.purefa_host:
         <<: *fa
         name: esx01
         iqn:
@@ -128,14 +131,14 @@ Un snapshot de FlashArray es de coste casi nulo al crearlo y consistente a nivel
 ```yaml
 # Dentro de la misma lista de tareas del playbook anterior
 - name: Snapshot manual con un sufijo legible (db-prod.pre-upgrade)
-  purestorage.flasharray.purefa_snap:
+  everpure.flasharray.purefa_snap:
     <<: *fa
     name: db-prod
     suffix: pre-upgrade
     state: present
 
 - name: Clon de lectura/escritura del snapshot para pruebas
-  purestorage.flasharray.purefa_snap:
+  everpure.flasharray.purefa_snap:
     <<: *fa
     name: db-prod
     suffix: pre-upgrade
@@ -171,7 +174,9 @@ apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: pure-gold
-provisioner: pure-csi
+provisioner: pxd.portworx.com
+parameters:
+  backend: pure_block
 volumeBindingMode: WaitForFirstConsumer
 allowVolumeExpansion: true
 reclaimPolicy: Retain
@@ -226,8 +231,8 @@ Para el almacenamiento de métricas y alertas puedes usar el exportador de Prome
 - [Kubernetes CSI](../kubernetes_csi.md)
 - [NetApp ONTAP](../netapp/netapp_base.md)
 - [Estrategia de backup 3-2-1](../../backups/strategy_321.md)
-- [Colección purestorage.flasharray de Ansible](https://docs.ansible.com/projects/ansible/latest/collections/purestorage/flasharray/index.html)
-- [purefa_volume](https://docs.ansible.com/projects/ansible/latest/collections/purestorage/flasharray/purefa_volume_module.html)
-- [purefa_host](https://docs.ansible.com/projects/ansible/latest/collections/purestorage/flasharray/purefa_host_module.html)
-- [purefa_snap](https://docs.ansible.com/projects/ansible/latest/collections/purestorage/flasharray/purefa_snap_module.html)
-- [purefa_pg](https://docs.ansible.com/projects/ansible/latest/collections/purestorage/flasharray/purefa_pg_module.html)
+- [Colección everpure.flasharray de Ansible](https://docs.ansible.com/projects/ansible/latest/collections/everpure/flasharray/index.html)
+- [purefa_volume](https://docs.ansible.com/projects/ansible/latest/collections/everpure/flasharray/purefa_volume_module.html)
+- [purefa_host](https://docs.ansible.com/projects/ansible/latest/collections/everpure/flasharray/purefa_host_module.html)
+- [purefa_snap](https://docs.ansible.com/projects/ansible/latest/collections/everpure/flasharray/purefa_snap_module.html)
+- [purefa_pg](https://docs.ansible.com/projects/ansible/latest/collections/everpure/flasharray/purefa_pg_module.html)

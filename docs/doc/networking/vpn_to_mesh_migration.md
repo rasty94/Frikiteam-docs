@@ -7,7 +7,8 @@ estimated_time: 22 min
 category: Redes
 status: published
 prerequisites: [linux-basics, networking-fundamentals]
-updated: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 ---
 
 # Migración de VPN Tradicionales a Mesh Networking
@@ -61,7 +62,7 @@ Cuando una VPN clásica con OpenVPN o IPsec empieza a hacer cuello de botella en
 |----------|-----------|----------|---------------|
 | **Complejidad** | Baja | Muy Baja | ZeroTier para no-técnicos |
 | **Control** | Alto | Medio | WireGuard para control total |
-| **Escalabilidad** | Excelente | Buena | WireGuard para >1000 nodos |
+| **Escalabilidad** | Manual: cada peer se configura a mano | Gestionada por el controlador | ZeroTier si los nodos cambian a menudo |
 | **Costo** | Gratuito | Freemium | WireGuard para presupuesto limitado |
 | **Soporte** | Comunidad | Empresa | ZeroTier para soporte garantizado |
 
@@ -111,13 +112,13 @@ graph TD
 sudo apt update
 sudo apt install -y wireguard
 
-# Generar claves
-wg genkey | tee privatekey | wg pubkey > publickey
+# La clave privada y la configuración, legibles solo por root
+sudo sh -c 'umask 077; wg genkey | tee /etc/wireguard/privatekey | wg pubkey > /etc/wireguard/publickey'
 
 # Configurar interfaz
-sudo cat > /etc/wireguard/wg0.conf << EOF
+sudo sh -c 'umask 077; cat > /etc/wireguard/wg0.conf' << EOF
 [Interface]
-PrivateKey = $(cat privatekey)
+PrivateKey = $(sudo cat /etc/wireguard/privatekey)
 Address = 10.0.0.1/24
 ListenPort = 51820
 
@@ -126,9 +127,8 @@ PublicKey = <CLIENT_PUBLIC_KEY>
 AllowedIPs = 10.0.0.2/32
 EOF
 
-# Activar interfaz
-sudo wg-quick up wg0
-sudo systemctl enable wg-quick@wg0
+# Activar ahora y en cada arranque
+sudo systemctl enable --now wg-quick@wg0
 ```
 
 #### Configuración de ZeroTier
@@ -143,9 +143,8 @@ curl -s https://install.zerotier.com | sudo bash
 # Unirse a red
 sudo zerotier-cli join <NETWORK_ID>
 
-# Configurar rutas (opcional)
-sudo zerotier-cli set <NETWORK_ID> allowDefault=1
-sudo zerotier-cli set <NETWORK_ID> allowGlobal=1
+# Comprobar que la red aparece como OK
+sudo zerotier-cli listnetworks
 ```
 
 ### Fase 3: Testing y Validación (1 semana)
@@ -176,7 +175,7 @@ performance_test() {
     local target=$1
     
     echo "Midiendo rendimiento a $target..."
-    iperf3 -c $target -t 10 -f m | grep sender | awk '{print "Throughput:", $5, $6}'
+    iperf3 -c $target -t 10 -f m | grep sender | awk '{print "Throughput:", $7, $8}'
 }
 
 # Test 3: Aplicaciones críticas
@@ -214,121 +213,71 @@ app_test "Database" "mysql -h legacy-db -u test -p test -e 'SELECT 1'"
 ```bash
 #!/bin/bash
 # cutover.sh
+# La VPN antigua solo se apaga si la malla ya responde.
+# Lanzarlo desde consola o por una ruta que no dependa de la VPN antigua.
+set -euo pipefail
 
-echo "=== VPN to Mesh Cutover Process ==="
+HOSTS=(10.0.0.2 10.0.0.3)   # direcciones DENTRO de la malla
 
-# Paso 1: Backup de configuraciones
-backup_configs() {
-    echo "Backing up current VPN configurations..."
-    sudo cp -r /etc/openvpn /backup/openvpn_$(date +%Y%m%d_%H%M%S)
-    sudo cp -r /etc/ipsec /backup/ipsec_$(date +%Y%m%d_%H%M%S)
-}
+# Paso 1: copia de las configuraciones
+dest="/root/vpn-backup-$(date +%Y%m%d_%H%M%S)"
+mkdir -m 700 "$dest"
+cp -a /etc/openvpn /etc/ipsec.conf /etc/ipsec.d /etc/ipsec.secrets "$dest"/ 2>/dev/null || true
 
-# Paso 2: Desactivar VPN legacy
-disable_legacy() {
-    echo "Disabling legacy VPN services..."
-    sudo systemctl stop openvpn@server
-    sudo systemctl disable openvpn@server
-    sudo systemctl stop ipsec
-    sudo systemctl disable ipsec
-}
+# Paso 2: la malla tiene que estar levantada
+wg show wg0 >/dev/null || wg-quick up wg0
 
-# Paso 3: Activar mesh networking
-enable_mesh() {
-    echo "Enabling mesh networking..."
-    sudo wg-quick up wg0
-    sudo zerotier-cli join <NETWORK_ID>
-}
+# Paso 3: verificar antes de tocar lo antiguo
+for host in "${HOSTS[@]}"; do
+    ping -c 3 "$host" >/dev/null || { echo "Sin respuesta de $host; la VPN antigua sigue activa"; exit 1; }
+done
 
-# Paso 4: Verificar conectividad
-verify_connectivity() {
-    echo "Verifying connectivity..."
-    for host in "${HOSTS[@]}"; do
-        if ! ping -c 3 $host &>/dev/null; then
-            echo "❌ Connectivity check failed for $host"
-            return 1
-        fi
-    done
-    echo "✅ All connectivity checks passed"
-}
-
-# Ejecutar cutover
-backup_configs
-disable_legacy
-enable_mesh
-
-if verify_connectivity; then
-    echo "🎉 Cutover completed successfully!"
-else
-    echo "❌ Cutover failed, initiating rollback..."
-    rollback
-fi
+# Paso 4: apagar la VPN antigua (ajusta los nombres de unidad a tu distribución)
+systemctl disable --now openvpn@server ipsec
+echo "Cutover terminado. Vuelta atrás: systemctl enable --now openvpn@server ipsec"
 ```
 
 ## 🔧 Configuraciones Avanzadas
 
 ### Integración con Active Directory/LDAP
 
-**WireGuard con LDAP**:
-```bash
-# Instalar wg-ldap
-git clone https://github.com/jcberthon/wg-ldap
-cd wg-ldap
-pip install -r requirements.txt
+WireGuard solo autentica claves públicas: no habla con LDAP ni con Active Directory. El alta y la baja de usuarios hay que resolverlas fuera, con tu automatización o con una herramienta que gestione las claves.
 
-# Configurar
-cat > config.yaml << EOF
-ldap:
-  url: ldap://dc.example.com
-  bind_dn: cn=admin,dc=example,dc=com
-  bind_password: ${LDAP_PASSWORD}
-  user_base: ou=users,dc=example,dc=com
-  group_base: ou=groups,dc=example,dc=com
-
-wireguard:
-  interface: wg0
-  server_public_key: ${WG_SERVER_PUBKEY}
-  dns: 10.0.0.1
-EOF
-```
-
-**ZeroTier con SAML**:
-- Configurar SAML en ZeroTier Central
-- Integrar con Azure AD, Okta, o Auth0
-- Políticas de acceso basadas en grupos
+**ZeroTier con SSO**:
+- Configurar un proveedor OIDC en ZeroTier Central ([documentación](https://docs.zerotier.com/sso))
+- Exigir SSO en cada red que lo necesite
+- Excluir del SSO los servidores y routers que no puedan iniciar sesión
 
 ### Monitoreo y Alerting
 
 ```yaml
 # prometheus.yml
+# 9586: prometheus_wireguard_exporter. 9993: métricas propias de ZeroTier,
+# protegidas con el token de metricstoken.secret
 scrape_configs:
   - job_name: 'wireguard'
     static_configs:
       - targets: ['localhost:9586']
-    
+
   - job_name: 'zerotier'
+    authorization:
+      credentials_file: /var/lib/zerotier-one/metricstoken.secret
     static_configs:
       - targets: ['localhost:9993']
 
 # alert_rules.yml
+# La métrica es la hora del último handshake. Sin PersistentKeepalive,
+# un peer sin tráfico también dispara la alerta
 groups:
   - name: network
     rules:
       - alert: WireGuardPeerDown
-        expr: wireguard_peer_last_handshake_seconds > 300
+        expr: time() - wireguard_latest_handshake_seconds > 300
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "WireGuard peer disconnected"
-          
-      - alert: ZeroTierNetworkDown
-        expr: zerotier_network_status != 1
-        for: 2m
-        labels:
-          severity: critical
-        annotations:
-          summary: "ZeroTier network degraded"
+          summary: "Peer de WireGuard sin handshake reciente"
 ```
 
 ## 🚨 Manejo de Problemas Comunes
@@ -346,7 +295,7 @@ sudo wg-quick down wg0
 sudo wg-quick up wg0
 
 # Verificar MTU
-ping -M do -s 1472 <peer_ip>  # Para MTU 1500
+ping -M do -s 1392 <peer_ip>  # Para un túnel con MTU 1420
 ```
 
 **Solución ZeroTier**:
@@ -369,33 +318,25 @@ ping -c 10 <destination>
 # Medir throughput
 iperf3 -c <destination> -t 30
 
-# Verificar CPU y memoria
-top -p $(pgrep wireguard | tr '\n' ',' | sed 's/,$//')
+# Verificar CPU (WireGuard vive en el kernel, no hay proceso propio)
+mpstat -P ALL 1
 ```
 
 **Optimizaciones**:
 - Ajustar MTU: `sudo ip link set dev wg0 mtu 1420`
-- Habilitar offloading: `sudo ethtool -K wg0 tx off rx off`
 - Configurar QoS: Usar `tc` para priorizar tráfico
 
 ## 📊 Métricas de Éxito
 
-### KPIs de Migración
+Mide antes de empezar y vuelve a medir después, con el mismo método. Sin la primera medida no sabrás si la migración ha mejorado algo.
 
-| Métrica | Antes | Después | Objetivo |
-|---------|-------|---------|----------|
-| Latencia media | 45ms | 12ms | <15ms |
-| Throughput | 50Mbps | 850Mbps | >800Mbps |
-| Tiempo de conexión | 30s | 3s | <5s |
-| Uptime | 99.5% | 99.9% | >99.9% |
-| Soporte tickets | 20/mes | 2/mes | <5/mes |
-
-### ROI de la Migración
-
-- **Ahorro en Licencias**: Eliminación de licencias VPN comerciales
-- **Reducción de Soporte**: 80% menos tickets de soporte
-- **Mejora de Productividad**: Conexiones más rápidas y confiables
-- **Escalabilidad**: Soporte para 10x más usuarios sin infraestructura adicional
+| Métrica | Cómo medirla |
+|---------|--------------|
+| Latencia | `ping` a los mismos destinos |
+| Throughput | `iperf3` entre los mismos extremos |
+| Tiempo de conexión | Cronómetro desde que el usuario conecta hasta que llega a un recurso |
+| Disponibilidad | La monitorización que ya tengas |
+| Tickets de soporte | Los de acceso remoto, por mes |
 
 ## 🔗 Referencias y Recursos
 

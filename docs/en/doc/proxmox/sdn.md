@@ -3,12 +3,12 @@ title: "Proxmox — Software-Defined Networking (SDN)"
 description: "Simple, VLAN, QinQ, VXLAN and EVPN zones in Proxmox VE: VNets and subnets, the apply cycle, IPAM, MTU requirements on overlays, firewalling and diagnosing connectivity between nodes."
 keywords: "proxmox, sdn, vxlan, evpn, vlan, qinq, vnet, ipam, mtu, overlay, frr, bgp, software-defined networking"
 tags: ['proxmox', 'networking', 'virtualization']
-updated: 2026-09-03
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 25 min
 category: Virtualization
 status: published
-last_reviewed: 2026-09-03
+last_reviewed: 2026-12-26
 prerequisites:
   - "[Proxmox VE](proxmox_base.md)"
   - "Cluster with quorum and a working management network"
@@ -101,7 +101,7 @@ flowchart LR
 Applying does three things on each node: it writes `/etc/network/interfaces.d/sdn`, reloads networking and leaves a trace in the task log. From the UI that is **Datacenter → SDN → Apply**; from the command line, and checking the result:
 
 ```bash
-pvesh get /cluster/sdn          # the configuration exactly as it is running
+cat /etc/pve/sdn/.running-config   # the configuration applied to the cluster
 pvesh set /cluster/sdn          # apply it across the cluster
 
 cat /etc/network/interfaces.d/sdn

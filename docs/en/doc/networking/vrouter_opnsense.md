@@ -3,8 +3,8 @@ title: "OPNsense (virtual router/firewall)"
 description: "Virtualized deployment, VirtIO tuning, VLAN segmentation, CARP high availability, and day-2 operations for OPNsense."
 tags: ['networking', 'cybersecurity', 'vrouter']
 category: Networking
-updated: 2026-11-23
-last_reviewed: 2026-11-23
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 status: published
 estimated_time: 4 min
@@ -35,7 +35,7 @@ If you need pure carrier-style L3 routing (complex BGP, MPLS, minimal footprint)
 
 ### Critical VirtIO tuning on FreeBSD
 
-When running OPNsense on KVM/Proxmox with `virtio` NICs, hardware-offloaded checksums often break traffic between VMs or across the host bridge. Under **Interfaces → Settings**, check all three offload disable options:
+When running OPNsense on KVM/Proxmox with `virtio` NICs, hardware-offloaded checksums often break traffic between VMs or across the host bridge. Under **Interfaces → Settings**, check that the three offload disable options are ticked (they are [ticked by default](https://docs.opnsense.org/manual/interfaces_settings.html)):
 
 - **Disable hardware checksum offload**
 - **Disable hardware TCP segmentation offload (TSO)**

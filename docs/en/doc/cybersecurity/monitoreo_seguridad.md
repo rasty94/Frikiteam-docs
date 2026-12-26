@@ -3,8 +3,8 @@ title: "Security Monitoring"
 description: "Runtime security monitoring with Falco on Kubernetes and Wazuh as a SIEM, including practical rules and alerting."
 tags: ['cybersecurity', 'monitoring', 'siem']
 
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Cybersecurity
 status: published
@@ -40,7 +40,7 @@ Runtime security tool for Kubernetes that detects anomalies and threats based on
 # Using Helm
 helm repo add falcosecurity https://falcosecurity.github.io/charts
 helm repo update
-helm install falco falcosecurity/falco
+helm install falco falcosecurity/falco --namespace falco --create-namespace
 
 # Verify
 kubectl get pods -n falco
@@ -49,7 +49,10 @@ kubectl get pods -n falco
 #### Basic Rules
 
 ```yaml
-# /etc/falco/falco_rules.yaml
+# /etc/falco/rules.d/custom.yaml (with Helm: the customRules value)
+- list: trusted_ips
+  items: ['"10.0.0.10"']
+
 - rule: Unexpected network connection
   desc: Detect unexpected outbound connection
   condition: outbound and not (fd.sip in (trusted_ips))
@@ -58,8 +61,8 @@ kubectl get pods -n falco
 
 - rule: Shell spawned by unusual process
   desc: Detect shell spawned by unusual parent
-  condition: spawned_process and proc.name = bash and proc.pparent.name != sshd
-  output: Shell spawned by unusual process (parent=%proc.pparent.name cmdline=%proc.cmdline)
+  condition: spawned_process and proc.name = bash and proc.pname != sshd
+  output: Shell spawned by unusual process (parent=%proc.pname cmdline=%proc.cmdline)
   priority: WARNING
 ```
 
@@ -75,12 +78,12 @@ kubectl get pods -n falco
 
 #### Integration with Alertmanager
 
-```yaml
-# Configure webhook in Falco
-webhook:
-  enabled: true
-  http_config:
-    url: "http://alertmanager:9093/api/v2/alerts"
+Falco has no native Alertmanager output: use [Falcosidekick](https://github.com/falcosecurity/falcosidekick), which ships as a dependency of the chart.
+
+```bash
+helm upgrade falco falcosecurity/falco --namespace falco --reuse-values \
+  --set falcosidekick.enabled=true \
+  --set falcosidekick.config.alertmanager.hostport=http://alertmanager:9093
 ```
 
 ## Wazuh
@@ -97,7 +100,8 @@ Open-source platform for XDR (Extended Detection and Response), including SIEM, 
 
 ```bash
 # Automatic script
-curl -sO https://packages.wazuh.com/4.7/wazuh-install.sh
+# 4.14 branch. Wazuh 5.0 changes the rule format and configuration
+curl -sO https://packages.wazuh.com/4.14/wazuh-install.sh
 bash wazuh-install.sh -a
 
 # Access the web interface
@@ -108,6 +112,7 @@ bash wazuh-install.sh -a
 
 ```bash
 # On the server to monitor
+# First add the Wazuh repository: https://documentation.wazuh.com/4.14/installation-guide/wazuh-agent/wazuh-agent-package-linux.html
 WAZUH_MANAGER="wazuh-server-ip" apt install wazuh-agent
 systemctl enable wazuh-agent
 systemctl start wazuh-agent
@@ -132,7 +137,7 @@ systemctl restart wazuh-agent
 
 #### Dashboards
 
-Wazuh includes dashboards in Kibana/OpenSearch to visualize:
+The Wazuh dashboard ships panels to visualize:
 - Security alerts
 - Agent status
 - Vulnerabilities
@@ -143,11 +148,11 @@ Wazuh includes dashboards in Kibana/OpenSearch to visualize:
 ### Prometheus + Grafana
 
 ```yaml
-# Falco metrics
+# Falco metrics: helm upgrade ... --set metrics.enabled=true
 scrape_configs:
   - job_name: 'falco'
     static_configs:
-      - targets: ['falco:9376']
+      - targets: ['falco-metrics.falco.svc:8765']
 ```
 
 ### Alerts in Slack
@@ -189,20 +194,13 @@ receivers:
 
 ### Wazuh: Rootkit Detection
 
-```xml
-<rule id="100002" level="12">
-  <if_sid>530</if_sid>
-  <match>Possible rootkit</match>
-  <description>Rootkit detected by rkhunter.</description>
-  <group>rootkit,</group>
-</rule>
-```
+Wazuh ships its own rootkit detection module ([rootcheck](https://documentation.wazuh.com/4.14/user-manual/capabilities/malware-detection/index.html)) with its rules; there is no need to write one.
 
 ## Troubleshooting
 
 ```bash
 # View Falco logs
-kubectl logs -n falco deployment/falco
+kubectl logs -n falco daemonset/falco -c falco
 
 # Check Wazuh agent status
 /var/ossec/bin/agent_control -l

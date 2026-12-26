@@ -1,13 +1,13 @@
 ---
 title: "Trivy Operator: Continuous Scanning in Kubernetes"
 description: "Continuous Kubernetes security scanning with Trivy Operator: automated vulnerability, RBAC and misconfiguration reports."
-updated: 2026-10-11
+updated: 2026-12-26
 tags: ['cybersecurity', 'kubernetes', 'vulnerability-scanning', 'devsecops', 'monitoring']
 difficulty: intermediate
 estimated_time: 5 min
 category: Cybersecurity
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
 ---
@@ -52,7 +52,7 @@ spec:
   - name: trivy
     rules:
     - alert: TrivyHighVulns
-      expr: sum by (severity) (trivy_image_vulnerabilities{severity=~"HIGH|CRITICAL"}) > 0
+      expr: sum by (namespace, image_repository, image_tag, severity) (trivy_image_vulnerabilities{severity=~"High|Critical"}) > 0
       for: 5m
       labels:
         severity: warning
@@ -61,36 +61,12 @@ spec:
         description: "Trivy Operator reports HIGH/CRITICAL findings in images"
 ```
 
-## Enforcement with Kyverno (example)
+## Blocking at admission
 
-```yaml
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
-metadata:
-  name: block-high-cves
-spec:
-  validationFailureAction: Enforce   # in Kyverno 1.13+ it is set per rule: validate.failureAction
-  background: true
-  rules:
-  - name: image-must-have-report
-    match:
-      resources:
-        kinds: [Pod]
-    preconditions:
-    - key: "{{ request.operation }}"
-      operator: AnyIn
-      value: ["CREATE", "UPDATE"]
-    validate:
-      message: "Image has no Trivy report, or contains HIGH/CRITICAL findings"
-      deny:
-        conditions:
-        - key: "{{ vulnerabilities.high }}"
-          operator: GreaterThan
-          value: 0
-```
+Trivy Operator reports, it does not block. Rejecting deployments needs an admission controller; with Kyverno, use the CEL-based policies, because `ClusterPolicy` is no longer executed as of Kyverno 1.20. There is an image verification example in [Supply Chain Security](supply_chain_security.md).
 
 ## Best Practices
-- Run Trivy Operator in a dedicated namespace with restrictive PSP/PSA
+- Run Trivy Operator in a dedicated namespace with restrictive Pod Security Admission
 - Set `trivy.ignoreUnfixed=true` to cut down the initial noise
 - Export metrics to Prometheus and alert via Slack/Email
 - Review RBAC and exposed-secret findings on a regular basis

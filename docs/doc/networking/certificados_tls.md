@@ -2,12 +2,12 @@
 title: Certificados TLS
 tags: ['networking', 'encryption', 'best-practices']
 description: Tipos de validación (DV, OV, EV), cadenas de confianza y buenas prácticas de configuración.
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 16 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -17,77 +17,54 @@ contributors: ["@rasty94"]
 
 # Certificados TLS
 
-Los certificados TLS (Transport Layer Security) son fundamentales para la seguridad de las comunicaciones web. Este documento cubre los tipos de validación, gestión de cadenas de confianza y mejores prácticas de configuración.
+Los certificados TLS (Transport Layer Security) permiten autenticar servidores y cifrar sus comunicaciones. Este documento cubre los tipos de validación, las cadenas de confianza y la configuración.
 
 ## Conceptos Básicos de TLS
 
 ### ¿Qué es un Certificado TLS?
 
-Un certificado TLS es un documento digital que vincula una clave pública con una identidad (dominio, organización). Permite establecer conexiones HTTPS seguras mediante cifrado asimétrico.
+Un certificado TLS es un documento digital que vincula una clave pública con una identidad (dominio, organización). La clave del certificado autentica al servidor durante el saludo TLS; el tráfico se cifra con claves de sesión simétricas.
 
-### Componentos de un Certificado
+### Componentes de un Certificado
 
-- **Subject:** Identidad del titular (CN, O, OU, etc.)
-- **Issuer:** Autoridad certificadora (CA)
-- **Validity Period:** Fechas de validez
-- **Public Key:** Clave pública para cifrado
-- **Signature:** Firma digital de la CA
-- **Extensions:** Información adicional (SAN, etc.)
+- **Subject:** identidad del titular (CN, O, OU, etc.)
+- **Issuer:** autoridad certificadora (CA)
+- **Validity Period:** fechas de validez
+- **Public Key:** clave pública del titular
+- **Signature:** firma digital de la CA
+- **Extensions:** información adicional (SAN, etc.)
 
 ## Tipos de Validación
 
+Los tres tipos cifran igual. Cambia lo que la CA comprueba antes de firmar.
+
 ### DV (Domain Validation)
 
-#### Características
-- **Validación:** Solo propiedad del dominio
-- **Proceso:** Email, HTTP-01, DNS-01 challenge
-- **Tiempo:** Minutos a horas
-- **Costo:** Bajo (gratuito con Let's Encrypt)
-- **Indicador:** Candado verde en navegador
+- **Validación:** solo el control del dominio
+- **Proceso:** automático con ACME (HTTP-01, DNS-01 o TLS-ALPN-01)
+- **Coste:** gratuito con Let's Encrypt
 
-#### Proceso de Emisión
-1. **Solicitud:** Generar CSR con dominio
-2. **Challenge:** CA envía token para verificar
-3. **Validación:** Probar acceso al dominio
-4. **Emisión:** Certificado firmado
-
-#### Ejemplo con Certbot
 ```bash
-# DV con Let's Encrypt
+# DV con Let's Encrypt (HTTP-01)
 certbot certonly --webroot -w /var/www/html -d example.com
 
-# Con DNS challenge
-certbot certonly --dns-cloudflare -d example.com
+# Con DNS-01 (necesario para comodines)
+certbot certonly --dns-cloudflare \
+  --dns-cloudflare-credentials /root/.secrets/cloudflare.ini \
+  -d example.com -d '*.example.com'
 ```
 
 ### OV (Organization Validation)
 
-#### Características
-- **Validación:** Propiedad del dominio + identidad de organización
-- **Proceso:** Verificación de documentos legales
-- **Tiempo:** Días a semanas
-- **Costo:** Medio-alto
-- **Indicador:** Candado verde + "Empresa verificada"
-
-#### Requisitos de Validación
-- **Dominio:** Propiedad verificada
-- **Organización:** Registro comercial válido
-- **Autoridad:** Persona autorizada para firmar
-- **Dirección:** Verificación física
+- **Validación:** control del dominio e identidad de la organización
+- **Proceso:** la CA verifica los datos legales antes de emitir
 
 ### EV (Extended Validation)
 
-#### Características
-- **Validación:** Verificación exhaustiva de identidad
-- **Proceso:** Auditoría completa de la organización
-- **Tiempo:** Semanas
-- **Costo:** Alto
-- **Indicador:** Candado verde + barra de dirección verde
+- **Validación:** como OV, con una verificación más estricta de la entidad
+- **En el navegador:** no hay distintivo especial en la barra de direcciones; Chrome lo movió al panel de información de la página [en la versión 77](https://chromium.googlesource.com/chromium/src/+/HEAD/docs/security/ev-to-page-info.md)
 
-#### Beneficios EV
-- **Confianza:** Máxima confianza del usuario
-- **Protección:** Contra phishing avanzado
-- **SEO:** Potencial boost en rankings
+El candado tampoco indica que un sitio sea de fiar: Chrome [sustituyó ese icono en la versión 117](https://blog.chromium.org/2023/05/an-update-on-lock-icon.html) para evitar esa confusión.
 
 ## Cadenas de Certificado
 
@@ -102,56 +79,47 @@ Root CA
 └── Server Certificate
 ```
 
-### Tipos de Certificados en la Cadena
+- **Root:** autofirmado, está en el almacén de confianza del sistema o del navegador y tiene validez larga.
+- **Intermediate:** firmado por la raíz (o por otro intermedio); es quien firma los certificados de servidor.
+- **Servidor (leaf):** el de tu dominio; los nombres van en SAN.
 
-#### Root Certificate
-- **Emisor:** Auto-firmado
-- **Almacenamiento:** En trust stores del sistema
-- **Validez:** Larga (10-30 años)
-- **Uso:** Firma de intermediate CAs
+### Cuánto dura un certificado
 
-#### Intermediate Certificate
-- **Emisor:** Root CA
-- **Propósito:** Firma de server certificates
-- **Cadena:** Múltiples niveles posibles
-- **Rotación:** Periódica
-
-#### Server Certificate (Leaf)
-- **Emisor:** Intermediate CA
-- **Dominio:** El sitio web
-- **Validez:** 90 días (Let's Encrypt) a 2 años
-- **SAN:** Múltiples dominios/subdominios
+La [norma del CA/Browser Forum](https://cabforum.org/working-groups/server/baseline-requirements/requirements/) limita los certificados públicos a 200 días desde el 15 de marzo de 2026, a 100 desde marzo de 2027 y a 47 desde marzo de 2029. Let's Encrypt emite hoy a 90 días, pasará su perfil por defecto a 64 el 10 de febrero de 2027 y [a 45 el 16 de febrero de 2028](https://letsencrypt.org/2025/12/02/from-90-to-45).
 
 ### Configuración de Cadena Completa
 
-#### En Apache
+#### Apache
+
 ```apache
-SSLCertificateFile /etc/ssl/certs/example.com.crt
+# Desde Apache 2.4.8, el intermedio va en el mismo fichero
+SSLCertificateFile /etc/ssl/certs/fullchain.pem
 SSLCertificateKeyFile /etc/ssl/private/example.com.key
-SSLCertificateChainFile /etc/ssl/certs/intermediate.crt
 ```
 
-#### En Nginx
+#### Nginx
+
 ```nginx
 server {
-    listen 443 ssl http2;
+    listen 443 ssl;
+    http2 on;    # nginx 1.25.1+
     server_name example.com;
-    
+
     ssl_certificate /etc/ssl/certs/fullchain.pem;
     ssl_certificate_key /etc/ssl/private/example.com.key;
-    ssl_trusted_certificate /etc/ssl/certs/chain.pem;
 }
 ```
 
 #### Verificar Cadena
+
 ```bash
 # Ver contenido del certificado
 openssl x509 -in example.com.crt -text -noout
 
-# Verificar cadena
-openssl verify -CAfile chain.pem example.com.crt
+# Verificar la cadena (chain.pem contiene los intermedios)
+openssl verify -untrusted chain.pem example.com.crt
 
-# Probar conexión SSL
+# Probar conexión TLS
 openssl s_client -connect example.com:443 -servername example.com
 ```
 
@@ -159,15 +127,13 @@ openssl s_client -connect example.com:443 -servername example.com
 
 ### Generación de CSR
 
+Con ACME no hace falta: certbot genera la clave y el CSR. Para una CA tradicional, con clave ECDSA:
+
 ```bash
-# Generar clave privada
-openssl genrsa -out example.com.key 2048
+# Clave privada ECDSA P-256
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out example.com.key
 
-# Crear CSR
-openssl req -new -key example.com.key -out example.com.csr \
-  -subj "/C=ES/ST=Madrid/L=Madrid/O=Example Corp/CN=example.com"
-
-# Con SAN (Subject Alternative Names)
+# CSR con SAN
 cat > san.cnf << EOF
 [req]
 distinguished_name = req_distinguished_name
@@ -182,7 +148,7 @@ O = Example Corp
 CN = example.com
 
 [v3_req]
-keyUsage = keyEncipherment, dataEncipherment
+keyUsage = digitalSignature
 extendedKeyUsage = serverAuth
 subjectAltName = @alt_names
 
@@ -195,84 +161,57 @@ EOF
 openssl req -new -key example.com.key -out example.com.csr -config san.cnf
 ```
 
+Con clave RSA (`openssl genrsa -out example.com.key 2048`) usa `keyUsage = digitalSignature, keyEncipherment`. La CA decide qué extensiones acaban en el certificado.
+
 ### Renovación Automática
 
-#### Con Certbot
+La mayoría de paquetes de certbot ya programan `certbot renew` (con un temporizador de systemd o cron). Lo que suele faltar es recargar el servidor web. Cualquier ejecutable en `/etc/letsencrypt/renewal-hooks/deploy/` [se lanza tras cada renovación correcta](https://eff-certbot.readthedocs.io/en/stable/using.html):
+
 ```bash
-# Configurar renovación automática
-certbot renew --dry-run
+printf '#!/bin/sh\nsystemctl reload nginx\n' | sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
+sudo chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
 
-# Hook post-renovación
-certbot certonly --webroot -w /var/www/html -d example.com \
-  --post-hook "systemctl reload nginx"
-```
-
-#### Script Personalizado
-```bash
-#!/bin/bash
-# Verificar expiración y renovar
-
-DOMAIN="example.com"
-DAYS_WARNING=30
-
-# Calcular días hasta expiración
-EXPIRY=$(openssl x509 -enddate -noout -in /etc/ssl/certs/$DOMAIN.crt | cut -d= -f2)
-EXPIRY_SECONDS=$(date -d "$EXPIRY" +%s)
-NOW_SECONDS=$(date +%s)
-DAYS_LEFT=$(( ($EXPIRY_SECONDS - $NOW_SECONDS) / 86400 ))
-
-if [ $DAYS_LEFT -lt $DAYS_WARNING ]; then
-    echo "Certificado expira en $DAYS_LEFT días. Renovando..."
-    certbot renew --cert-name $DOMAIN
-    systemctl reload nginx
-fi
+# Ensayar la renovación
+sudo certbot renew --dry-run
 ```
 
 ## Configuraciones Seguras
 
-### Cipher Suites Recomendadas
+### Protocolos y cifrados
 
-#### Moderno (Recomendado)
+Estos son los valores del perfil intermedio de [Mozilla](https://ssl-config.mozilla.org/), que sirven tanto con certificados ECDSA como RSA:
+
 ```nginx
 ssl_protocols TLSv1.2 TLSv1.3;
-ssl_ciphers ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384;
+ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
 ssl_prefer_server_ciphers off;
 ```
 
-#### Intermedio
-```nginx
-ssl_protocols TLSv1.2 TLSv1.3;
-ssl_ciphers ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384:DHE-RSA-AES128-GCM-SHA256;
-```
-
-#### Compatibilidad Antigua (No recomendado)
-```nginx
-ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
-ssl_ciphers HIGH:!aNULL:!MD5;
-```
+Si todos tus clientes hablan TLS 1.3, el perfil moderno se queda en `ssl_protocols TLSv1.3;`. TLS 1.0 y 1.1 están [declarados obsoletos](https://www.rfc-editor.org/rfc/rfc8996): no los actives.
 
 ### OCSP Stapling
 
-```nginx
-ssl_stapling on;
-ssl_stapling_verify on;
-ssl_trusted_certificate /etc/ssl/certs/chain.pem;
+Let's Encrypt [apagó su servicio OCSP](https://letsencrypt.org/2024/12/05/ending-ocsp) en agosto de 2025: con sus certificados, `ssl_stapling` no hace nada y puedes quitarlo. Solo tiene sentido si tu CA publica una URL de OCSP en el certificado. Compruébalo así (sin salida significa que no hay):
 
-resolver 8.8.8.8 8.8.4.4 valid=300s;
-resolver_timeout 5s;
+```bash
+openssl x509 -noout -ocsp_uri -in cert.pem
 ```
 
 ### HSTS (HTTP Strict Transport Security)
 
 ```nginx
-add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+add_header Strict-Transport-Security "max-age=63072000; includeSubDomains" always;
 ```
 
-### HPKP (Public Key Pinning) - DEPRECATED
+`includeSubDomains` obliga a que todos los subdominios sirvan HTTPS, y el navegador lo recuerda durante el `max-age`. Empieza con un valor corto. `preload` y la [lista de precarga](https://hstspreload.org/) son difíciles de deshacer.
 
-**Nota:** HPKP está obsoleto. Usar Certificate Transparency en su lugar.
+### HPKP (Public Key Pinning), obsoleto
+
+HPKP está retirado de los navegadores. Usa Certificate Transparency para detectar emisiones indebidas.
 
 ## Monitoreo y Alertas
+
+Let's Encrypt [ya no envía correos de caducidad](https://letsencrypt.org/2025/01/22/ending-expiration-emails), así que la vigilancia es cosa tuya.
 
 ### Verificación de Certificados
 
@@ -282,121 +221,79 @@ openssl x509 -enddate -noout -in cert.pem
 
 # Verificar con servidor remoto
 echo | openssl s_client -servername example.com -connect example.com:443 2>/dev/null | openssl x509 -noout -dates
-
-# SSL Labs test
-curl -s "https://api.ssllabs.com/api/v3/analyze?host=example.com" | jq '.endpoints[0].grade'
 ```
 
-### Scripts de Monitoreo
+Para revisar la configuración de un servidor público está el [test de SSL Labs](https://www.ssllabs.com/ssltest/).
+
+### Script de Monitoreo
 
 ```python
-import ssl
 import socket
-from datetime import datetime
+import ssl
+import time
 
-def check_ssl_cert(hostname, port=443):
+
+def days_left(hostname, port=443):
     context = ssl.create_default_context()
-    conn = context.wrap_socket(socket.socket(), server_hostname=hostname)
-    conn.connect((hostname, port))
-    
-    cert = conn.getpeercert()
-    conn.close()
-    
-    # Extraer fechas
-    not_before = datetime.strptime(cert['notBefore'], '%b %d %H:%M:%S %Y %Z')
-    not_after = datetime.strptime(cert['notAfter'], '%b %d %H:%M:%S %Y %Z')
-    
-    days_left = (not_after - datetime.now()).days
-    
-    return {
-        'subject': cert['subject'],
-        'issuer': cert['issuer'],
-        'not_before': not_before,
-        'not_after': not_after,
-        'days_left': days_left,
-        'valid': days_left > 0
-    }
+    with socket.create_connection((hostname, port), timeout=10) as sock:
+        with context.wrap_socket(sock, server_hostname=hostname) as conn:
+            cert = conn.getpeercert()
+    return int((ssl.cert_time_to_seconds(cert["notAfter"]) - time.time()) // 86400)
 
-# Uso
-cert_info = check_ssl_cert('example.com')
-print(f"Certificado válido por {cert_info['days_left']} días")
+
+# Un certificado caducado o no válido lanza ssl.SSLCertVerificationError
+print(days_left("example.com"))
 ```
 
 ### Alertas con Nagios/Icinga
 
 ```bash
-# Comando check_ssl_cert
+# Plugin check_ssl_cert
 /usr/lib/nagios/plugins/check_ssl_cert -H example.com -w 30 -c 7
 ```
 
 ## Problemas Comunes y Soluciones
 
-### 1. Certificate Chain Issues
+### 1. Problemas de cadena
 
 **Error:** `unable to get local issuer certificate`
 
-**Solución:** Incluir intermediate certificates en la configuración
+**Solución:** servir los certificados intermedios (`fullchain.pem`)
 
-### 2. Mismatched Domain
+### 2. El dominio no coincide
 
-**Error:** `Certificate verification error`
+**Error:** `hostname mismatch`
 
-**Solución:** Verificar que CN o SAN coincida con el dominio
+**Solución:** comprobar que el nombre está en el SAN
 
-### 3. Expired Certificate
+### 3. Certificado caducado
 
-**Error:** `certificate verify failed`
+**Error:** `certificate has expired`
 
-**Solución:** Renovar certificado antes de expiración
-
-### 4. Weak Cipher Suites
-
-**Error:** Vulnerabilidades SSL/TLS
-
-**Solución:** Configurar cipher suites modernas
+**Solución:** renovar y recargar el servicio
 
 ## Certificate Transparency
 
-### ¿Qué es CT?
-
-Certificate Transparency es un framework para monitorizar y auditar certificados SSL/TLS emitidos por CAs.
-
-### SCT (Signed Certificate Timestamp)
-
-Los certificados incluyen SCTs para probar que fueron registrados en logs públicos de CT.
-
-### Verificación CT
+Certificate Transparency (CT) es un sistema de registros públicos para auditar los certificados que emiten las CA. Los certificados incluyen SCT (Signed Certificate Timestamps) como prueba de que se registraron.
 
 ```bash
-# Ver SCTs en certificado
-openssl x509 -in cert.pem -text | grep -A 5 "CT Precertificate SCTs"
+# Ver SCTs en un certificado
+openssl x509 -in cert.pem -noout -text | grep -A 5 "CT Precertificate SCTs"
 
-# Verificar con crt.sh
+# Ver certificados emitidos para tu dominio
 curl "https://crt.sh/?q=example.com&output=json"
 ```
 
 ## Mejores Prácticas
 
-### Gestión
-1. **Automatización:** Usar ACME (Let's Encrypt) para DV
-2. **Monitoreo:** Alertas de expiración
-3. **Backup:** Copias de claves privadas seguras
-4. **Rotación:** Renovar antes de expirar
-
-### Seguridad
-1. **Claves fuertes:** Mínimo 2048 bits RSA, preferir ECDSA
-2. **SAN:** Usar Subject Alternative Names
-3. **HSTS:** Implementar HTTP Strict Transport Security
-4. **OCSP:** Configurar OCSP Stapling
-
-### Rendimiento
-1. **Session resumption:** TLS session tickets
-2. **OCSP stapling:** Evitar consultas OCSP
-3. **CDN:** Usar CDN con certificados gestionados
+1. Automatiza la emisión y la renovación con ACME, y recarga el servicio con un deploy hook.
+2. Vigila la caducidad desde fuera del propio servidor.
+3. Protege las claves privadas y sus copias.
+4. Usa ECDSA, o RSA de 2048 bits como mínimo.
+5. Activa HSTS cuando todo el sitio funcione en HTTPS.
 
 ## Referencias
 
-- [RFC 5246: The Transport Layer Security (TLS) Protocol Version 1.2](https://www.rfc-editor.org/rfc/rfc5246)
 - [RFC 8446: The Transport Layer Security (TLS) Protocol Version 1.3](https://www.rfc-editor.org/rfc/rfc8446)
 - [RFC 5280: Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile](https://www.rfc-editor.org/rfc/rfc5280)
 - [RFC 6962: Certificate Transparency](https://www.rfc-editor.org/rfc/rfc6962)

@@ -1,138 +1,38 @@
 ---
-title: "Benchmarks de Rendimiento: Tailscale vs NetBird"
-description: "Comparativa detallada de rendimiento entre Tailscale y NetBird: latencia, throughput, uso de recursos y escenarios prácticos"
+title: "Tailscale vs NetBird: cómo medir el rendimiento en tu red"
+description: "Qué cambia entre Tailscale y NetBird en el camino de los datos y cómo medir latencia, throughput y CPU en tus propias máquinas"
 tags: ['networking', 'vpn', 'benchmarks']
 difficulty: intermediate
-estimated_time: 10 min
+estimated_time: 4 min
 category: Redes
 status: published
 prerequisites: [docker, linux-basics]
-updated: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 ---
 
-# Benchmarks de Rendimiento: Tailscale vs NetBird
+# Tailscale vs NetBird: rendimiento
 
-Sobre el papel, tanto Tailscale como NetBird usan WireGuard por debajo, así que es fácil asumir que rinden igual. En la práctica, la negociación NAT, los relays (DERP frente a TURN), el consumo de CPU y la estabilidad bajo carga sostenida marcan diferencias. Aquí ponemos a prueba ambos en latencia, throughput y uso de recursos.
+Tailscale y NetBird usan WireGuard por debajo, pero eso no significa que rindan igual en tu red. Esta página **no publica cifras**: dependen del hardware, del kernel, de la ruta entre tus máquinas y de si la conexión es directa o va por un relay. Aquí tienes qué cambia entre ambos y cómo medirlo tú.
 
-## 🎯 Objetivos de la Comparativa
+## 🔍 Qué cambia en el camino de los datos
 
-- **Latencia**: Medición de ping y latencia en diferentes escenarios
-- **Throughput**: Rendimiento de transferencia de datos
-- **Uso de Recursos**: CPU, memoria y consumo de red
-- **Escalabilidad**: Comportamiento con múltiples nodos
-- **Estabilidad**: Consistencia en conexiones de larga duración
+| | Tailscale | NetBird |
+|---|---|---|
+| WireGuard en Linux | `wireguard-go`, en espacio de usuario | Módulo del kernel si está disponible; si no, espacio de usuario |
+| Sin conexión directa | Peer relay o servidores DERP | Servicio Relay (WebSocket, desde v0.29.0, en sustitución de TURN) |
+| Plano de control propio | Con Headscale, un proyecto independiente | Sí, el proyecto publica sus servidores |
 
-## 🧪 Metodología de Testing
+Fuentes: [wireguard-go en Tailscale](https://tailscale.com/blog/more-throughput), [código de NetBird](https://github.com/netbirdio/netbird/blob/main/client/iface/iface_new_linux.go), [relays de Tailscale](https://tailscale.com/kb/1232/derp-servers), [cómo funciona NetBird](https://docs.netbird.io/about-netbird/how-netbird-works).
 
-### Entorno de Pruebas
+## 🧪 Metodología
+
+Mide con las dos herramientas sobre el mismo par de máquinas, a la misma hora y **una cada vez**: ambas reparten direcciones del rango `100.64.0.0/10` y Tailscale descarta en Linux el tráfico de ese rango que no llegue por su interfaz ([choque con otras VPN](https://tailscale.com/kb/1105/other-vpns)). Antes de medir, comprueba si la conexión es directa o por relay: comparar una directa con una retransmitida no dice nada de la herramienta.
 
 ```bash
-# Configuración de test
-- 3 VMs Ubuntu 22.04 (AWS EC2 t3.medium)
-- Regiones: us-east-1, eu-west-1, ap-southeast-1
-- Conectividad: 1Gbps baseline
-- Tools: iperf3, ping, hping3, sar, atop
+tailscale ping <peer>      # indica si responde directo o por relay
+netbird status -d          # "Connection type: P2P" o "Relayed"
 ```
-
-### Escenarios Evaluados
-
-1. **Intra-región** (us-east-1 ↔ us-east-1)
-2. **Inter-región** (us-east-1 ↔ eu-west-1)
-3. **Multi-hop** (us-east-1 ↔ eu-west-1 ↔ ap-southeast-1)
-4. **Carga concurrente** (10 conexiones simultáneas)
-
-## 📊 Resultados de Benchmarks
-
-### Latencia (RTT - Round Trip Time)
-
-| Escenario | Tailscale | NetBird | Diferencia |
-|-----------|-----------|---------|------------|
-| Intra-región | 1.2ms ± 0.1ms | 1.1ms ± 0.1ms | -8% |
-| Inter-región | 45.3ms ± 2.1ms | 43.8ms ± 1.9ms | -3% |
-| Multi-hop | 123.7ms ± 5.2ms | 118.4ms ± 4.8ms | -4% |
-
-**Análisis**: NetBird muestra ligera ventaja en latencia, especialmente en rutas complejas. La diferencia es mínima (<5%) y no significativa para la mayoría de aplicaciones.
-
-### Throughput (Mbps)
-
-| Escenario | Tailscale | NetBird | Diferencia |
-|-----------|-----------|---------|------------|
-| TCP Single Stream | 897 | 912 | +2% |
-| TCP 10 Streams | 2,145 | 2,198 | +2.5% |
-| UDP 1Gbps Load | 956 | 967 | +1% |
-
-**Análisis**: NetBird mantiene una ventaja consistente del 1-2.5% en throughput. Ambos alcanzan ~90% de la capacidad teórica de 1Gbps.
-
-### Uso de CPU (%)
-
-| Operación | Tailscale | NetBird |
-|-----------|-----------|---------|
-| Idle | 0.8% | 0.7% |
-| Transferencia 100Mbps | 12.3% | 11.8% |
-| Transferencia 500Mbps | 28.7% | 26.9% |
-| 10 conexiones simultáneas | 45.2% | 42.1% |
-
-**Análisis**: NetBird es más eficiente en CPU, especialmente bajo carga. Diferencia del 5-7% en escenarios intensivos.
-
-### Uso de Memoria (MB)
-
-| Estado | Tailscale | NetBird |
-|--------|-----------|---------|
-| Base | 45 | 38 |
-| Con 5 peers | 67 | 59 |
-| Con 20 peers | 124 | 108 |
-| Máximo observado | 156 | 142 |
-
-**Análisis**: NetBird utiliza ~15% menos memoria, ventajoso en entornos con muchos nodos.
-
-### Escalabilidad
-
-| Métrica | Tailscale | NetBird |
-|---------|-----------|---------|
-| Conexión inicial (segundos) | 2.1 | 1.8 |
-| Reconexión tras caída | 3.2 | 2.7 |
-| Máximo peers testeados | 50 | 50 |
-| Estabilidad 24h | 99.98% | 99.97% |
-
-## 🔍 Análisis Detallado
-
-### Arquitectura y Rendimiento
-
-**Tailscale**:
-- Usa **WireGuard** con control plane centralizado
-- Enfoque: Simplicidad y UX
-- Overhead: ~2-3% adicional por encriptación
-
-**NetBird**:
-- Arquitectura **mesh** con control plane opcional
-- Enfoque: Flexibilidad y auto-organización
-- Overhead: ~1-2% adicional por encriptación
-
-### Casos de Uso Recomendados
-
-#### ✅ NetBird Recomendado
-- **Infraestructura cloud multi-cloud**
-- **Equipos remotos distribuidos**
-- **Redes mesh complejas**
-- **Entornos sin control plane central**
-
-#### ✅ Tailscale Recomendado
-- **Equipos de desarrollo**
-- **Acceso remoto simple**
-- **Integración con SaaS**
-- **Usuarios finales no técnicos**
-
-### Limitaciones Identificadas
-
-**Tailscale**:
-- Dependencia del control plane SaaS
-- Menos opciones de auto-hosting
-- Limitaciones en redes mesh puras
-
-**NetBird**:
-- Configuración inicial más compleja
-- Menos integración con plataformas SaaS
-- Comunidad más pequeña
 
 ## 🛠 Scripts de Benchmark
 
@@ -142,113 +42,42 @@ Sobre el papel, tanto Tailscale como NetBird usan WireGuard por debajo, así que
 #!/bin/bash
 # setup_benchmark.sh
 
-# Instalar herramientas
 sudo apt update
-sudo apt install -y iperf3 hping3 atop sar
+sudo apt install -y iperf3 sysstat
 
-# Instalar Tailscale
+# Instalar Tailscale y NetBird (no los conectes a la vez)
 curl -fsSL https://tailscale.com/install.sh | sh
-sudo tailscale up --auth-key=$TAILSCALE_AUTH_KEY
-
-# Instalar NetBird
-curl -fsSL https://github.com/netbirdio/netbird/releases/latest/download/netbird_$(uname -m).tar.gz | tar xz
-sudo ./netbird service install
-sudo ./netbird up --management-url=$NETBIRD_URL --setup-key=$NETBIRD_KEY
+curl -fsSL https://pkgs.netbird.io/install.sh | sh
 ```
 
 ### Script de Medición
 
 ```bash
 #!/bin/bash
-# benchmark.sh
+# benchmark.sh <IP del peer en la VPN activa>
+# El peer necesita `iperf3 -s`
+set -euo pipefail
+target="$1"
 
-echo "=== Benchmark Tailscale vs NetBird ==="
-
-# Función para medir latencia
-measure_latency() {
-    local target=$1
-    local tool=$2
-    
-    echo "Midiendo latencia a $target con $tool..."
-    ping -c 10 $target | tail -1 | awk '{print $4}' | cut -d '/' -f 2
-}
-
-# Función para medir throughput
-measure_throughput() {
-    local target=$1
-    local tool=$2
-    
-    echo "Midiendo throughput a $target con $tool..."
-    iperf3 -c $target -t 10 -f m | grep sender | awk '{print $5}'
-}
-
-# Ejecutar benchmarks
-echo "Latencia Tailscale:"
-TAILSCALE_LAT=$(measure_latency "tailscale-target" "tailscale")
-
-echo "Latencia NetBird:"
-NETBIRD_LAT=$(measure_latency "netbird-target" "netbird")
-
-echo "Throughput Tailscale:"
-TAILSCALE_TP=$(measure_throughput "tailscale-target" "tailscale")
-
-echo "Throughput NetBird:"
-NETBIRD_TP=$(measure_throughput "netbird-target" "netbird")
-
-# Resultados
-echo "=== RESULTADOS ==="
-echo "Latencia - Tailscale: ${TAILSCALE_LAT}ms, NetBird: ${NETBIRD_LAT}ms"
-echo "Throughput - Tailscale: ${TAILSCALE_TP}Mbps, NetBird: ${NETBIRD_TP}Mbps"
+ping -c 20 "$target"             # latencia
+iperf3 -c "$target" -t 30        # TCP, un flujo
+iperf3 -c "$target" -t 30 -P 10  # TCP, diez flujos
+iperf3 -c "$target" -t 30 -R     # sentido inverso
 ```
 
-## 📈 Gráficos de Rendimiento
+Mientras corre `iperf3`, mira la CPU en los dos extremos con `mpstat -P ALL 1`. Repite varias veces y anota versión de cada cliente, kernel, hardware y tipo de conexión; sin eso el resultado no se puede comparar.
 
-### Latencia por Distancia
+## 🎯 Cómo decidir
 
-```mermaid
-graph TD
-    A[Intra-región<br/>1-2ms] --> B[Tailscale: 1.2ms]
-    A --> C[NetBird: 1.1ms]
-    
-    D[Inter-región<br/>40-50ms] --> E[Tailscale: 45.3ms]
-    D --> F[NetBird: 43.8ms]
-    
-    G[Multi-hop<br/>110-130ms] --> H[Tailscale: 123.7ms]
-    G --> I[NetBird: 118.4ms]
-```
-
-### Throughput vs Conexiones
-
-```mermaid
-graph LR
-    A[1 Conexión] --> B[Tailscale: 897Mbps<br/>NetBird: 912Mbps]
-    C[10 Conexiones] --> D[Tailscale: 2145Mbps<br/>NetBird: 2198Mbps]
-```
-
-## 🎯 Recomendaciones
-
-### Para Equipos de Desarrollo
-- **Usa Tailscale**: Simplicidad y UX superior
-- **Ventaja**: Integración con GitHub, mejores herramientas de admin
-
-### Para Infraestructura de Producción
-- **Usa NetBird**: Mejor rendimiento y escalabilidad
-- **Ventaja**: Auto-organización, menos dependencia de SaaS
-
-### Para Entornos Híbridos
-- **Evalúa ambos**: Prueba en tu escenario específico
-- **Considera**: Requisitos de compliance y auto-hosting
+Si las dos dan la latencia y el throughput que necesitas, decide por lo demás: quién opera el plano de control, cómo se integra con tu proveedor de identidad y qué permiten sus políticas de acceso.
 
 ## 🔗 Referencias
 
 - [Tailscale Documentation](https://tailscale.com/kb/)
 - [NetBird Documentation](https://docs.netbird.io/)
-- [WireGuard Performance Analysis](https://www.wireguard.com/performance/)
+- [WireGuard Performance](https://www.wireguard.com/performance/)
 - [VPN Overlay Networks Comparison](https://docs.frikiteam.es/doc/networking/vpn_overlay_comparison/)
 
----
-
-*Última actualización: 25 enero 2026*
 - [VPN Overlay Networks Comparison](https://docs.frikiteam.es/en/doc/networking/vpn_overlay_comparison/)
 - [Tailscale: instalación y configuración básica](tailscale.md)
 - [NetBird: instalación y configuración básica](netbird.md)

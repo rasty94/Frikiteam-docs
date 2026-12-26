@@ -2,12 +2,12 @@
 title: "Terraform & OpenTofu - Infraestructura como Código"
 description: "Infraestructura como código con Terraform y OpenTofu: providers, estado remoto, módulos, plan/apply y flujo en equipo."
 tags: ['terraform', 'automation']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: beginner
 estimated_time: 9 min
 category: DevOps
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites: ["Conceptos de cloud"]
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
@@ -29,36 +29,28 @@ Terraform es una herramienta de Infraestructura como Código (IaC) desarrollada 
 
 ## Introducción a OpenTofu
 
-OpenTofu es un fork de Terraform que surgió en 2023 como respuesta al cambio de licencia de HashiCorp de MPL 2.0 a BSL 1.1. OpenTofu mantiene la compatibilidad total con Terraform mientras garantiza que permanezca como software de código abierto bajo la licencia MPL 2.0.
+OpenTofu es un fork de Terraform que surgió en 2023 como respuesta al cambio de licencia de HashiCorp de MPL 2.0 a BSL 1.1. OpenTofu sigue bajo la licencia MPL 2.0 y busca mantener la compatibilidad con las configuraciones de Terraform, aunque cada proyecto añade ya funciones propias.
 
 ## Comparativa: Terraform vs OpenTofu
 
 ### Compatibilidad
 - **Terraform**: Versión original de HashiCorp
-- **OpenTofu**: 100% compatible con Terraform, incluyendo:
-  - Sintaxis HCL idéntica
-  - Mismos providers y módulos
-  - Mismos comandos y workflows
-  - Migración transparente
+- **OpenTofu**: comparte HCL, el flujo `init`/`plan`/`apply` y la mayoría de providers y módulos, pero la compatibilidad no es total
 
 ### Licencias
-- **Terraform**: BSL 1.1 (Business Source License) - restrictiva para uso comercial
+- **Terraform**: BSL 1.1 (Business Source License): permite el uso en producción, salvo ofrecerlo a terceros en un producto que compita con los de pago de HashiCorp/IBM
 - **OpenTofu**: MPL 2.0 (Mozilla Public License) - verdadero código abierto
 
 ### Desarrollo
 - **Terraform**: Desarrollado por HashiCorp
-- **OpenTofu**: Desarrollado por la comunidad, liderado por Gruntwork y otros contribuyentes
+- **OpenTofu**: Desarrollado por la comunidad, bajo la Linux Foundation
 
 ### Roadmap
 - **Terraform**: Controlado por HashiCorp
 - **OpenTofu**: Roadmap abierto y dirigido por la comunidad
 
 ### Migración
-La migración de Terraform a OpenTofu es completamente transparente:
-```bash
-# Simplemente reemplaza el binario
-# Los archivos .tf, .tfvars y .tfstate funcionan sin cambios
-```
+Antes de migrar, haz copia del estado y del código, sigue la [guía oficial para tu versión](https://opentofu.org/docs/intro/migration/) y comprueba que `tofu plan` no propone cambios antes de aplicar nada.
 
 ## Conceptos fundamentales
 
@@ -94,10 +86,11 @@ Los data sources permiten obtener información sobre recursos existentes.
 # Obtener información de una AMI
 data "aws_ami" "ubuntu" {
   most_recent = true
+  owners      = ["099720109477"] # Canonical
   
   filter {
     name   = "name"
-    values = ["ubuntu/images/hvm-ssd/ubuntu-focal-20.04-amd64-server-*"]
+    values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
   }
 }
 ```

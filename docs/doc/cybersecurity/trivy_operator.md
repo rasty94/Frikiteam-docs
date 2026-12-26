@@ -1,13 +1,13 @@
 ---
 title: "Trivy Operator: Escaneo Continuo en Kubernetes"
 description: "Escaneo continuo de seguridad en Kubernetes con Trivy Operator: informes automáticos de vulnerabilidades, RBAC y misconfiguraciones."
-updated: 2026-10-11
+updated: 2026-12-26
 tags: ['cybersecurity', 'kubernetes', 'vulnerability-scanning', 'devsecops', 'monitoring']
 difficulty: intermediate
 estimated_time: 5 min
 category: Ciberseguridad
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
 ---
@@ -52,7 +52,7 @@ spec:
   - name: trivy
     rules:
     - alert: TrivyHighVulns
-      expr: sum by (severity) (trivy_image_vulnerabilities{severity=~"HIGH|CRITICAL"}) > 0
+      expr: sum by (namespace, image_repository, image_tag, severity) (trivy_image_vulnerabilities{severity=~"High|Critical"}) > 0
       for: 5m
       labels:
         severity: warning
@@ -61,36 +61,12 @@ spec:
         description: "Trivy Operator reporta HIGH/CRITICAL en imágenes"
 ```
 
-## Enforcing con Kyverno (ejemplo)
+## Bloquear en la admisión
 
-```yaml
-apiVersion: kyverno.io/v1
-kind: ClusterPolicy
-metadata:
-  name: block-high-cves
-spec:
-  validationFailureAction: Enforce   # en Kyverno 1.13+ se declara por regla: validate.failureAction
-  background: true
-  rules:
-  - name: image-must-have-report
-    match:
-      resources:
-        kinds: [Pod]
-    preconditions:
-    - key: "{{ request.operation }}"
-      operator: AnyIn
-      value: ["CREATE", "UPDATE"]
-    validate:
-      message: "Imagen sin reporte Trivy o con HIGH/CRITICAL"
-      deny:
-        conditions:
-        - key: "{{ vulnerabilities.high }}"
-          operator: GreaterThan
-          value: 0
-```
+Trivy Operator informa, no bloquea. Para rechazar despliegues hace falta un controlador de admisión; con Kyverno, usa las políticas basadas en CEL, porque `ClusterPolicy` dejó de ejecutarse en Kyverno 1.20. Hay un ejemplo de verificación de imágenes en [Supply Chain Security](supply_chain_security.md).
 
 ## Buenas prácticas
-- Ejecutar Trivy Operator en namespace dedicado con PSP/PSA restrictivas
+- Ejecutar Trivy Operator en namespace dedicado con Pod Security Admission restrictiva
 - Usar `trivy.ignoreUnfixed=true` para reducir ruido inicial
 - Exportar métricas a Prometheus y alertar en Slack/Email
 - Revisar hallazgos de RBAC y secretos expuestos regularmente

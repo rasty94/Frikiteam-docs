@@ -1,13 +1,13 @@
 ---
 title: "Zero Trust in Practice"
 description: "Applying Zero Trust to real infrastructure: strong identity, mTLS, micro-segmentation and per-request verification."
-updated: 2026-10-11
+updated: 2026-12-26
 tags: ['cybersecurity', 'zero-trust', 'encryption', 'identity', 'devsecops', 'kubernetes']
 difficulty: intermediate
 estimated_time: 6 min
 category: Cybersecurity
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 reviewers: ["@rasty94"]
 contributors: ["@rasty94"]
 ---
@@ -38,6 +38,7 @@ kind: ClusterSPIFFEID
 metadata:
   name: api-frontend
 spec:
+  className: spire-server-spire   # <namespace>-<release> of the chart; without it this is ignored
   spiffeIDTemplate: "spiffe://example.org/ns/{{ .PodMeta.Namespace }}/sa/{{ .PodSpec.ServiceAccountName }}"
   podSelector:
     matchLabels:
@@ -73,11 +74,13 @@ spec:
   rules:
   - from:
     - source:
-        principals: ["spiffe://example.org/ns/prod/sa/frontend"]
+        principals: ["cluster.local/ns/prod/sa/frontend"]
     to:
     - operation:
         ports: ["8080"]
 ```
+
+`principals` is written without the `spiffe://` prefix and with the [mesh trust domain](https://istio.io/latest/docs/reference/config/security/authorization-policy/) (`cluster.local` by default). Istio issues its own identities; to use SPIRE's you have to [integrate them](https://istio.io/latest/docs/ops/integrations/spire/), and then the trust domain is SPIRE's.
 
 ## Network Segmentation
 
@@ -106,14 +109,25 @@ spec:
     ports:
     - protocol: TCP
       port: 443
+    - protocol: TCP
+      port: 15012   # istiod: without this the sidecar gets no certificates
+  - to:             # DNS: without this the pod cannot resolve names
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
 ```
 
 ## Admission Policies (OPA Gatekeeper)
 
 ```yaml
-# Requires the K8sRequireLabels ConstraintTemplate (Gatekeeper library)
+# Requires the K8sRequiredLabels ConstraintTemplate (Gatekeeper library)
 apiVersion: constraints.gatekeeper.sh/v1beta1
-kind: K8sRequireLabels
+kind: K8sRequiredLabels
 metadata:
   name: require-owner-tier
 spec:
@@ -122,7 +136,9 @@ spec:
       - apiGroups: [""]
         kinds: ["Pod"]
   parameters:
-    labels: ["owner", "tier"]
+    labels:
+      - key: owner
+      - key: tier
 ```
 
 ## Continuous Posture

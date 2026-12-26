@@ -3,12 +3,12 @@ title: "Proxmox — Migrating VMs and containers"
 description: "Cold and hot migration between nodes, the real requirements for live migration, local storage and replication, importing from VMware, Hyper-V and physical machines, virtio drivers, maintenance windows and post-migration verification."
 keywords: "proxmox, migration, qm migrate, pct migrate, live migration, importdisk, vmware, hyper-v, p2v, virtio, replication, zfs"
 tags: ['proxmox', 'virtualization', 'migration']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 22 min
 category: Virtualization
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "[Proxmox VE](proxmox_base.md)"
   - "A cluster with quorum and storage configured"
@@ -178,8 +178,9 @@ flowchart LR
 Recent Proxmox VE releases ship an ESXi import wizard (you add a storage of type `esxi` and import the VMs from the web UI). It is the comfortable path where it exists; **check whether your version has it** before planning around it. The manual path works on any version:
 
 ```bash
-# 1. Copy the VMDK to the Proxmox node (the descriptor, not just the -flat file)
-scp user@esxi:/vmfs/volumes/datastore1/vm/vm.vmdk /var/lib/vz/import/
+# 1. Copy the VMDK to the Proxmox node: the descriptor (small .vmdk) and its -flat.vmdk
+mkdir -p /var/lib/vz/import
+scp 'user@esxi:/vmfs/volumes/datastore1/vm/vm*.vmdk' /var/lib/vz/import/
 
 # 2. Create the target VM with no disk
 qm create 120 --name migrated-app --memory 8192 --cores 4 \
@@ -248,7 +249,7 @@ This is the classic failure and the most expensive one, because it shows up when
 # Emergency exit: boot from SATA
 qm set 140 --sata0 local-lvm:vm-140-disk-0 --boot order=sata0
 # Decoy disk so Windows loads the virtio driver
-qm set 140 --scsi1 local-lvm:1
+qm set 140 --scsihw virtio-scsi-single --scsi1 local-lvm:1
 ```
 
 **Linux and the initramfs.** The kernel needs the `virtio_blk` / `virtio_scsi` and `virtio_pci` modules inside the initramfs, or it will not find the root filesystem.

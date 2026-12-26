@@ -2,12 +2,12 @@
 title: "OPNsense (vRouter/cortafuegos virtual)"
 description: "Despliegue virtualizado, ajustes de VirtIO, segmentación VLAN, alta disponibilidad CARP y operación de OPNsense."
 tags: ['networking', 'cybersecurity', 'vrouter']
-updated: 2026-11-23
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 4 min
 category: Redes
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Fundamentos de redes"
   - "Conocimientos básicos de virtualización"
@@ -37,7 +37,7 @@ Si necesitas enrutamiento puro de operador (BGP complejo, MPLS, consumo mínimo)
 
 ### Ajuste crítico con VirtIO en FreeBSD
 
-Al virtualizar OPNsense sobre KVM/Proxmox con tarjetas `virtio`, los paquetes con checksum descargado en hardware suelen fallar al salir hacia otras VMs o al puente físico. En **Interfaces → Settings**, marca las tres casillas de desactivación de offload:
+Al virtualizar OPNsense sobre KVM/Proxmox con tarjetas `virtio`, los paquetes con checksum descargado en hardware suelen fallar al salir hacia otras VMs o al puente físico. En **Interfaces → Settings**, comprueba que estén marcadas las tres casillas de desactivación de offload (vienen [marcadas por defecto](https://docs.opnsense.org/manual/interfaces_settings.html)):
 
 - **Disable hardware checksum offload**
 - **Disable hardware TCP segmentation offload (TSO)**

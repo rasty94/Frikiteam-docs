@@ -1,8 +1,10 @@
 """Comprobaciones de scripts/publish_to_astro.py. Cada caso salió de un fallo real al comparar con el flujo anterior."""
+import re
 import sys
+from pathlib import Path
 
 sys.path.insert(0, 'scripts')
-from publish_to_astro import Diagrams, Images, at_nine, convert_body, wp_slug, _inline_html, reading_min  # noqa: E402
+from publish_to_astro import Diagrams, Images, at_nine, convert_body, wp_slug, _inline_html, blog_version, reading_min, split_frontmatter  # noqa: E402
 
 no_diagram = lambda code: None
 
@@ -148,6 +150,28 @@ def test_titulos_sin_emoji_y_sin_indice_a_mano():
     assert '<h2 id="uso">Uso</h2>' in out and '<h3 id="ojo">Ojo</h3>' in out
     en = convert_body('## Table of Contents\n\n- [Use](#use)\n\n## Use\n\n```mermaid\ngraph LR\n```\n', 'T', lambda code: ('/d.png', 1, 1), lang='en')
     assert 'Table' not in en and 'alt="Diagram: Use"' in en
+
+
+def test_textos_de_blog():
+    assert blog_version('docs/no/existe.md', {'title': 'T'}, 'x') == ({'title': 'T'}, 'x')
+    for p in Path('blog').rglob('*.md'):
+        rel = p.relative_to('blog')
+        if rel.name == 'README.md':
+            continue
+        doc, twin = Path('docs') / rel, Path('blog') / (rel.relative_to('en') if rel.parts[0] == 'en' else Path('en') / rel)
+        assert doc.is_file(), f'{p}: no existe {doc}'
+        assert twin.is_file(), f'{p}: falta su gemela {twin}'
+        meta, text = split_frontmatter(p.read_text(encoding='utf-8'))
+        assert meta.get('title') and meta.get('description') and meta.get('updated'), f'{p}: frontmatter incompleto'
+        prose = re.sub(r'```.*?```', '', text, flags=re.S)
+        for link in re.findall(r'\]\(([^)\s#]+)[^)]*\)', prose):
+            if re.match(r'https?:|mailto:', link):
+                continue
+            assert not link.startswith('/'), f'{p}: enlace absoluto {link}; usa la ruta relativa de docs'
+            target = (doc.parent / link).resolve()
+            es = Path(str(target).replace('/docs/en/', '/docs/', 1))
+            assert target.exists() or es.exists(), f'{p}: enlace roto {link}'
+            assert target != doc.resolve(), f'{p}: se enlaza a sí mismo; usa https://docs.frikiteam.es/...'
 
 
 if __name__ == '__main__':

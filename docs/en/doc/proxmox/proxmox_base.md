@@ -4,8 +4,8 @@ tags: ['proxmox', 'virtualization', 'containers', 'backups']
 description: "Learn to install, configure and manage Proxmox Virtual Environment. Complete virtualization guide with KVM, LXC, clustering and high availability."
 keywords: "Proxmox VE, virtualization, KVM, LXC, clustering, high availability, Debian, open source"
 sync_date: "2025-11-15"
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: beginner
 category: Virtualization
 status: published
@@ -69,38 +69,37 @@ Proxmox Virtual Environment (Proxmox VE) is an enterprise-grade open-source virt
 4. **Follow** the installation wizard
 
 ```bash
-# Example of automated installation
-# Create configuration file for unattended installation
-cat > /tmp/proxmox-ve.conf << EOF
-# Network configuration
-interface=eth0
-ip=192.168.1.100/24
-gateway=192.168.1.1
-dns=8.8.8.8
-
-# Storage configuration
-target=sda
-filesystem=ext4
-
-# User configuration
-password=YourSecurePassword
-email=admin@yourdomain.com
-EOF
+# Unattended installation: the answer file is a TOML (answer.toml)
+# that gets embedded in the ISO with proxmox-auto-install-assistant
+proxmox-auto-install-assistant prepare-iso /path/proxmox-ve.iso \
+  --fetch-from iso --answer-file /path/answer.toml
 ```
+
+The file format is documented in [Automated Installation](https://pve.proxmox.com/wiki/Automated_Installation).
 
 ### Installation on Debian
 
 ```bash
-# Add Proxmox repository
-echo "deb http://download.proxmox.com/debian/pve bullseye pve-no-subscription" > /etc/apt/sources.list.d/pve-install-repo.list
+# Proxmox VE 9 on Debian 13 (Trixie). Follow the official guide first:
+# hostname and /etc/hosts come before this.
+cat > /etc/apt/sources.list.d/pve-install-repo.sources << EOF
+Types: deb
+URIs: http://download.proxmox.com/debian/pve
+Suites: trixie
+Components: pve-no-subscription
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+EOF
+wget https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg \
+  -O /usr/share/keyrings/proxmox-archive-keyring.gpg
 
-# Add GPG key
-wget https://enterprise.proxmox.com/debian/proxmox-release-bullseye.gpg -O /etc/apt/trusted.gpg.d/proxmox-release-bullseye.gpg
-
-# Update and install
-apt update
-apt install proxmox-ve postfix open-iscsi
+apt update && apt full-upgrade
+apt install proxmox-default-kernel
+systemctl reboot
+# After the reboot
+apt install proxmox-ve postfix open-iscsi chrony
 ```
+
+Official guide: [Install Proxmox VE on Debian 13 Trixie](https://pve.proxmox.com/wiki/Install_Proxmox_VE_on_Debian_13_Trixie).
 
 ## Basic Configuration
 
@@ -173,7 +172,7 @@ qm set 100 --scsi0 local-lvm:32
 qm set 100 --ide2 local:iso/ubuntu-22.04-server-amd64.iso,media=cdrom
 
 # Configure boot
-qm set 100 --boot c --bootdisk scsi0
+qm set 100 --boot order='scsi0;ide2'
 
 # Configure network
 qm set 100 --net0 virtio,bridge=vmbr0
@@ -195,7 +194,7 @@ qm migrate 100 target-node --online
 qm snapshot 100 snap1
 
 # Backup
-qm backup 100 local:backup
+vzdump 100 --storage local --mode snapshot
 
 # Monitor
 qm monitor 100
@@ -207,7 +206,7 @@ qm monitor 100
 
 ```bash
 # Create Ubuntu container
-pct create 200 local:vztmpl/ubuntu-22.04-standard_22.04-1_amd64.tar.gz \
+pct create 200 local:vztmpl/ubuntu-22.04-standard_22.04-1_amd64.tar.zst \
   --hostname ubuntu-ct \
   --memory 512 \
   --cores 1 \
@@ -231,13 +230,13 @@ pct list
 pct stop 200
 
 # Restart container
-pct restart 200
+pct reboot 200
 
 # Clone container
 pct clone 200 201
 
 # Backup
-pct backup 200 local:backup
+vzdump 200 --storage local --mode snapshot
 ```
 
 ## Storage
@@ -261,19 +260,18 @@ pvesm add nfs nfs-storage --server 192.168.1.10 --export /mnt/storage --content 
 ### Configure Ceph
 
 ```bash
-# Install Ceph
-apt install ceph
+# On every node: install the Ceph packages
+pveceph install
 
-# Create Ceph cluster
-ceph-deploy new node1 node2 node3
+# On one node: initial configuration, with a dedicated network
+pveceph init --network 10.10.10.0/24
 
-# Add OSDs
-ceph-deploy osd create node1:/dev/sdb
-ceph-deploy osd create node2:/dev/sdb
-ceph-deploy osd create node3:/dev/sdb
+# On at least three nodes: a monitor and the OSDs (wipes whatever is on the disk)
+pveceph mon create
+pveceph osd create /dev/sdb
 
-# Add Ceph storage to Proxmox
-pvesm add ceph ceph-storage --monhost 192.168.1.10,192.168.1.11,192.168.1.12 --username admin
+# Once: create the pool and add it as storage
+pveceph pool create vmpool --add_storages
 ```
 
 ## Networking
@@ -325,30 +323,21 @@ iface vmbr0 inet static
 ### Configure Backup
 
 ```bash
-# Configure backup job
-nano /etc/pve/nodes/node/backup.conf
-
-# Example configuration
-backup: local:backup
-compress: lz4
-mode: snapshot
-retention: 7
-schedule: daily 02:00
-storage: local:backup
+# Scheduled jobs are created in Datacenter -> Backup
+# and are stored in /etc/pve/jobs.cfg
+cat /etc/pve/jobs.cfg
 ```
 
 ### Manual Backup
 
 ```bash
-# VM backup
-qm backup 100 local:backup --compress lz4
+# Back up a VM or a container (same command)
+vzdump 100 --storage local --mode snapshot --compress zstd
+vzdump 200 --storage local --mode snapshot --compress zstd
 
-# Container backup
-pct backup 200 local:backup --compress lz4
-
-# Restore backup
-qm restore 100 /var/lib/vz/dump/vzdump-qemu-100-2023_01_01-02_00_00.vma.lz4
-pct restore 200 /var/lib/vz/dump/vzdump-lxc-200-2023_01_01-02_00_00.tar.lz4
+# Restore: mind the argument order. Use a free ID to test
+qmrestore /var/lib/vz/dump/vzdump-qemu-100-<date>.vma.zst 110
+pct restore 210 /var/lib/vz/dump/vzdump-lxc-200-<date>.tar.zst
 ```
 
 ## Clustering
@@ -382,27 +371,23 @@ ha-manager add ct:200
 ### Firewall Configuration
 
 ```bash
-# Enable firewall
-pve-firewall set --enable 1
+# The firewall is configured in the GUI or in files under /etc/pve/firewall/
+# /etc/pve/firewall/cluster.fw
+#   [OPTIONS]
+#   enable: 1
+# Before enabling it, make sure your management network reaches ports 8006 and 22
 
-# Node rules
-pve-firewall set --policy-in ACCEPT
-pve-firewall set --policy-out ACCEPT
-
-# VM rules
-qm set 100 --firewall 1
-pve-firewall set --rulegroup vm:100 --policy-in ACCEPT
+# Enable filtering on a VM interface (rules go in 100.fw)
+qm set 100 --net0 virtio,bridge=vmbr0,firewall=1
 ```
 
 ### SSL Certificates
 
 ```bash
-# Generate self-signed certificate
-pvecm updatecerts --force
-
-# Configure Let's Encrypt certificate
-apt install certbot
-certbot certonly --standalone -d proxmox.yourdomain.com
+# Let's Encrypt with the built-in ACME client (port 80 reachable from the Internet)
+pvenode acme account register default admin@yourdomain.com
+pvenode config set --acme domains=proxmox.yourdomain.com
+pvenode acme cert order
 ```
 
 ## Monitoring
@@ -422,14 +407,11 @@ iftop -i vmbr0
 ### Logs
 
 ```bash
-# System logs
-tail -f /var/log/syslog
+# Proxmox services
+journalctl -u pvedaemon -u pveproxy -f
 
-# Proxmox logs
-tail -f /var/log/pve/tasks/
-
-# VM logs
-tail -f /var/log/pve/qemu-server/100.log
+# Tasks (backups, migrations...)
+ls /var/log/pve/tasks/
 ```
 
 ## Use Cases
@@ -448,7 +430,7 @@ qm set 300 --ide2 local:iso/ubuntu-22.04-desktop-amd64.iso,media=cdrom
 
 ```bash
 # Create container for web
-pct create 400 local:vztmpl/ubuntu-22.04-standard_22.04-1_amd64.tar.gz \
+pct create 400 local:vztmpl/ubuntu-22.04-standard_22.04-1_amd64.tar.zst \
   --hostname webserver \
   --memory 1024 \
   --cores 2 \
@@ -479,56 +461,9 @@ qm set 500 --net0 virtio,bridge=vmbr0
 
 ## Useful Tools
 
-### ProxMenuX
+### ProxMenux
 
-ProxMenuX is an advanced management tool for Proxmox VE that provides an enhanced graphical interface and additional functionalities.
-
-**Main features:**
-- Enhanced web interface with better UX/UI
-- Advanced VM and container management
-- Real-time monitoring with graphs
-- Simplified backup and restore
-- User and permission management
-- Integration with multiple storage types
-
-**Installation:**
-```bash
-# Clone repository
-git clone https://github.com/ayufan/proxmox-ve-helper.git
-cd proxmox-ve-helper
-
-# Install dependencies
-npm install
-
-# Configure and run
-npm run build
-npm start
-```
-
-### Proxmox VE Helper
-
-Proxmox VE Helper is a collection of scripts and tools to automate common tasks in Proxmox VE.
-
-**Functionalities:**
-- Automation scripts for backup
-- VM migration tools
-- Monitoring and alerting utilities
-- Network configuration scripts
-- Cluster maintenance tools
-
-**Installation:**
-```bash
-# Download scripts
-wget https://github.com/ayufan/proxmox-ve-helper/archive/refs/heads/master.zip
-unzip master.zip
-cd proxmox-ve-helper-master
-
-# Give execution permissions
-chmod +x scripts/*.sh
-
-# Run installation script
-./scripts/install.sh
-```
+[ProxMenux](https://github.com/MacRimi/ProxMenux) is a community, interactive terminal menu for common Proxmox VE tasks. Installation is in its README; review the script before running it as root.
 
 ### PVETUI
 
@@ -556,8 +491,8 @@ go install github.com/devnullvoid/pvetui/cmd/pvetui@latest
 
 # Option 3: Using package managers
 # Arch Linux: yay -S pvetui-bin
-# macOS: brew tap devnullvoid/pvetui && brew install pvetui
-# Windows: scoop install pvetui
+# macOS: brew install --cask devnullvoid/pvetui/pvetui
+# Windows: scoop bucket add pvetui https://github.com/devnullvoid/scoop-pvetui; scoop install pvetui
 
 # Option 4: Docker
 git clone https://github.com/devnullvoid/pvetui.git

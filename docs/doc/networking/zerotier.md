@@ -2,12 +2,12 @@
 title: "ZeroTier: instalación y configuración básica"
 description: "Instalación y configuración básica de ZeroTier: redes virtuales L2/L3 cifradas para conectar equipos y laboratorios distribuidos."
 tags: ['networking', 'vpn']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
-estimated_time: 10 min
+estimated_time: 5 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -21,72 +21,12 @@ contributors: ["@rasty94"]
 
 ## Arquitectura de ZeroTier
 
-```mermaid
-graph TB
-    subgraph "Controller"
-        ZT[ZeroTier Controller<br/>my.zerotier.com]
-        ZT --> NET[Redes Virtuales<br/>Network IDs]
-        ZT --> RULES[Flow Rules<br/>Políticas de tráfico]
-        ZT --> DNS[DNS Management]
-    end
-    
-    subgraph "Nodos/Peers"
-        P1[Planet<br/>Root Server]
-        M1[Moon<br/>Controller Distribuido]
-        L1[Leaf 1<br/>Cliente Final]
-        L2[Leaf 2<br/>Servidor]
-        GW[Gateway<br/>con rutas]
-    end
-    
-    ZT -->|Configuración| P1
-    ZT -->|Configuración| M1
-    ZT -->|Configuración| L1
-    ZT -->|Configuración| L2
-    ZT -->|Configuración| GW
-    
-    P1 -->|Protocolo ZeroTier| M1
-    P1 -->|Protocolo ZeroTier| L1
-    P1 -->|Protocolo ZeroTier| L2
-    P1 -->|Protocolo ZeroTier| GW
-    
-    M1 -->|Protocolo ZeroTier| L1
-    M1 -->|Protocolo ZeroTier| L2
-    M1 -->|Protocolo ZeroTier| GW
-    
-    L1 -->|Protocolo ZeroTier| L2
-    L1 -->|Protocolo ZeroTier| GW
-    L2 -->|Protocolo ZeroTier| GW
-    
-    GW -->|Bridging L2/L3| LAN[(Redes Físicas)]
-    
-    style ZT fill:#e1f5fe
-    style P1 fill:#fff3e0
-    style M1 fill:#ffebee
-    style L1 fill:#f3e5f5
-    style L2 fill:#f3e5f5
-    style GW fill:#e8f5e8
-```
-
-## Jerarquía de nodos
-
-```mermaid
-flowchart TD
-    A[Planets<br/>Servidores raíz<br/>Estables y públicos] --> B[Moons<br/>Controladores<br/>distribuidos<br/>opcionales]
-    B --> C[Leafs<br/>Clientes finales<br/>Dispositivos usuarios]
-    
-    D[Controller<br/>my.zerotier.com<br/>o self-hosted] --> E[Redes Virtuales<br/>Network IDs]
-    E --> F[Miembros<br/>autorizados]
-    
-    style A fill:#fff3e0
-    style B fill:#ffebee
-    style C fill:#f3e5f5
-    style D fill:#e1f5fe
-```
+Hay dos piezas distintas. Los servidores raíz (el *planet*, que opera ZeroTier) ayudan a los nodos a encontrarse y retransmiten el tráfico cuando no hay camino directo. El controlador de la red, que puede ser el panel de ZeroTier o uno propio, decide quién es miembro, qué IP recibe y qué reglas y rutas se aplican. Con la conexión directa establecida, el tráfico va cifrado de nodo a nodo.
 
 ## Requisitos
 
 - Debian/Ubuntu o equivalente con `curl` y `sudo`
-- Acceso a `https://my.zerotier.com` o controlador propio
+- Acceso a `https://central.zerotier.com` (o `my.zerotier.com` en cuentas antiguas) o controlador propio
 
 ## Instalación
 
@@ -103,7 +43,7 @@ sudo systemctl status zerotier-one
 
 ## Unirse a una red
 
-1. Crea una red en `my.zerotier.com` (obtén el Network ID)
+1. Crea una red en `central.zerotier.com` (cuentas antiguas: `my.zerotier.com`; obtén el Network ID)
 2. En el host, únete a la red con el ID:
 
 ```bash
@@ -129,15 +69,23 @@ journalctl -u zerotier-one -f
 ## Hardening y configuración útil
 
 - Rutas gestionadas: define subredes en la red para que ZeroTier las instale automáticamente en los miembros autorizados.
-- Reglas de flujo (Flow Rules) básicas para limitar tráfico, ejemplo mínimo (solo ICMP y TCP 22 entre miembros):
+- Reglas de flujo (Flow Rules) básicas para limitar tráfico, ejemplo mínimo (ping y SSH entre miembros). El motor no guarda estado, así que hay que dejar pasar también las respuestas:
 
 ```text
-accept icmp;
-accept tcp dport 22;
+# Solo IPv4, ARP e IPv6
+drop not ethertype ipv4 and not ethertype arp and not ethertype ipv6;
+accept ethertype arp;
+accept ipprotocol icmp4;
+accept ipprotocol icmp6;
+# Conexiones nuevas solo al puerto 22
+accept ipprotocol tcp and dport 22;
+drop chr tcp_syn and not chr tcp_ack;
+# Respuestas y conexiones ya abiertas
+accept ipprotocol tcp;
 drop;
 ```
 
-- MTU: si ves fragmentación, prueba ajustar MTU de la interfaz `zt*` (ej. 2800-9001 según entorno).
+- MTU: se define en la configuración de la red, en el controlador; por defecto es 2800.
 
 ### Override de systemd
 
@@ -176,7 +124,7 @@ docker run -d --name zerotier \
   --cap-add NET_ADMIN --device /dev/net/tun \
   -v zt_state:/var/lib/zerotier-one \
   --network container:miapp \
-  zerotier:latest
+  zerotier/zerotier:latest <NETWORK_ID>
 ```
 
 - Opción 3 (enrutador en contenedor): habilita NAT en el contenedor ZeroTier para que una red Docker alcance la VPN (iptables MASQUERADE).

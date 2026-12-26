@@ -3,8 +3,8 @@ title: "Ansible - Infrastructure Automation"
 description: "Infrastructure automation with Ansible: inventories, playbooks, roles, Ansible Vault, and production best practices."
 tags: ['ansible', 'automation', 'secrets', 'best-practices']
 category: DevOps
-updated: 2026-10-11
-last_reviewed: 2026-10-11
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: beginner
 status: published
 estimated_time: 2 min
@@ -15,31 +15,27 @@ prerequisites: ["Basic SSH and Linux"]
 
 ## Introduction to Ansible
 
-Ansible is an IT automation tool that can configure systems, deploy software, and orchestrate more complex IT tasks. Unlike other automation tools, Ansible doesn't require agent installation on managed nodes.
+Ansible is an IT automation tool that can configure systems, deploy software and orchestrate tasks. It doesn't require installing agents on managed nodes: it connects over SSH and needs Python on the target.
 
-## 🚀 Start with Ansible in 15 minutes
+## Start with Ansible in 15 minutes
 
-New to Ansible? Start here:
-
-- **[Official tutorial: Get started](https://docs.ansible.com/ansible/latest/getting_started/index.html)** - Your first playbook in minutes
-- **[Ansible Lab](https://lab.redhat.com/ansible-automation-platform-trial)** - Free testing environment
-- **[Learn Ansible](https://www.ansible.com/resources/webinars-training/introduction-to-ansible)** - Free webinars and courses
+The [official getting started tutorial](https://docs.ansible.com/projects/ansible/latest/getting_started/index.html) takes you to your first playbook.
 
 ## Key features
 
-- **Agentless**: No special software required on managed nodes
-- **Simple**: Uses YAML to describe tasks
-- **Powerful**: Can manage complex configurations
-- **Secure**: Uses SSH for communication
-- **Idempotent**: Can run multiple times without side effects
+- **Agentless**: no special software required on managed nodes
+- **YAML**: tasks are described in text files
+- **SSH**: it is the default transport
+- **Idempotency**: modules only change what isn't already in the requested state; `command` and `shell` don't guarantee it
 
 ## Basic components
 
 ### Inventory
-The inventory defines the hosts and host groups that Ansible will manage.
 
-```yaml
-# inventory.yml
+The inventory defines the hosts and host groups that Ansible will manage. It can be written in INI or YAML format; this one is INI:
+
+```ini
+# inventory.ini
 [webservers]
 web1.example.com
 web2.example.com
@@ -50,6 +46,7 @@ db2.example.com
 ```
 
 ### Playbooks
+
 Playbooks are YAML files that describe the tasks to be executed.
 
 ```yaml
@@ -57,16 +54,20 @@ Playbooks are YAML files that describe the tasks to be executed.
 ---
 - name: Configure web server
   hosts: webservers
-  become: yes
+  become: true
   tasks:
     - name: Install Apache
-      apt:
+      ansible.builtin.apt:
         name: apache2
         state: present
+        update_cache: true
 ```
 
+Run it with `ansible-playbook -i inventory.ini playbook.yml`.
+
 ### Roles
-Roles allow organizing playbooks and other files in a modular way.
+
+Roles allow organizing playbooks and other files in a modular way. [Roles and testing with Molecule](roles_testing.md) explains how to create and test them.
 
 ## Common use cases
 
@@ -75,26 +76,16 @@ Roles allow organizing playbooks and other files in a modular way.
 - Configuration management
 - Automation of repetitive tasks
 
-## Next steps
+!!! tip "Looking for quick commands?"
+    Check our **[Quick recipes](../recipes.md#ansible)** for common copy-paste commands.
 
-In the following sections we will explore:
-
-- Advanced Ansible configuration
-- Creating custom roles
-- CI/CD integration
-- Best practices
+!!! warning "Trouble with Ansible?"
+    See our **[troubleshooting section](../../troubleshooting.md)** for solutions to common errors.
 
 ## References
 
-### Official documentation
-- **Official website:** [ansible.com](https://www.ansible.com/)
-- **Documentation:** [docs.ansible.com](https://docs.ansible.com/)
-- **GitHub:** [github.com/ansible/ansible](https://github.com/ansible/ansible)
-- **Galaxy (roles):** [galaxy.ansible.com](https://galaxy.ansible.com/)
-
-### Community
-- **Reddit:** [r/ansible](https://www.reddit.com/r/ansible/)
-- [Official tutorial: Get started](https://docs.ansible.com/ansible/latest/getting_started/index.html)
-- [Ansible Lab](https://lab.redhat.com/ansible-automation-platform-trial)
-- [Learn Ansible](https://www.ansible.com/resources/webinars-training/introduction-to-ansible)
-- [Ansible — Roles and testing with Molecule](roles_testing.md)
+- [Official Ansible getting started guide](https://docs.ansible.com/projects/ansible/latest/getting_started/index.html)
+- [Ansible documentation](https://docs.ansible.com/)
+- [Source code on GitHub](https://github.com/ansible/ansible)
+- [Ansible Galaxy (roles and collections)](https://galaxy.ansible.com/)
+- [Community on Reddit: r/ansible](https://www.reddit.com/r/ansible/)

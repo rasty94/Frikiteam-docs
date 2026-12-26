@@ -3,12 +3,12 @@ title: "Proxmox — Migración de VMs y contenedores"
 description: "Migración en frío y en caliente entre nodos, requisitos reales de la migración en vivo, almacenamiento local y replicación, importación desde VMware, Hyper-V y máquinas físicas, drivers virtio, ventana de mantenimiento y verificación posterior."
 keywords: "proxmox, migración, qm migrate, pct migrate, live migration, importdisk, vmware, hyper-v, p2v, virtio, replicación, zfs"
 tags: ['proxmox', 'virtualization', 'migration']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: intermediate
 estimated_time: 22 min
 category: Virtualización
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "[Proxmox VE](proxmox_base.md)"
   - "Cluster con quórum y almacenamiento configurado"
@@ -178,8 +178,9 @@ flowchart LR
 Las versiones recientes de Proxmox VE incorporan un asistente de importación desde ESXi (se añade un almacenamiento de tipo `esxi` y se importan las VMs desde la interfaz). Es la vía cómoda cuando existe; **comprueba si tu versión lo trae** antes de planificar con ella. La vía manual funciona en cualquier versión:
 
 ```bash
-# 1. Copiar el VMDK al nodo Proxmox (el descriptor, no solo el -flat)
-scp usuario@esxi:/vmfs/volumes/datastore1/vm/vm.vmdk /var/lib/vz/import/
+# 1. Copiar el VMDK al nodo Proxmox: el descriptor (.vmdk pequeño) y su -flat.vmdk
+mkdir -p /var/lib/vz/import
+scp 'usuario@esxi:/vmfs/volumes/datastore1/vm/vm*.vmdk' /var/lib/vz/import/
 
 # 2. Crear la VM destino sin disco
 qm create 120 --name app-migrada --memory 8192 --cores 4 \
@@ -248,7 +249,7 @@ Este es el fallo clásico y el más caro, porque se manifiesta cuando ya no hay 
 # Salida de emergencia: arrancar con SATA
 qm set 140 --sata0 local-lvm:vm-140-disk-0 --boot order=sata0
 # Disco señuelo para que Windows cargue el driver virtio
-qm set 140 --scsi1 local-lvm:1
+qm set 140 --scsihw virtio-scsi-single --scsi1 local-lvm:1
 ```
 
 **Linux e initramfs.** El kernel necesita los módulos `virtio_blk` / `virtio_scsi` y `virtio_pci` dentro del initramfs, o no encuentra la raíz.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Frikiteam-docs -> frikiteam-astro/src/content/posts (sustituye a wordpress_sync.py).
 
-El Markdown de docs es la fuente del contenido; el .md del artículo en Astro es el registro
+El Markdown de docs es la fuente del contenido, salvo que la página tenga texto propio en `blog/` (ver blog/README.md); el .md del artículo en Astro es el registro
 editorial: ahí viven la serie, la fecha de publicación y la URL. El script nunca las pisa en un
 artículo que ya existe: solo refresca título, extracto, etiquetas, fecha de actualización y cuerpo.
 
@@ -35,6 +35,7 @@ from markdown.extensions.toc import slugify, unique
 
 DOCS_ROOT = Path(__file__).resolve().parent.parent
 ASTRO_ROOT = DOCS_ROOT.parent / 'frikiteam-astro'
+BLOG_ROOT = DOCS_ROOT / 'blog'  # textos escritos para el blog; ver blog/README.md
 
 # Páginas de navegación o meta sin valor como artículo (las mismas que excluía wordpress_sync.py).
 NO_ARTICULO = {f'docs/{n}.md' for n in ('about', 'privacy', 'glossary', 'quickstart', 'troubleshooting', 'tags')}
@@ -195,6 +196,21 @@ def split_frontmatter(text):
         return {}, text[m.end():]
 
 
+def blog_version(rel, meta, body):
+    """Texto propio del blog (`blog/doc/x.md`, `blog/en/doc/x.md`) si existe; si no, la página de docs tal cual.
+    Manda en título, descripción, `updated` y cuerpo. Sus enlaces relativos e imágenes parten de la página de docs."""
+    path = BLOG_ROOT / rel.removeprefix('docs/')
+    if not path.is_file():
+        return meta, body
+    own, text = split_frontmatter(path.read_text(encoding='utf-8'))
+    if not own.get('title') or not own.get('description'):
+        sys.exit(f'{path}: falta `title` o `description`, o el frontmatter es ilegible')
+    code = re.findall(r'```.*?```', text, re.S)
+    words = len(re.sub(r'```.*?```', '', text, flags=re.S).split())
+    minutes = max(1, round(words / 150 + sum(c.count('\n') - 1 for c in code) * 5 / 60))
+    return {**meta, **own, 'estimated_time': f'{minutes} min'}, text
+
+
 def _iso(d):
     if isinstance(d, datetime):  # YAML lee `2026-09-27T07:00:00Z` como datetime
         d = d.astimezone(timezone.utc) if d.tzinfo else d
@@ -341,7 +357,7 @@ def candidates():
         if not meta.get('title'):
             print(f'  SALTADA {rel}: sin título o frontmatter ilegible (¿un `:` sin comillas?)', file=sys.stderr)
             continue
-        yield rel, meta, body
+        yield (rel, *blog_version(rel, meta, body))
 
 
 def load_posts(astro, folder='posts'):
@@ -379,6 +395,7 @@ def english(astro, es):
         meta, body = split_frontmatter(path.read_text(encoding='utf-8'))
         if meta.get('draft') or not meta.get('title'):
             continue
+        meta, body = blog_version(rel, meta, body)
         seen.add(rel)
         slug = by_source.get(rel)
         if not slug:

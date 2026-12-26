@@ -3,12 +3,12 @@ title: "VyOS (automation-first virtual router)"
 description: "VyOS as a virtual router in a homelab or lab: deployment, base configuration with NAT and firewall, BGP/OSPF, commit/rollback and configuration as code."
 keywords: "vyos, vrouter, bgp, ospf, nat, firewall, commit, rollback, ansible, gitops, homelab"
 tags: ['networking', 'vrouter', 'automation']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 16 min
 category: Networking
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Networking fundamentals"
   - "Basic virtualization knowledge"
@@ -83,9 +83,9 @@ exit
 - `commit` validates and applies the changes to the running system.
 - `save` writes them to the boot file; without `save`, a reboot returns to the previous configuration.
 - `compare` shows the difference between what you have and what is applied. Review it before every `commit`.
-- `rollback` goes back to an earlier revision of the committed configuration.
+- `rollback` goes back to an earlier revision of the committed configuration; on most versions it requires a reboot.
 
-For risky changes, `commit-confirm` applies the configuration and reverts it by itself if you do not confirm in time with `confirm`:
+For risky changes, `commit-confirm` applies the configuration and, if you do not confirm it in time with `confirm`, **reboots the router** into the saved configuration (that is the [default behaviour](https://docs.vyos.io/en/latest/cli.html); the `reload` action, where available, restores it without rebooting). Do not `save` before `confirm`:
 
 ```bash
 commit-confirm 5
@@ -117,7 +117,7 @@ save
 
 If the WAN gets its address by DHCP, you do not need the default static route (it learns it from the server), and `203.0.113.1` here is just an example from the documentation range. If you have a WAN with a fixed IP, replace it with your provider's gateway.
 
-The SSH service comes enabled in the standard installation, but you should pin the port and review the initial account:
+The SSH service is not enabled in the default configuration; enable it and review the initial account:
 
 ```bash
 set service ssh port '22'
@@ -143,6 +143,8 @@ save
 A minimal firewall for the router itself in 1.4 (traffic addressed to the router, `input` chain):
 
 ```bash
+set firewall global-options state-policy established action 'accept'
+set firewall global-options state-policy related action 'accept'
 set firewall ipv4 input filter default-action 'drop'
 set firewall ipv4 input filter rule 10 action 'accept'
 set firewall ipv4 input filter rule 10 inbound-interface name 'eth1'
@@ -151,7 +153,7 @@ set firewall ipv4 input filter rule 10 destination port '22'
 commit
 ```
 
-This allows SSH only from the LAN and drops the rest. **Do not apply it over SSH without `commit-confirm`**, and remember to add a rule for already established connections first, or the replies to what the router itself initiates (DNS, updates) will be lost. The connection-state option is written differently depending on the version; check the `state` reference for yours.
+The first two lines accept already established connections, so replies to what the router itself initiates (DNS, updates) are not lost; the rest allows SSH only from the LAN and drops everything else. **Do not apply it over SSH without `commit-confirm`**.
 
 For traffic that crosses the router (LAN to Internet, LAN to LAN) the `forward` chain is used. In 1.3 the same idea was expressed with named rule sets applied to the interface, and there is also the zone-based model (`set firewall zone`) that the base configuration list recommends: you assign interfaces to zones and write what happens between each pair. For a homelab, two zones (internal and external) are enough.
 

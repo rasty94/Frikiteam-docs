@@ -3,12 +3,12 @@ title: "PostgreSQL High Availability: replication, Patroni and tested failover"
 description: "How to actually operate PostgreSQL in HA: synchronous vs asynchronous replication and its real cost, automatic failover with Patroni and etcd, routing with HAProxy and PgBouncer, split-brain prevention and how to test failover before reality tests it for you."
 keywords: "postgresql ha, alta disponibilidad postgresql, patroni, etcd, replicacion streaming, failover automatico, split-brain, pgbouncer, haproxy, repmgr, pg_auto_failover, cloudnativepg, replication lag"
 tags: ['databases', 'high-availability']
-updated: 2026-07-19
+updated: 2026-12-26
 difficulty: advanced
 estimated_time: 42 min
 category: Databases
 status: published
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-26
 prerequisites:
   - "Basic PostgreSQL administration"
   - "Basic DevOps knowledge"
@@ -60,7 +60,7 @@ The `synchronous_commit` levels, from least to most guarantee and from least to 
 
 | Value | The COMMIT returns when… | What you lose on a failure |
 | --- | --- | --- |
-| `off` | The WAL is in the local buffer, no fsync | Confirmed transactions, even with the primary alive |
+| `off` | The WAL is in the local buffer, no fsync | The latest confirmed transactions if the primary crashes |
 | `local` | Local fsync done, replicas ignored | Whatever the replica has not received |
 | `remote_write` | The replica has it in memory (not on disk) | Lost if the replica falls at the same time |
 | `on` | The replica has fsynced it to disk | Nothing confirmed, if a replica survives |
@@ -181,7 +181,7 @@ postgresql:
       password: CHANGEME
 
 watchdog:
-  mode: required                  # 'required' = Patroni will NOT start without a watchdog
+  mode: required                  # 'required' = without a watchdog the node cannot become leader
   device: /dev/watchdog
   safety_margin: 5
 
@@ -194,7 +194,7 @@ tags:
 
 The three decisions that really matter in that file:
 
-- **`ttl` and `loop_wait`**: detection time is bounded by `ttl`, and `loop_wait` must be well below it (the usual relationship is `ttl` ≥ 2·`loop_wait` + `retry_timeout`). Lowering it speeds up failover and raises the risk of a spurious failover from a network hiccup. There is no universally correct number: it depends on your network's stability.
+- **`ttl` and `loop_wait`**: detection time is bounded by `ttl`, and `loop_wait` must be well below it ([Patroni's rule](https://patroni.readthedocs.io/en/latest/dynamic_configuration.html) is `loop_wait` + 2·`retry_timeout` ≤ `ttl`). Lowering it speeds up failover and raises the risk of a spurious failover from a network hiccup. There is no universally correct number: it depends on your network's stability.
 - **`maximum_lag_on_failover`**: it is your RPO written in bytes. If no candidate meets it, Patroni **promotes no one** and the cluster is left with no primary. It is deliberate: it prefers an outage to silent data loss.
 - **`watchdog: required`**: the safety net for the worst case. If the leader's Patroni process hangs and stops renewing the key but Postgres stays alive accepting writes, the hardware watchdog reboots the machine. Without it, that scenario **is** split-brain.
 
@@ -248,11 +248,14 @@ metadata:
 spec:
   instances: 3
   postgresql:
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: required
     parameters:
       max_slot_wal_keep_size: "64GB"
       wal_log_hints: "on"
-  # Zero loss: requires confirmation from at least 1 replica.
-  # Check the exact syntax in the operator version you deploy.
+  # Synchronous replication: COMMIT waits for 1 replica.
   storage:
     size: 100Gi
     storageClass: ceph-rbd
@@ -479,7 +482,7 @@ patronictl -c /etc/patroni/patroni.yml switchover pg-production \
 **2. Kill the Postgres process.** Patroni should detect it and restart it locally, **without** a failover.
 
 ```bash
-sudo pkill -9 -f "postgres: pg-production"
+sudo kill -9 "$(sudo head -n1 /var/lib/postgresql/16/main/postmaster.pid)"
 ```
 
 **3. Kill Patroni with Postgres alive.** The watchdog scenario. If the node does not reboot itself, your split-brain protection does not work and you just found out in a lab instead of in production.
@@ -498,7 +501,8 @@ sudo iptables -A OUTPUT -d 10.0.0.21,10.0.0.22,10.0.0.23 -j DROP
 sudo iptables -A OUTPUT -d 10.0.0.12,10.0.0.13 -j DROP
 
 # Undo with:
-sudo iptables -F OUTPUT
+sudo iptables -D OUTPUT -d 10.0.0.21,10.0.0.22,10.0.0.23 -j DROP
+sudo iptables -D OUTPUT -d 10.0.0.12,10.0.0.13 -j DROP
 ```
 
 The correct result: the isolated node demotes itself (or the watchdog reboots it) before the majority promotes another. If at any point two nodes answer `200` on `/primary`, you have reproducible split-brain and a design problem, not a configuration one.

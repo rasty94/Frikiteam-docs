@@ -2,12 +2,12 @@
 title: "Comparación VPN Overlay: Tailscale vs NetBird vs ZeroTier"
 description: "Comparativa práctica entre Tailscale, NetBird y ZeroTier: arquitectura, autohospedaje, políticas de acceso y cuándo elegir cada red mesh."
 tags: ['networking', 'vpn', 'wireguard', 'zero-trust']
-updated: 2026-10-11
+updated: 2026-12-26
 difficulty: advanced
-estimated_time: 14 min
+estimated_time: 9 min
 category: Redes
 status: published
-last_reviewed: 2026-10-11
+last_reviewed: 2026-12-26
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Fundamentos de redes"
@@ -18,23 +18,6 @@ contributors: ["@rasty94"]
 # Comparación VPN Overlay: Tailscale vs NetBird vs ZeroTier
 
 Conectar servidores detrás de NAT, portátiles en movimiento y nodos de Kubernetes sin abrir puertos ni mantener túneles punto a punto a mano lleva casi siempre a las mismas tres opciones: Tailscale, NetBird y ZeroTier. Todas resuelven el enlace, pero cambian bastante en control, autohospedaje y gestión de políticas. Aquí las comparamos con criterio práctico.
-
-## 🎯 Casos de Uso Reales
-
-### **Tailscale - Para Equipos Remotos y Startups**
-- **Caso de uso**: Equipo distribuido de desarrollo con acceso a staging/production
-- **Escenario**: Startup con 50 empleados en 15 países, acceso seguro a recursos internos
-- **Beneficio**: Configuración cero, autenticación integrada con Google/GitHub
-
-### **NetBird - Para Infraestructura Cloud-Native**
-- **Caso de uso**: Microservicios en Kubernetes con múltiples clusters
-- **Escenario**: Empresa con deployments en AWS, GCP y on-premise
-- **Beneficio**: Integración nativa con Kubernetes, políticas granulares
-
-### **ZeroTier - Para IoT y Edge Computing**
-- **Caso de uso**: Dispositivos IoT distribuidos y sucursales remotas
-- **Escenario**: Cadena de retail con 200+ puntos de venta y dispositivos IoT
-- **Beneficio**: Soporte para miles de dispositivos, bajo overhead
 
 ## 🏗️ Arquitectura Técnica
 
@@ -51,62 +34,34 @@ graph TD
     F --> H[Relay Servers]
 
     I[ZeroTier Node] --> J[Root Servers]
-    J --> K[Network Controllers]
-    J --> L[Planet Servers]
+    I --> K[Network Controller]
 ```
 
 ### **Tailscale - WireGuard + Control Plane**
 - **Protocolo base**: WireGuard con NAT traversal automático
-- **Control plane**: SaaS (Tailscale Cloud) o self-hosted (Headscale)
+- **Control plane**: SaaS de Tailscale, o [Headscale](https://github.com/juanfont/headscale), un proyecto abierto no oficial limitado a una sola tailnet
 - **Descubrimiento**: MagicDNS para resolución automática de nombres
-- **Seguridad**: Clave pre-compartida + autenticación de usuario
+- **Si no hay conexión directa**: tráfico reenviado por DERP o por un [peer relay](https://tailscale.com/docs/features/peer-relay)
 
-### **NetBird - WireGuard + Kubernetes Native**
-- **Protocolo base**: WireGuard con extensiones para políticas
-- **Control plane**: Self-hosted con UI web moderna
-- **Descubrimiento**: Service discovery integrado con Kubernetes
-- **Seguridad**: Políticas basadas en identidades y grupos
+### **NetBird - WireGuard autohospedable**
+- **Protocolo base**: WireGuard
+- **Control plane**: NetBird Cloud o autohospedado, con interfaz web
+- **Licencia**: cliente BSD-3; `management/`, `signal/`, `relay/` y `combined/` bajo [AGPLv3](https://github.com/netbirdio/netbird/blob/main/LICENSE)
+- **Seguridad**: políticas de acceso entre grupos
 
-### **ZeroTier - SDN Completo**
-- **Protocolo base**: Propietario con encriptación AES256
-- **Control plane**: Red distribuida con root servers
-- **Descubrimiento**: ZeroTier Central para gestión centralizada
-- **Seguridad**: Certificados ECC + reglas de flujo
+### **ZeroTier - Ethernet virtual**
+- **Protocolo base**: propio, cifrado extremo a extremo; emula Ethernet (capa 2)
+- **Control plane**: servidores raíz más un controlador de red (ZeroTier Central o propio)
+- **Licencia**: desde la 1.16 el controlador usa una [licencia source-available](https://github.com/zerotier/ZeroTierOne/blob/dev/nonfree/LICENSE.md) que exige licencia de pago para uso comercial
+- **Seguridad**: redes privadas con autorización de miembros y reglas de flujo
 
 ## 📊 Comparación Detallada
 
 | Aspecto | Tailscale | NetBird | ZeroTier |
 |---------|-----------|---------|----------|
-| **Licencia** | Freemium | Open Source | Freemium |
-| **Self-hosted** | ✅ Headscale | ✅ Completo | ⚠️ Limitado |
-| **Escalabilidad** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| **Kubernetes** | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐ |
-| **IoT/Edge** | ⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| **Facilidad uso** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
-| **Costo** | $0-5/user | $0 | $0-10/device |
-
-### **Rendimiento (Throughput)**
-
-```mermaid
-graph LR
-    subgraph "Tailscale"
-        A[Direct: 1Gbps+] --> B[NAT: 500Mbps]
-        B --> C[DERP: 100Mbps]
-    end
-
-    subgraph "NetBird"
-        D[Direct: 1Gbps+] --> E[Relay: 200Mbps]
-    end
-
-    subgraph "ZeroTier"
-        F[Direct: 900Mbps] --> G[Planet: 50Mbps]
-    end
-```
-
-**Benchmarks reales (i7-8700K, 1Gbps link):**
-- **Tailscale**: 950 Mbps direct, 180 Mbps via DERP
-- **NetBird**: 980 Mbps direct, 250 Mbps via relay
-- **ZeroTier**: 890 Mbps direct, 45 Mbps via planet
+| **Capa** | 3 (IP) | 3 (IP) | 2 (Ethernet) |
+| **Control plane propio** | Headscale (no oficial) | Sí, oficial | Sí, con licencia de pago para uso comercial |
+| **Plan gratuito en la nube** | [Personal, hasta 6 usuarios](https://tailscale.com/pricing) | Consulta su web | Consulta su web |
 
 ## 🚀 Guías de Implementación
 
@@ -116,9 +71,6 @@ graph LR
 # Instalación en Ubuntu/Debian
 curl -fsSL https://tailscale.com/install.sh | sh
 sudo tailscale up
-
-# Autenticación
-tailscale login
 
 # Ver peers
 tailscale status
@@ -141,48 +93,12 @@ tailscale up --accept-dns
 }
 ```
 
-### **NetBird - Setup Empresarial**
+### **NetBird - Autohospedado**
+
+Necesitas una VM Linux con un dominio público apuntando a ella, TCP 443 y UDP 3478 accesibles y Docker Compose. El [quickstart oficial](https://docs.netbird.io/selfhosted/selfhosted-quickstart) genera la configuración:
 
 ```bash
-# Deploy con Docker Compose
-version: '3.8'
-services:
-  management:
-    image: netbirdio/management:latest
-    environment:
-      - NETBIRD_MGMT_API_ENDPOINT=https://api.netbird.io
-    ports:
-      - "33073:33073"
-
-  signal:
-    image: netbirdio/signal:latest
-    ports:
-      - "10000:10000"
-
-  dashboard:
-    image: netbirdio/dashboard:latest
-    ports:
-      - "80:80"
-```
-
-**Integración Kubernetes:**
-```yaml
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: netbird-policy
-spec:
-  podSelector:
-    matchLabels:
-      app: myapp
-  policyTypes:
-    - Ingress
-    - Egress
-  ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              netbird.io/group: developers
+curl -fsSL https://github.com/netbirdio/netbird/releases/latest/download/getting-started.sh | bash
 ```
 
 ### **ZeroTier - Configuración IoT**
@@ -196,61 +112,13 @@ sudo zerotier-cli join <network-id>
 
 # Autorizar dispositivo
 # En ZeroTier Central: Members → Authorize
-
-# Configurar reglas de flujo
-{
-  "rules": [
-    {
-      "type": "ACTION_ACCEPT",
-      "not": false,
-      "or": false,
-      "etherType": 2048,
-      "srcPort": 22,
-      "dstPort": 22
-    }
-  ]
-}
 ```
 
-## 🔒 Seguridad y Compliance
+Las reglas de flujo se escriben en el propio controlador con el [lenguaje de reglas de ZeroTier](https://docs.zerotier.com/rules/).
 
-### **Tailscale**
-- ✅ **Autenticación**: OAuth2, SAML, LDAP
-- ✅ **Auditoría**: Logs detallados de conexiones
-- ✅ **Compliance**: SOC 2 Type II, GDPR compliant
-- ⚠️ **Limitación**: Control plane en la nube (EEUU)
+## 🔒 Seguridad y control
 
-### **NetBird**
-- ✅ **Autenticación**: OIDC, JWT tokens
-- ✅ **Auditoría**: Logs integrados con Elasticsearch
-- ✅ **Compliance**: Self-hosted permite soberanía de datos
-- ✅ **Zero Trust**: Políticas granulares por identidad
-
-### **ZeroTier**
-- ✅ **Encriptación**: AES256-GCM end-to-end
-- ✅ **Autenticación**: Certificados ECC
-- ⚠️ **Auditoría**: Limitada en versión gratuita
-- ✅ **Compliance**: Datos locales, no cloud dependency
-
-## 📈 Casos de Uso Empresariales
-
-### **Escenario 1: Startup Tech (50 empleados)**
-**Recomendación**: Tailscale
-- Facilidad de uso para equipo técnico
-- Costo cero para inicio
-- Integración con GitHub/Google auth
-
-### **Escenario 2: Empresa Cloud-Native (200 empleados)**
-**Recomendación**: NetBird
-- Integración Kubernetes nativa
-- Políticas avanzadas
-- Self-hosted para compliance
-
-### **Escenario 3: Retail con IoT (1000+ dispositivos)**
-**Recomendación**: ZeroTier
-- Escalabilidad masiva
-- Bajo costo por dispositivo
-- Funciona sin internet confiable
+Los tres cifran el tráfico de extremo a extremo y los tres arrancan permitiendo o gestionando el acceso desde su plano de control: quien lo controla decide qué máquinas entran en la red. Revisa la política por defecto antes de meter servidores, porque una tailnet nueva y la política `Default` de NetBird permiten que todos hablen con todos.
 
 ## 🔧 Troubleshooting Común
 
@@ -263,8 +131,8 @@ tailscale status --json
 tailscale down
 tailscale up --reset
 
-# Debug logging
-tailscale debug --enable
+# Diagnóstico de red (UDP, NAT, DERP)
+tailscale netcheck
 ```
 
 ### **NetBird**
@@ -288,8 +156,8 @@ sudo zerotier-cli listnetworks
 # Debug info
 sudo zerotier-cli info
 
-# Reset identidad
-sudo zerotier-cli reset
+# Peers y tipo de conexión (DIRECT/RELAY)
+sudo zerotier-cli peers
 ```
 
 ## 🎯 Conclusión

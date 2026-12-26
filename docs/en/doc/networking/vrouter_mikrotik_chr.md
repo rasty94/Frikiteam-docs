@@ -3,8 +3,8 @@ title: "MikroTik CHR (Cloud Hosted Router)"
 description: "Deployment, licensing, RouterOS v7 baseline configuration, and hardening for MikroTik CHR in L3 routing and labs."
 tags: ['networking', 'vrouter']
 category: Networking
-updated: 2026-11-23
-last_reviewed: 2026-11-23
+updated: 2026-12-26
+last_reviewed: 2026-12-26
 difficulty: advanced
 status: published
 estimated_time: 4 min
@@ -113,5 +113,5 @@ Take a hypervisor VM snapshot as well before jumping RouterOS release trains.
 
 ## References
 
-- [MikroTik: Cloud Hosted Router (CHR)](https://help.mikrotik.com/docs/spaces/ROS/pages/18350234/Cloud+Hosted+Router+CHR)
-- [MikroTik: Securing your router (RouterOS)](https://help.mikrotik.com/docs/spaces/ROS/pages/328353/Securing+your+router)
+- [MikroTik: Cloud Hosted Router (CHR)](https://manual.mikrotik.com/docs/getting-started/installation-and-upgrade/install/chr-installation/)
+- [MikroTik: Securing your router (RouterOS)](https://manual.mikrotik.com/docs/getting-started/securing-your-router/)
