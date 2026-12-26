@@ -28,6 +28,7 @@ El blog (`frikiteam.es`, en Astro) se genera desde estas páginas con `scripts/p
 hermano `../frikiteam-astro`. `python scripts/publish_to_astro.py` solo informa; `--write` escribe. El flujo y qué vive dónde (serie, fecha, URL)
 están en el README de `frikiteam-astro`. Lo que importa al escribir aquí:
 
+- `blog/doc/x.md` (y `blog/en/doc/x.md`) sustituye en el blog al texto de `docs/doc/x.md`; formato y estilo en `blog/README.md`. Si corriges un dato en docs, mira si el texto del blog también lo dice.
 - Cada página con título es un artículo, salvo `index.md`, `draft: true`, las seis de navegación de `NO_ARTICULO` y las de `EXCLUIR` (el script).
 - El `# Título` inicial se descarta: la plantilla del blog pinta el suyo.
 - La gemela `docs/en/` se publica también, en `/en/`, el mismo día que la española. Lo que se escriba en EN acaba en el blog: nada de avisos «TRANSLATION PENDING» en páginas ya traducidas.
