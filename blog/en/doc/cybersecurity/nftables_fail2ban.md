@@ -43,7 +43,7 @@ If you only need to get in from your LAN or VPN, even better: remove 22 from tha
 
 ## Apply it without locking yourself out
 
-Loading, over SSH, a firewall that doesn't allow your SSH is the classic mistake. Before applying it, schedule the way back:
+Loading, over SSH, a firewall that doesn't allow your SSH is the classic mistake. I locked myself out too when I was starting, over an SSH rule, and ended up getting in through the console. Before applying it, schedule the way back:
 
 ```bash
 sudo nft -c -f /etc/nftables.conf     # validates without applying

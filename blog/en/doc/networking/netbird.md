@@ -6,6 +6,8 @@ updated: 2026-12-26
 
 Normal enrolment in NetBird is convenient: you run `netbird up`, the browser opens, you sign in and the machine is in. On a VPS you reach over SSH, in an automated install or in a container there is no browser and nobody there to click.
 
+NetBird is the VPN I use, and it is how I reach my whole homelab.
+
 That is what [setup keys](https://docs.netbird.io/manage/peers/register-machines-using-setup-keys) are for. You create them in the panel, under *Settings → Setup Keys*, and the machine introduces itself with one.
 
 ## Which key to create

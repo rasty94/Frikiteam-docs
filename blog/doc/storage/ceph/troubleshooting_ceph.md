@@ -16,7 +16,7 @@ ceph osd tree
 
 `ceph -s` es el titular y `ceph health detail` la noticia: qué comprobación ha saltado, en qué OSD y con cuántos grupos de colocación (PG) afectados. Un PG es el paquete en el que Ceph reparte y replica los datos. Si están `active` pero `degraded`, se sigue leyendo y escribiendo con menos copias de las debidas. Si alguno no está `active`, hay clientes esperando y eso pasa a ser lo primero.
 
-Casi todo lo que te vas a encontrar cae en uno de estos tres casos.
+Casi todo lo que te vas a encontrar cae en uno de estos tres casos. A mí me ha tocado cambiar discos y lidiar con otros casi llenos.
 
 ## Un OSD caído
 

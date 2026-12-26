@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 You ask for a machine, it takes a few seconds and shows up as `ERROR` with "No valid host was found". The message sounds like there is no room left. Sometimes that is it, but it also appears with half the cluster empty.
 
-What it means is that the scheduler ran out of candidates. The job is to find out at which point, and the order matters. The examples assume a Kolla-Ansible deployment and administrator credentials.
+What it means is that the scheduler ran out of candidates. The job is to find out at which point, and the order matters. The examples assume a Kolla-Ansible deployment and administrator credentials. That is how I have always run it, and I have hit a bit of everything: configuration mistakes, bugs and missing documentation.
 
 ## The full message
 

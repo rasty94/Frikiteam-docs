@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Ya tienes un modelo funcionando en local y empiezan las preguntas que la herramienta cómoda contesta por ti: cuánto contexto reserva, cuántas capas van a la tarjeta, qué fichero exacto está cargando. O tienes un GGUF que has encontrado en Hugging Face y quieres servirlo tal cual.
 
-Para eso está [llama.cpp](https://github.com/ggml-org/llama.cpp), un motor de inferencia escrito en C++ que trae su propio servidor. Lo que ganas es control. Lo que pierdes es que ahora las decisiones son tuyas.
+Para eso está [llama.cpp](https://github.com/ggml-org/llama.cpp), un motor de inferencia escrito en C++ que trae su propio servidor. Lo que ganas es control. Lo que pierdes es que ahora las decisiones son tuyas. Yo lo uso con Inkling 2 Mini en una Radeon 780M, la gráfica integrada de un Ryzen 7 8745HS.
 
 ## Sin compilar, de entrada
 

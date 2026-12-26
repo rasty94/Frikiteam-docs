@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Te enteras de que el servicio está caído porque alguien te manda un mensaje. Montar métricas, paneles y alertas para saber si una web responde es demasiado, y un `curl` en el cron no avisa a nadie ni guarda histórico.
 
-Uptime Kuma cubre ese hueco: una aplicación con interfaz web que comprueba cada cierto tiempo si las cosas contestan y te avisa cuando dejan de hacerlo. No te dirá por qué la CPU está al 100 %. Para eso están las [métricas](observability_stack.md).
+Uptime Kuma cubre ese hueco: una aplicación con interfaz web que comprueba cada cierto tiempo si las cosas contestan y te avisa cuando dejan de hacerlo. No te dirá por qué la CPU está al 100 %. Para eso están las [métricas](observability_stack.md). Yo lo uso junto con Zabbix, Nagios y Checkmate, que me avisan de memoria, red y demás.
 
 ## Ponlo en otro sitio
 

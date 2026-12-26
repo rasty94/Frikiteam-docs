@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 On many Docker servers, being in the `docker` group is all it takes to run containers. It is convenient, and it amounts to having root without a password: whoever talks to the daemon can mount the whole disk inside a container.
 
-Podman allows something else. There is no daemon running as root, and the container runs as your user with none of the extra permissions. Let us leave an nginx running like that, as a service, and hit the usual snags in order.
+Podman allows something else. There is no daemon running as root, and the container runs as your user with none of the extra permissions. That is how I run scheduled jobs, APIs and similar things. Let us leave an nginx running like that, as a service, and hit the usual snags in order.
 
 ## What that root inside is
 

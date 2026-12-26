@@ -8,7 +8,7 @@ Tienes una Raspberry Pi que hace una sola cosa, resolver el DNS de casa. La mont
 
 [DietPi](https://dietpi.com/docs/) resuelve eso de una forma muy simple. Es un Debian recortado, con imágenes para muchas placas y para x86, en el que todo el primer arranque se puede dejar escrito en un fichero de texto, `dietpi.txt`, antes de meter la tarjeta. Si guardas ese fichero, reinstalar es flashear, copiarlo y enchufar.
 
-Uso DietPi en el homelab en muchas instalaciones, tanto en Raspberry Pi como en máquinas virtuales x86. Sigue siendo Debian, así que `apt` y systemd funcionan como siempre. La [versión 10.10](https://github.com/MichaIng/DietPi/releases/tag/v10.10) salió el 25 de diciembre de 2026.
+Uso DietPi en el homelab en muchas instalaciones, tanto en Raspberry Pi (1, 3, 4, Zero y Zero 2 W) como en máquinas virtuales x86. Sigue siendo Debian, así que `apt` y systemd funcionan como siempre. La [versión 10.10](https://github.com/MichaIng/DietPi/releases/tag/v10.10) salió el 25 de diciembre de 2026.
 
 ## La receta
 

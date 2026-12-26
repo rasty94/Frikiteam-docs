@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 En muchos servidores con Docker, para lanzar contenedores basta con estar en el grupo `docker`. Es cómodo, y equivale a tener root sin contraseña: quien habla con el daemon puede montar el disco entero dentro de un contenedor.
 
-Podman permite otra cosa. No hay daemon como root, y el contenedor corre con tu usuario y con ninguno de tus permisos de más. Vamos a dejar un nginx así, como servicio, y a tropezar en orden con lo que se tropieza.
+Podman permite otra cosa. No hay daemon como root, y el contenedor corre con tu usuario y con ninguno de tus permisos de más. Yo tengo así tareas programadas, API y cosas parecidas. Vamos a dejar un nginx así, como servicio, y a tropezar en orden con lo que se tropieza.
 
 ## Qué es ese root de dentro
 

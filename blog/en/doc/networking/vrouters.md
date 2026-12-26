@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 You have a hypervisor, two networks to separate and a free afternoon to set up the router. You search for which one to use and come away with four names, twenty comparison tables and the same doubt you started with.
 
-Most of those tables are unnecessary. All four do NAT, firewalling, VPN and dynamic routing. What really differs is how you will work with it every day.
+Most of those tables are unnecessary. All four do NAT, firewalling, VPN and dynamic routing. What really differs is how you will work with it every day. I have used three of them: OPNsense, VyOS and MikroTik.
 
 ## The question that rules out half
 

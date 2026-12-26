@@ -16,6 +16,8 @@ Write down how much data you accept losing (RPO) and how long you accept being w
 
 Restore onto a freshly installed VM, an old laptop or whatever you have, but never on top of the original nor on the same server. The packages, keys and files that never made it into the backup are still there, and the rehearsal would lie to you.
 
+Check the space too. Some of my restores have failed, and I had to resize an NFS share or a disk to finish them.
+
 Isolate it from production. A restored service can start sending email or writing to the same places as the real one. Let it reach only the repository and whatever it needs to pull the images, and take the credentials from where you would have them that day: the password manager or a piece of paper stored away.
 
 If halfway through you log into production to copy a file, you have found the most valuable result of the afternoon. Write it down.

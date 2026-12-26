@@ -16,7 +16,7 @@ ceph osd tree
 
 `ceph -s` is the headline and `ceph health detail` the story: which check fired, on which OSD and with how many placement groups (PGs) affected. A PG is the bundle in which Ceph distributes and replicates data. If they're `active` but `degraded`, reads and writes carry on with fewer copies than there should be. If any isn't `active`, clients are waiting and that goes first.
 
-Nearly everything you'll run into falls into one of these three cases.
+Nearly everything you'll run into falls into one of these three cases. I have had to replace disks and deal with others that were nearly full.
 
 ## A down OSD
 

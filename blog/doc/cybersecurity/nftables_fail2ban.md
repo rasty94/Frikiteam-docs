@@ -43,7 +43,7 @@ Si puedes entrar solo desde tu LAN o tu VPN, mejor: quita el 22 de esa lista y a
 
 ## Aplicarlo sin quedarte fuera
 
-Cargar por SSH un firewall que no permite tu SSH es el error clásico. Antes de aplicar, programa la marcha atrás:
+Cargar por SSH un firewall que no permite tu SSH es el error clásico. Yo también me quedé fuera al principio, por una regla de SSH, y acabé entrando por consola. Antes de aplicar, programa la marcha atrás:
 
 ```bash
 sudo nft -c -f /etc/nftables.conf     # valida sin aplicar

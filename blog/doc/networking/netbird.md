@@ -6,6 +6,8 @@ updated: 2026-12-26
 
 El alta normal en NetBird es cómoda: ejecutas `netbird up`, se abre el navegador, inicias sesión y la máquina ya está dentro. En un VPS al que entras por SSH, en una instalación automatizada o en un contenedor no hay navegador ni nadie delante para hacer clic.
 
+NetBird es la VPN que uso yo, y con ella llego a todo mi homelab.
+
 Para eso están las [claves de registro](https://docs.netbird.io/manage/peers/register-machines-using-setup-keys) (*setup keys*). Las creas en el panel, en *Settings → Setup Keys*, y la máquina se presenta con ellas.
 
 ## Qué clave crear

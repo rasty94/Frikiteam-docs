@@ -8,7 +8,7 @@ You have a Raspberry Pi that does one thing, resolving DNS for the house. You se
 
 [DietPi](https://dietpi.com/docs/) solves that in a very simple way. It is a trimmed-down Debian, with images for many boards and for x86, where the whole first boot can be written into a text file, `dietpi.txt`, before you insert the card. If you keep that file, reinstalling means flashing, copying it and plugging in.
 
-I use DietPi in the homelab across many installations, both on Raspberry Pi and on x86 virtual machines. It is still Debian, so `apt` and systemd work as usual. [Version 10.10](https://github.com/MichaIng/DietPi/releases/tag/v10.10) came out on 25 December 2026.
+I use DietPi in the homelab across many installations, both on Raspberry Pi (1, 3, 4, Zero and Zero 2 W) and on x86 virtual machines. It is still Debian, so `apt` and systemd work as usual. [Version 10.10](https://github.com/MichaIng/DietPi/releases/tag/v10.10) came out on 25 December 2026.
 
 ## The recipe
 

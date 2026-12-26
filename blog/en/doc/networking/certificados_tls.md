@@ -4,7 +4,7 @@ description: "DV, OV or EV, HTTP-01 or DNS-01, and renewal, which is where almos
 updated: 2026-12-26
 ---
 
-You open your service one morning and the browser greets you with a red screen. Nobody broke in and nothing broke: the certificate expired last night.
+You open your service one morning and the browser greets you with a red screen. Nobody broke in and nothing broke: the certificate expired last night. That is how I found out about one of mine: I went to open the service and it failed.
 
 Getting a certificate today is free and takes a couple of minutes. The hard part is that it is still valid a year from now without you having to remember it.
 

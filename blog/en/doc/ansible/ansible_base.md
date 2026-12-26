@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 You set up a server by hand, write down the steps and two months later you build another one. You follow your notes and the result isn't the same, because there was something you did and didn't write down.
 
-With Ansible, the notes are what gets executed. Let's see it with the minimum: two Debian machines and an Nginx with its own page.
+With Ansible, the notes are what gets executed. They only cover what you wrote, though: I have had servers that Ansible did not properly account for. Let's see it with the minimum: two Debian machines and an Nginx with its own page.
 
 ## What you need
 

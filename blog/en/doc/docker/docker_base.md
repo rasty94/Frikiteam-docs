@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 You have an application that works on your laptop. You copy it to another machine and it won't start: a package is missing, there is a different version, someone changed a setting months ago and nobody remembers.
 
-Docker solves that by packaging the application together with what it needs. It makes more sense once you do it, so let's put a web page in a container and see what survives and what doesn't when you delete it. You need Docker with Compose installed; the [official guide](https://docs.docker.com/get-started/) gets you there.
+Docker solves that by packaging the application together with what it needs. It makes more sense once you do it, so let's put a web page in a container and see what survives and what doesn't when you delete it. The first thing I ever put in one was exactly that, a small test Nginx. You need Docker with Compose installed; the [official guide](https://docs.docker.com/get-started/) gets you there.
 
 ## An image with your page
 

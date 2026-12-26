@@ -4,7 +4,7 @@ description: "Drivers virtio, tipo de CPU, contenedores LXC y vuelta atrás: lo 
 updated: 2026-12-26
 ---
 
-Copias el disco, creas la VM en Proxmox, le das a arrancar y Windows responde con una pantalla azul `INACCESSIBLE_BOOT_DEVICE`. El origen ya está apagado y la ventana de mantenimiento corre.
+Copias el disco, creas la VM en Proxmox, le das a arrancar y Windows responde con una pantalla azul `INACCESSIBLE_BOOT_DEVICE`. El origen ya está apagado y la ventana de mantenimiento corre. A mí me ha pasado con alguna máquina, casi siempre Windows: le faltaban los drivers virtio.
 
 Una migración parece una copia de ficheros y en realidad es un cambio de hardware. Casi todo lo que puede salir mal se ve antes, con la máquina original todavía dando servicio.
 

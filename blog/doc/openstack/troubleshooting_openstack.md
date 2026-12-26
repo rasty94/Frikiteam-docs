@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Pides una máquina, tarda unos segundos y aparece en `ERROR` con un «No valid host was found». El mensaje suena a que no queda sitio. A veces es eso, pero también sale con medio clúster vacío.
 
-Lo que quiere decir es que el scheduler se quedó sin candidatos. Toca averiguar en qué punto, y el orden importa. Los ejemplos suponen un despliegue con Kolla-Ansible y credenciales de administrador.
+Lo que quiere decir es que el scheduler se quedó sin candidatos. Toca averiguar en qué punto, y el orden importa. Los ejemplos suponen un despliegue con Kolla-Ansible y credenciales de administrador. Es como lo he llevado yo siempre, y me he encontrado de todo: fallos de configuración, bugs y documentación que faltaba.
 
 ## El mensaje completo
 

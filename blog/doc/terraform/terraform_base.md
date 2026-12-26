@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Has creado un servidor, una red y tres reglas de firewall pinchando en una consola web. Funciona. Ahora te piden otro entorno igual y no sabes qué marcaste en cada pantalla.
 
-Con Terraform eso se escribe en ficheros: describes lo que quieres que exista y la herramienta calcula qué hay que crear, cambiar o borrar. Para entender cómo piensa no hace falta ninguna nube. Vamos a gestionar un fichero en tu propio equipo.
+Con Terraform eso se escribe en ficheros: describes lo que quieres que exista y la herramienta calcula qué hay que crear, cambiar o borrar. Conviene leer ese cálculo antes de aceptarlo: yo me he llevado algún susto por una configuración mal preparada. Para entender cómo piensa no hace falta ninguna nube. Vamos a gestionar un fichero en tu propio equipo.
 
 ## Terraform u OpenTofu
 

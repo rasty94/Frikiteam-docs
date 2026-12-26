@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 You find out the service is down because someone sends you a message. Building metrics, dashboards and alerting to know whether a website answers is too much, and a `curl` in cron tells nobody and keeps no history.
 
-Uptime Kuma fills that gap: an application with a web interface that checks every so often whether things answer and warns you when they stop. It will not tell you why the CPU is at 100 %. That is what [metrics](observability_stack.md) are for.
+Uptime Kuma fills that gap: an application with a web interface that checks every so often whether things answer and warns you when they stop. It will not tell you why the CPU is at 100 %. That is what [metrics](observability_stack.md) are for. I run it alongside Zabbix, Nagios and Checkmate, which warn me about memory, network and so on.
 
 ## Put it somewhere else
 

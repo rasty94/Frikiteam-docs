@@ -4,7 +4,7 @@ description: "Virtio drivers, CPU type, LXC containers and rollback: what decide
 updated: 2026-12-26
 ---
 
-You copy the disk, create the VM in Proxmox, hit start and Windows answers with an `INACCESSIBLE_BOOT_DEVICE` blue screen. The source is already off and the maintenance window is running.
+You copy the disk, create the VM in Proxmox, hit start and Windows answers with an `INACCESSIBLE_BOOT_DEVICE` blue screen. The source is already off and the maintenance window is running. It has happened to me with a few machines, mostly Windows: they were missing the virtio drivers.
 
 A migration looks like a file copy and is really a hardware change. Almost everything that can go wrong can be seen beforehand, while the original machine is still serving.
 

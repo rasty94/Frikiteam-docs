@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 You already have a model running locally and the questions the comfortable tool answers for you start to show up: how much context it reserves, how many layers go to the card, which exact file it is loading. Or you have a GGUF you found on Hugging Face and want to serve it as it is.
 
-That is what [llama.cpp](https://github.com/ggml-org/llama.cpp) is for, an inference engine written in C++ that brings its own server. What you gain is control. What you lose is that the decisions are now yours.
+That is what [llama.cpp](https://github.com/ggml-org/llama.cpp) is for, an inference engine written in C++ that brings its own server. What you gain is control. What you lose is that the decisions are now yours. I use it with Inkling 2 Mini on a Radeon 780M, the integrated graphics of a Ryzen 7 8745HS.
 
 ## No compiling, to begin with
 

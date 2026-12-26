@@ -4,7 +4,7 @@ description: "DV, OV o EV, HTTP-01 o DNS-01, y la renovación, que es donde fall
 updated: 2026-12-26
 ---
 
-Abres tu servicio una mañana y el navegador te recibe con una pantalla roja. No ha entrado nadie y no se ha roto nada: el certificado caducó anoche.
+Abres tu servicio una mañana y el navegador te recibe con una pantalla roja. No ha entrado nadie y no se ha roto nada: el certificado caducó anoche. Yo me enteré así de uno: al entrar, fallaba.
 
 Sacar un certificado hoy es gratis y se tarda un par de minutos. Lo difícil es que siga siendo válido dentro de un año sin que tengas que acordarte.
 

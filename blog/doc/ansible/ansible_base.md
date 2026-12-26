@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Instalas un servidor a mano, apuntas los pasos y dos meses después montas otro. Sigues tus notas y el resultado no es el mismo, porque hubo algo que hiciste y no apuntaste.
 
-Con Ansible las notas son lo que se ejecuta. Vamos a verlo con lo mínimo: dos máquinas Debian y un Nginx con una página propia.
+Con Ansible las notas son lo que se ejecuta. Eso sí, solo cubren lo que hayas escrito: yo he tenido servidores que no estaban bien contemplados en Ansible. Vamos a verlo con lo mínimo: dos máquinas Debian y un Nginx con una página propia.
 
 ## Qué necesitas
 

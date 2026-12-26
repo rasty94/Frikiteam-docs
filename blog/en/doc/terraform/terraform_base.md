@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 You have created a server, a network and three firewall rules by clicking around a web console. It works. Now you are asked for another identical environment and you do not know what you ticked on each screen.
 
-With Terraform that gets written in files: you describe what you want to exist and the tool works out what to create, change or delete. You do not need any cloud to understand how it thinks. We are going to manage a file on your own computer.
+With Terraform that gets written in files: you describe what you want to exist and the tool works out what to create, change or delete. Read that before accepting it: I have had the odd scare from a badly prepared configuration. You do not need any cloud to understand how it thinks. We are going to manage a file on your own computer.
 
 ## Terraform or OpenTofu
 

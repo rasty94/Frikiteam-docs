@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Tienes un hipervisor, dos redes que separar y una tarde libre para montar el router. Buscas cuál poner y sales con cuatro nombres, veinte tablas comparativas y la misma duda con la que entraste.
 
-La mayor parte de esas tablas sobra. Los cuatro hacen NAT, cortafuegos, VPN y enrutamiento dinámico. Lo que de verdad cambia es cómo vas a trabajar con él cada día.
+La mayor parte de esas tablas sobra. Los cuatro hacen NAT, cortafuegos, VPN y enrutamiento dinámico. Lo que de verdad cambia es cómo vas a trabajar con él cada día. Yo he llegado a usar tres: OPNsense, VyOS y MikroTik.
 
 ## La pregunta que descarta la mitad
 

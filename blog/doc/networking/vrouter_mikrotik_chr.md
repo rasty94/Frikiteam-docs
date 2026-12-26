@@ -62,7 +62,7 @@ Además, el acceso por MAC (MAC-Telnet y MAC-WinBox) funciona por debajo de IP, 
 
 ## Antes de tocar nada en remoto
 
-Cuando ya gestiones el router por red, entra en Safe Mode con Ctrl+X antes de cambiar reglas. Si la sesión se corta, RouterOS [deshace los cambios](https://manual.mikrotik.com/docs/getting-started/configuration-management/), aunque puede tardar alrededor de un cuarto de hora en darse cuenta. Cuando compruebes que sigues dentro, pulsa Ctrl+X otra vez para conservarlos.
+Cuando ya gestiones el router por red, entra en Safe Mode con Ctrl+X antes de cambiar reglas. Si la sesión se corta, RouterOS [deshace los cambios](https://manual.mikrotik.com/docs/getting-started/configuration-management/), aunque puede tardar alrededor de un cuarto de hora en darse cuenta. Cuando compruebes que sigues dentro, pulsa Ctrl+X otra vez para conservarlos. Te lo dice alguien que ha puesto en un MikroTik alguna regla de firewall donde no tocaba.
 
 Guarda también dos copias distintas:
 

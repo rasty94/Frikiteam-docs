@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Tienes una aplicación que funciona en tu portátil. La copias a otra máquina y no arranca: falta un paquete, hay otra versión, alguien tocó una configuración hace meses y nadie se acuerda.
 
-Docker resuelve eso empaquetando la aplicación junto con lo que necesita. Se entiende mejor haciéndolo, así que vamos a meter una página web en un contenedor y a ver qué se conserva y qué no cuando lo borras. Necesitas Docker instalado con Compose; la [guía oficial](https://docs.docker.com/get-started/) te lleva hasta ahí.
+Docker resuelve eso empaquetando la aplicación junto con lo que necesita. Se entiende mejor haciéndolo, así que vamos a meter una página web en un contenedor y a ver qué se conserva y qué no cuando lo borras. Lo primero que metí yo en uno fue justo eso, un pequeño Nginx de pruebas. Necesitas Docker instalado con Compose; la [guía oficial](https://docs.docker.com/get-started/) te lleva hasta ahí.
 
 ## Una imagen con tu página
 

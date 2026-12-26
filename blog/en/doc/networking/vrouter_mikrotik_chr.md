@@ -62,7 +62,7 @@ On top of that, MAC access (MAC-Telnet and MAC-WinBox) works below IP, so the fi
 
 ## Before you touch anything remotely
 
-Once you manage the router over the network, enter Safe Mode with Ctrl+X before changing rules. If the session drops, RouterOS [undoes the changes](https://manual.mikrotik.com/docs/getting-started/configuration-management/), although it can take about a quarter of an hour to notice. Once you have checked that you are still in, press Ctrl+X again to keep them.
+Once you manage the router over the network, enter Safe Mode with Ctrl+X before changing rules. If the session drops, RouterOS [undoes the changes](https://manual.mikrotik.com/docs/getting-started/configuration-management/), although it can take about a quarter of an hour to notice. Once you have checked that you are still in, press Ctrl+X again to keep them. This comes from someone who has put the odd firewall rule in the wrong place on a MikroTik.
 
 Also keep two different copies:
 
