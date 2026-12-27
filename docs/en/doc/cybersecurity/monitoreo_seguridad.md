@@ -212,6 +212,7 @@ tail -f /var/ossec/logs/alerts/alerts.log
 ## References
 
 - [Falco Documentation](https://falco.org/docs/)
+- [Falco: Runtime Detection](falco.md)
 - [Wazuh Documentation](https://documentation.wazuh.com/)
 - [CNCF Falco](https://github.com/falcosecurity/falco)
 - [Observability: Centralized Logging with Wazuh](../monitoring/wazuh_logs.md)

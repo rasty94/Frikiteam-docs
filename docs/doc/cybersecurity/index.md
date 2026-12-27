@@ -22,6 +22,8 @@ Esta sección contiene guías prácticas sobre ciberseguridad enfocadas en entor
 - **[Firewall y Red](firewall_red.md)**: iptables, nftables, UFW, Suricata/Zeek
 - **[Autenticación y Autorización](autenticacion_autorizacion.md)**: LDAP, OAuth2, SAML, Keycloak
 - **[Monitoreo de Seguridad](monitoreo_seguridad.md)**: Falco, Wazuh, SIEM básico
+- **[Falco: detección en tiempo de ejecución](falco.md)**
+- **[nmap para auditar tu propia red](nmap.md)**
 
 ## 🎯 Audiencia
 

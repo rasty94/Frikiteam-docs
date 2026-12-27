@@ -73,6 +73,8 @@ ethtool eth0 | grep -E 'Speed|Duplex'
 
 ## iperf3: bandwidth
 
+To measure a home network without all this methodology, start with [iperf3: actually measuring your home network](iperf3.md).
+
 One end acts as server and the other as client:
 
 ```bash

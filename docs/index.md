@@ -16,6 +16,14 @@ Mi idea es proporcionar documentación práctica, clara y útil sobre las tecnol
 
 ## 🆕 Últimas Novedades
 
+### 📅 **27 de diciembre de 2026**
+
+#### **Mirar qué pasa en tu red y en tus servidores (ES/EN)**
+
+- **Ciberseguridad**: [Falco: detección en tiempo de ejecución](doc/cybersecurity/falco.md).
+- **Ciberseguridad**: [nmap para auditar tu propia red](doc/cybersecurity/nmap.md).
+- **Redes**: [iperf3: medir de verdad la red de casa](doc/networking/iperf3.md).
+
 ### 📅 **26 de diciembre de 2026**
 
 #### **Del blog a la documentación (ES/EN)**

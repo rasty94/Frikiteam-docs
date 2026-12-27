@@ -73,6 +73,8 @@ ethtool eth0 | grep -E 'Speed|Duplex'
 
 ## iperf3: ancho de banda
 
+Para medir la red de casa sin toda esta metodología, empieza por [iperf3: medir de verdad la red de casa](iperf3.md).
+
 Un extremo hace de servidor y el otro de cliente:
 
 ```bash

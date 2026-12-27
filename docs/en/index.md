@@ -16,6 +16,14 @@ My idea is to provide practical, clear, and useful documentation about the techn
 
 ## 🆕 Latest Updates
 
+### 📅 **December 27, 2026**
+
+#### **See what happens on your network and your servers (ES/EN)**
+
+- **Cybersecurity**: [Falco: Runtime Detection](doc/cybersecurity/falco.md).
+- **Cybersecurity**: [nmap to audit your own network](doc/cybersecurity/nmap.md).
+- **Networking**: [iperf3: actually measuring your home network](doc/networking/iperf3.md).
+
 ### 📅 **December 26, 2026**
 
 #### **From the blog to the docs (ES/EN)**

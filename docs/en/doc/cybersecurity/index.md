@@ -23,6 +23,8 @@ This section contains practical guides on cybersecurity focused on development, 
 - **[Firewall and Network](firewall_red.md)**: iptables, nftables, UFW, Suricata/Zeek
 - **[Authentication and Authorization](autenticacion_autorizacion.md)**: LDAP, OAuth2, SAML, Keycloak
 - **[Security Monitoring](monitoreo_seguridad.md)**: Falco, Wazuh, basic SIEM
+- **[Falco: Runtime Detection](falco.md)**
+- **[nmap to audit your own network](nmap.md)**
 
 ## 🎯 Audience
 
