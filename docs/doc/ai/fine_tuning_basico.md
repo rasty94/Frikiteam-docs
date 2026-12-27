@@ -3,12 +3,12 @@ title: "Fine-tuning Básico de LLMs"
 description: "Introducción completa al fine-tuning de modelos de lenguaje: preparación de datos, técnicas de entrenamiento, evaluación y deployment"
 tags: ['ai', 'llm', 'fine-tuning', 'performance']
 difficulty: advanced
-estimated_time: 107 min
+estimated_time: 105 min
 category: Inteligencia Artificial
 status: published
 prerequisites: ["llms_fundamentals", "ollama_basics", "model_evaluation"]
-updated: 2026-12-26
-last_reviewed: 2026-12-26
+updated: 2026-12-27
+last_reviewed: 2026-12-27
 ---
 
 # Fine-tuning Básico de LLMs
@@ -1262,79 +1262,68 @@ class ModelMonitor:
 
 ### Ejemplo Práctico: Fine-tuning para Soporte Técnico
 
-```python
-# Configuración completa
-config = FineTuningConfig(
-    base_model_name="Qwen/Qwen2.5-0.5B-Instruct",
-    train_data_path="data/technical_support_train.jsonl",
-    eval_data_path="data/technical_support_eval.jsonl", 
-    test_data_path="data/technical_support_test.jsonl",
-    learning_rate=2e-5,
-    batch_size=4,
-    num_epochs=3,
-    max_seq_length=512,
-    use_lora=True,
-    output_dir="models/technical-support-bot"
-)
+Las clases anteriores son esqueletos para explicar cada fase. Este script no depende de ellas: prepara los datos, entrena un adaptador LoRA con [`SFTTrainer`](https://huggingface.co/docs/trl/sft_trainer) y lo carga para responder.
 
-# Pipeline completo
-def run_complete_fine_tuning():
-    # 1. Preparar datos
-    data_prep = DataPreparationPipeline(domain="technical")
-    training_data = data_prep.prepare_training_data({
-        "use_instruction_response": True,
-        "use_conversational": True,
-        "use_task_specific": True,
-        "use_synthetic": False,
-        "train_ratio": 0.7,
-        "eval_ratio": 0.2,
-        "test_ratio": 0.1,
-        "max_samples_per_split": 1000
-    })
-    
-    # 2. Configurar fine-tuner
-    fine_tuner = LLMFineTuner(config)
-    
-    # 3. Preparar dataset
-    dataset = fine_tuner.prepare_data()
-    
-    # 4. Setup modelo
-    fine_tuner.setup_model()
-    
-    # 5. Setup entrenamiento
-    fine_tuner.setup_training(dataset)
-    
-    # 6. Entrenar
-    train_result, test_results = fine_tuner.train()
-    
-    # 7. Evaluar
-    evaluator = FineTunedModelEvaluator(
-        fine_tuner.tokenizer,
-        None,  # modelo base
-        fine_tuner.model
-    )
-    
-    eval_results = evaluator.comprehensive_evaluation(training_data["test"])
-    
-    # 8. Desplegar
-    deployer = ModelDeployer(config.output_dir)
-    deployment = deployer.deploy_model("api", {"port": 8000})
-    
-    # 9. Configurar monitoreo
-    monitor = ModelMonitor(config.output_dir, deployment)
-    
-    return {
-        "training_results": train_result,
-        "evaluation_results": eval_results,
-        "deployment": deployment,
-        "monitor": monitor
-    }
-
-# Ejecutar pipeline
-results = run_complete_fine_tuning()
-print("🎉 Fine-tuning completado exitosamente!")
-print(f"Resultados: {results}")
+```bash
+pip install torch transformers peft trl datasets
 ```
+
+```python
+from datasets import Dataset
+from peft import LoraConfig, PeftModel
+from transformers import AutoModelForCausalLM, AutoTokenizer
+from trl import SFTConfig, SFTTrainer
+
+BASE = "Qwen/Qwen2.5-0.5B-Instruct"
+SALIDA = "soporte-lora"
+
+# 1. Datos: pares pregunta-respuesta en formato de conversación
+pares = [
+    ("¿Cómo compruebo la configuración de Nginx?", "Con `sudo nginx -t`, antes de recargar."),
+    ("¿Cómo recargo Nginx sin cortar conexiones?", "Con `sudo systemctl reload nginx`."),
+    ("¿Cómo veo los logs de un servicio?", "Con `journalctl -u nombre.service`."),
+    ("¿Cómo veo qué puertos están a la escucha?", "Con `sudo ss -tlnp`."),
+    ("¿Cómo compruebo el espacio en disco?", "Con `df -h`."),
+]
+datos = Dataset.from_list([
+    {"messages": [{"role": "user", "content": p}, {"role": "assistant", "content": r}]}
+    for p, r in pares
+]).train_test_split(test_size=0.2, seed=42)
+
+# 2. Entrenar solo el adaptador LoRA
+trainer = SFTTrainer(
+    model=BASE,
+    args=SFTConfig(
+        output_dir=SALIDA,
+        num_train_epochs=3,
+        per_device_train_batch_size=2,
+        learning_rate=2e-4,
+        max_length=512,
+        logging_steps=1,
+        eval_strategy="epoch",
+        report_to="none",
+    ),
+    train_dataset=datos["train"],
+    eval_dataset=datos["test"],
+    peft_config=LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, task_type="CAUSAL_LM"),
+)
+trainer.train()
+trainer.save_model()  # guarda el adaptador y el tokenizer en SALIDA
+
+# 3. Cargar base + adaptador y preguntar
+tokenizer = AutoTokenizer.from_pretrained(SALIDA)
+modelo = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(BASE), SALIDA)
+entrada = tokenizer.apply_chat_template(
+    [{"role": "user", "content": "¿Cómo compruebo la configuración de Nginx?"}],
+    add_generation_prompt=True,
+    return_tensors="pt",
+    return_dict=True,
+)
+salida = modelo.generate(**entrada, max_new_tokens=80, do_sample=False)
+print(tokenizer.decode(salida[0][entrada["input_ids"].shape[1]:], skip_special_tokens=True))
+```
+
+Cinco ejemplos solo sirven para comprobar que el flujo funciona; el modelo no aprende nada útil con ellos. Para un caso real necesitas muchos más pares y un conjunto de evaluación que no hayas usado al entrenar (ver [evaluación de modelos](model_evaluation.md)).
 
 ## Referencias
 

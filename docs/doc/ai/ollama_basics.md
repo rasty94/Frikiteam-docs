@@ -3,12 +3,12 @@ title: "Ollama: Instalación y primeros pasos"
 description: "Guía completa de Ollama: instalación, gestión de modelos locales, APIs REST, integración con Docker y casos de uso en DevOps"
 keywords: "ollama, llm, local models, docker, api, devops"
 tags: ['ai', 'ollama', 'llm', 'docker', 'api']
-updated: 2026-12-26
+updated: 2026-12-27
 difficulty: intermediate
-estimated_time: 17 min
+estimated_time: 16 min
 category: Inteligencia Artificial
 status: published
-last_reviewed: 2026-12-26
+last_reviewed: 2026-12-27
 prerequisites:
   - "Conocimientos básicos de DevOps"
   - "Python básico"
@@ -98,7 +98,7 @@ ollama run llama3.2:1b     # Muy rápido, menos inteligente
 # Modelos especializados
 ollama run codellama       # Para generación de código
 ollama run mathstral       # Para matemáticas
-ollama run llama2-uncensored # Sin restricciones de contenido
+ollama run dolphin3 # Sin alineamiento impuesto: tú eliges el system prompt
 ```
 
 ### API REST

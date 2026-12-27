@@ -49,4 +49,4 @@ Repeat the attacks when you change model or prompt. Every one that works goes on
 
 ## Where to go next
 
-The [security testing page in the documentation](https://docs.frikiteam.es/en/doc/ai/testing_seguridad/) collects more example attacks, including data extraction ones, in a Python code sketch. For answers that change from one run to the next, see [how to measure consistency](evaluacion_coherencia.md).
+The [security testing page in the documentation](https://docs.frikiteam.es/en/doc/ai/testing_seguridad/) collects more example attacks, including data extraction ones, with Python examples. For answers that change from one run to the next, see [how to measure consistency](evaluacion_coherencia.md).

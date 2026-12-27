@@ -1,7 +1,7 @@
 ---
 title: "Elegir entre dos modelos: tus propias preguntas pesan más que el MMLU"
 description: "Cómo comparar dos LLM para tu tarea con un puñado de casos reales, medir lo que tardan y usar los benchmarks públicos solo como filtro."
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 Tienes dos modelos descargados y los dos contestan bien a «explícame qué es Kubernetes». Uno sale mejor en las tablas que circulan por ahí. ¿Con cuál te quedas para resumir las incidencias de tu equipo?
@@ -24,10 +24,10 @@ Con Ollama basta una opción:
 
 ```bash
 # Imprime tokens evaluados, duración y tokens/s al terminar la respuesta
-ollama run llama2:7b --verbose "Explica qué es Kubernetes"
+ollama run gemma3:4b --verbose "Explica qué es Kubernetes"
 ```
 
-Cambia `llama2:7b` por tus dos candidatos y usa una entrada de las tuyas, porque el tiempo depende mucho de su longitud. Repite la medida. La primera incluye cargar el modelo en memoria y las siguientes no, y según cómo lo vayas a usar te importará una cifra o la otra.
+Cambia `gemma3:4b` por tus dos candidatos y usa una entrada de las tuyas, porque el tiempo depende mucho de su longitud. Repite la medida. La primera incluye cargar el modelo en memoria y las siguientes no, y según cómo lo vayas a usar te importará una cifra o la otra.
 
 Mira también si cabe con holgura. Un modelo que obliga a la máquina a paginar puede ganar en calidad y ser inutilizable.
 

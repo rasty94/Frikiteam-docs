@@ -49,4 +49,4 @@ Repite los ataques cuando cambies de modelo o de prompt. Cada uno que funcione v
 
 ## Para seguir
 
-La [página de testing de seguridad de la documentación](https://docs.frikiteam.es/doc/ai/testing_seguridad/) recoge más ataques de ejemplo, incluidos los de extracción de datos, en un esquema de código Python. Para las respuestas que cambian de una vez a otra, mira [cómo medir la coherencia](evaluacion_coherencia.md).
+La [página de testing de seguridad de la documentación](https://docs.frikiteam.es/doc/ai/testing_seguridad/) recoge más ataques de ejemplo, incluidos los de extracción de datos, con ejemplos en Python. Para las respuestas que cambian de una vez a otra, mira [cómo medir la coherencia](evaluacion_coherencia.md).

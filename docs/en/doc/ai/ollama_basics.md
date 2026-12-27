@@ -4,11 +4,11 @@ description: "Complete Ollama guide: installation, local model management, REST 
 keywords: "ollama, llm, local models, docker, api, devops"
 tags: ['ai', 'ollama', 'llm', 'docker', 'api']
 category: Artificial Intelligence
-updated: 2026-12-26
-last_reviewed: 2026-12-26
+updated: 2026-12-27
+last_reviewed: 2026-12-27
 difficulty: intermediate
 status: published
-estimated_time: 17 min
+estimated_time: 16 min
 prerequisites:
   - "Basic DevOps knowledge"
   - "Basic Python"
@@ -97,7 +97,7 @@ ollama run llama3.2:1b     # Very fast, less intelligent
 # Specialized models
 ollama run codellama       # For code generation
 ollama run mathstral       # For mathematics
-ollama run llama2-uncensored # Without content restrictions
+ollama run dolphin3 # No imposed alignment: you choose the system prompt
 ```
 
 ### REST API

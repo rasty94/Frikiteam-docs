@@ -49,4 +49,4 @@ Si las respuestas bailan demasiado, yo probaría en este orden: temperatura más
 
 ## Para seguir
 
-Para comparar un modelo con otro, mira [cómo elegir entre dos modelos](model_evaluation.md). La [página de coherencia de la documentación](https://docs.frikiteam.es/doc/ai/evaluacion_coherencia/) tiene un esquema en Python con estabilidad, hechos, sesgos y deriva, para completar a tu medida.
+Para comparar un modelo con otro, mira [cómo elegir entre dos modelos](model_evaluation.md). La [página de coherencia de la documentación](https://docs.frikiteam.es/doc/ai/evaluacion_coherencia/) tiene ejemplos en Python para medir estabilidad, hechos, sesgos y deriva.

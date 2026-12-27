@@ -3,12 +3,12 @@ title: "Advanced Prompt Engineering for LLMs"
 description: "Professional prompt engineering techniques: zero-shot, few-shot, chain-of-thought, and prompt evaluation for local models"
 tags: ['ai', 'llm', 'prompt-engineering', 'best-practices', 'performance']
 difficulty: intermediate
-estimated_time: 80 min
+estimated_time: 79 min
 category: Artificial Intelligence
 status: published
 prerequisites: ["llms_fundamentals", "ollama_basics"]
-updated: 2026-12-26
-last_reviewed: 2026-12-26
+updated: 2026-12-27
+last_reviewed: 2026-12-27
 ---
 
 # Advanced Prompt Engineering for LLMs
@@ -171,7 +171,7 @@ Respond ONLY with the category name, no explanations.
 Category:"""
     
     response = requests.post("http://localhost:11434/api/generate", json={
-        "model": "llama2:13b-chat-q4_0",
+        "model": "gemma3:12b",
         "prompt": prompt,
         "options": {"temperature": 0.1},
         "stream": False
@@ -251,7 +251,7 @@ Text: "{text}"
 Entities:"""
     
     response = requests.post("http://localhost:11434/api/generate", json={
-        "model": "llama2:13b-chat-q4_0",
+        "model": "gemma3:12b",
         "prompt": prompt,
         "options": {"temperature": 0.2},
         "stream": False,
@@ -272,7 +272,7 @@ print(entities)
 
 ```python
 class FewShotOptimizer:
-    def __init__(self, model: str = "llama2:13b-chat-q4_0"):
+    def __init__(self, model: str = "gemma3:12b"):
         self.model = model
         self.ollama_url = "http://localhost:11434/api/generate"
     
@@ -489,7 +489,7 @@ Final answer: [Your answer]
     # Generate multiple responses with high temperature
     for _ in range(num_samples):
         response = requests.post("http://localhost:11434/api/generate", json={
-            "model": "llama2:13b-chat-q4_0",
+            "model": "gemma3:12b",
             "prompt": prompt_template,
             "options": {"temperature": 0.7},  # Higher variation
             "stream": False
@@ -583,7 +583,7 @@ Your style:
 """
     }
     
-    def __init__(self, role: str, model: str = "llama2:13b-chat-q4_0"):
+    def __init__(self, role: str, model: str = "gemma3:12b"):
         self.role = self.ROLES.get(role, "")
         self.model = model
         self.ollama_url = "http://localhost:11434/api/generate"
@@ -655,7 +655,7 @@ class PromptMetrics:
     latency_ms: float
 
 class PromptEvaluator:
-    def __init__(self, model: str = "llama2:13b-chat-q4_0"):
+    def __init__(self, model: str = "gemma3:12b"):
         self.model = model
         self.ollama_url = "http://localhost:11434/api/generate"
     
@@ -903,7 +903,7 @@ def self_consistency_voting(
     
     for i in range(num_samples):
         response = requests.post("http://localhost:11434/api/generate", json={
-            "model": "llama2:13b-chat-q4_0",
+            "model": "gemma3:12b",
             "prompt": prompt,
             "options": {"temperature": temperature},
             "stream": False
@@ -932,7 +932,7 @@ JSON format:
 """
     
     consensus_response = requests.post("http://localhost:11434/api/generate", json={
-        "model": "llama2:13b-chat-q4_0",
+        "model": "gemma3:12b",
         "prompt": consensus_prompt,
         "options": {"temperature": 0.2},
         "stream": False,
@@ -947,7 +947,7 @@ JSON format:
 
 ```python
 class PromptChain:
-    def __init__(self, model: str = "llama2:13b-chat-q4_0"):
+    def __init__(self, model: str = "gemma3:12b"):
         self.model = model
         self.ollama_url = "http://localhost:11434/api/generate"
         self.chain_history = []

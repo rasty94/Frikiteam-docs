@@ -3,12 +3,12 @@ title: "Análisis de Logs y Troubleshooting con LLMs"
 description: "Uso de Large Language Models para análisis automático de logs, detección de errores y sugerencias de solución de problemas"
 tags: ['ai', 'llm', 'logs', 'troubleshooting', 'observability']
 difficulty: intermediate
-estimated_time: 71 min
+estimated_time: 74 min
 category: Inteligencia Artificial
 status: published
 prerequisites: ["ollama_basics", "chatbots_locales"]
-updated: 2026-12-26
-last_reviewed: 2026-12-26
+updated: 2026-12-27
+last_reviewed: 2026-12-27
 ---
 
 # Análisis de Logs y Troubleshooting con LLMs
@@ -55,7 +55,7 @@ class LogAnalysis:
     severity: str  # critical, high, medium, low
 
 class LogAnalyzer:
-    def __init__(self, model: str = "llama2:13b-chat-q4_0"):
+    def __init__(self, model: str = "gemma3:12b"):
         self.model = model
         self.ollama_url = "http://localhost:11434/api/generate"
     
@@ -181,7 +181,7 @@ from datetime import datetime
 from typing import List, Dict
 
 class KubernetesLogAnalyzer:
-    def __init__(self, model: str = "llama2:13b-chat-q4_0"):
+    def __init__(self, model: str = "gemma3:12b"):
         self.model = model
         self.ollama_url = "http://localhost:11434/api/generate"
     
@@ -361,7 +361,7 @@ from datetime import datetime
 from typing import List, Dict
 
 class WebServerLogAnalyzer:
-    def __init__(self, model: str = "llama2:7b-chat-q4_0"):
+    def __init__(self, model: str = "gemma3:4b"):
         self.model = model
         self.ollama_url = "http://localhost:11434/api/generate"
     
@@ -593,7 +593,7 @@ class Incident:
     status: str = "open"
 
 class AutomatedTroubleshooter:
-    def __init__(self, model: str = "llama2:13b-chat-q4_0"):
+    def __init__(self, model: str = "gemma3:12b"):
         self.model = model
         self.ollama_url = "http://localhost:11434/api/generate"
         self.incidents = []

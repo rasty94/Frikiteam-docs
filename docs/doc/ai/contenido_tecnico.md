@@ -3,11 +3,12 @@ title: "Generación de Contenido Técnico con LLMs"
 description: "Automatización de documentación, generación de posts de blog y resumen de artículos técnicos usando Large Language Models"
 tags: ['ai', 'llm', 'automation']
 difficulty: intermediate
-estimated_time: 65 min
+estimated_time: 66 min
 category: Inteligencia Artificial
 status: published
 prerequisites: ["ollama_basics", "chatbots_locales"]
-updated: 2026-12-26
+updated: 2026-12-27
+last_reviewed: 2026-12-27
 ---
 
 # Generación de Contenido Técnico con LLMs
@@ -41,7 +42,7 @@ Los LLMs pueden automatizar la creación de documentación técnica, generar pos
 import ast
 import requests
 
-def generate_docstring(function_code: str, model: str = "llama2:7b-chat-q4_0") -> str:
+def generate_docstring(function_code: str, model: str = "gemma3:4b") -> str:
     """
     Genera un docstring profesional para una función Python.
     
@@ -176,12 +177,13 @@ document_python_file("my_module.py")
 ```python
 from pathlib import Path
 import json
+import requests
 
 def generate_readme(
     repo_path: str,
     project_name: str = None,
     description: str = None,
-    model: str = "llama2:7b-chat-q4_0"
+    model: str = "gemma3:4b"
 ) -> str:
     """
     Genera un README.md profesional analizando el repositorio.
@@ -276,9 +278,10 @@ readme = generate_readme(
 ```python
 from datetime import datetime
 import frontmatter
+import requests
 
 class BlogPostGenerator:
-    def __init__(self, model: str = "llama2:13b-chat-q4_0"):
+    def __init__(self, model: str = "gemma3:12b"):
         self.model = model
         self.ollama_url = "http://localhost:11434/api/generate"
     
@@ -423,11 +426,12 @@ post_file = generator.generate_full_post(
 ### Resumen Inteligente con Extracción de Conceptos
 
 ```python
+from datetime import datetime
 import requests
 from bs4 import BeautifulSoup
 
 class TechnicalSummarizer:
-    def __init__(self, model: str = "llama2:13b-chat-q4_0"):
+    def __init__(self, model: str = "gemma3:12b"):
         self.model = model
         self.ollama_url = "http://localhost:11434/api/generate"
     
@@ -585,10 +589,11 @@ notes = summarizer.generate_study_notes("https://blog.example.com/kubernetes-opt
 
 ```python
 import subprocess
-import re
+from datetime import datetime
+import requests
 
 class ChangelogGenerator:
-    def __init__(self, model: str = "llama2:7b-chat-q4_0"):
+    def __init__(self, model: str = "gemma3:4b"):
         self.model = model
         self.ollama_url = "http://localhost:11434/api/generate"
     
@@ -736,21 +741,24 @@ jobs:
   generate-docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # git describe necesita el historial y los tags
       
       - name: Setup Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       
       - name: Install Ollama
         run: |
-          curl -fsSL https://ollama.ai/install.sh | sh
-          ollama pull llama2:7b-chat-q4_0
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama pull gemma3:4b
       
       - name: Install dependencies
         run: pip install requests python-frontmatter beautifulsoup4
       
+      # generate_docs.py y generate_changelog.py son tus scripts, con las clases de arriba
       - name: Generate API docs
         run: python scripts/generate_docs.py --input src/ --output docs/api/
       
@@ -759,7 +767,7 @@ jobs:
       
       # Sube el borrador para revisarlo: nada llega a main sin que alguien lo lea
       - name: Upload draft
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: docs-draft
           path: |
@@ -772,6 +780,10 @@ jobs:
 ### Validación de Contenido Generado
 
 ```python
+import re
+from pathlib import Path
+import requests
+
 class ContentValidator:
     def validate_markdown(self, content: str) -> dict:
         """Valida formato Markdown."""
@@ -816,6 +828,7 @@ class ContentValidator:
 
 # Uso
 validator = ContentValidator()
+generated_content = Path("README.generated.md").read_text()
 validation_result = validator.validate_markdown(generated_content)
 if not validation_result["valid"]:
     print("⚠️  Problemas encontrados:")
@@ -866,7 +879,7 @@ metrics = DocumentationMetrics()
 
 ## Referencias
 
-- [Ollama API Documentation](https://github.com/jmorganca/ollama/blob/main/docs/api.md)
+- [Ollama API Documentation](https://docs.ollama.com/api)
 - [MkDocs Material](https://squidfunk.github.io/mkdocs-material/)
 - [Sphinx Documentation](https://www.sphinx-doc.org/)
 - [Docusaurus](https://docusaurus.io/)

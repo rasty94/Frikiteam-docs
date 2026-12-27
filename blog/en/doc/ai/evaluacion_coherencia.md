@@ -49,4 +49,4 @@ If the answers swing too much, I would try in this order: a lower temperature, a
 
 ## Where to go next
 
-To compare one model with another, see [how to choose between two models](model_evaluation.md). The [consistency page in the documentation](https://docs.frikiteam.es/en/doc/ai/evaluacion_coherencia/) has a Python sketch covering stability, facts, bias and drift, to complete as you need.
+To compare one model with another, see [how to choose between two models](model_evaluation.md). The [consistency page in the documentation](https://docs.frikiteam.es/en/doc/ai/evaluacion_coherencia/) has Python examples for measuring stability, facts, bias and drift.

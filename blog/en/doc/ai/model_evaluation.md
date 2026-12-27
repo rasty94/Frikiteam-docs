@@ -1,7 +1,7 @@
 ---
 title: "Choosing between two models: your own questions weigh more than MMLU"
 description: "How to compare two LLMs for your task with a handful of real cases, measure how long they take and use public benchmarks only as a filter."
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 You have two models downloaded and both do fine on "explain what Kubernetes is". One ranks higher in the tables going around. Which one do you keep to summarise your team's incidents?
@@ -24,10 +24,10 @@ With Ollama a single option is enough:
 
 ```bash
 # Prints evaluated tokens, duration and tokens/s after the answer
-ollama run llama2:7b --verbose "Explain what Kubernetes is"
+ollama run gemma3:4b --verbose "Explain what Kubernetes is"
 ```
 
-Swap `llama2:7b` for your two candidates and use one of your own inputs, because the time depends heavily on its length. Repeat the measurement. The first one includes loading the model into memory and the rest do not, and depending on how you will use it you will care about one figure or the other.
+Swap `gemma3:4b` for your two candidates and use one of your own inputs, because the time depends heavily on its length. Repeat the measurement. The first one includes loading the model into memory and the rest do not, and depending on how you will use it you will care about one figure or the other.
 
 Check as well that it fits comfortably. A model that forces the machine to swap may win on quality and be unusable.
 
