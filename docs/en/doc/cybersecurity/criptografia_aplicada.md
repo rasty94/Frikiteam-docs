@@ -3,7 +3,7 @@ title: "Applied Cryptography: primitives, hashing and key management"
 description: "Which cryptographic primitive to use for each problem: symmetric vs asymmetric vs hashing, password hashing with Argon2, authenticated encryption (AEAD), at-rest encryption with LUKS, key management and the mistakes that keep happening in production."
 keywords: "criptografia aplicada, argon2, bcrypt, aead, aes-gcm, chacha20, ed25519, luks, dm-crypt, gestion de claves, kdf, hashing de contraseñas, nonce, timing attack"
 tags: ['cybersecurity', 'encryption']
-updated: 2026-07-19
+updated: 2026-12-27
 difficulty: intermediate
 estimated_time: 32 min
 category: Cybersecurity
@@ -242,6 +242,45 @@ This is where many people's intuition fails, and where audits get signed off wit
 - **It does not protect backups**: if the backup process reads files from the mounted volume, it takes the data in the clear unless you encrypt the backup separately.
 
 What it does protect, and it's not nothing: **powered-off disks**. Laptop theft, hardware decommissioning, a datacenter disk going out for RMA, an unmounted array. That is its real threat model.
+
+### On storage arrays: Ceph, NetApp and Pure Storage
+
+The same limit applies to an array: encryption at rest protects media that leaves the data centre, not the data the system hands out decrypted to an authorised host or to anyone holding admin credentials.
+
+| | What it encrypts | Where the keys live |
+|---|---|---|
+| Ceph | Each OSD created with dm-crypt (LUKS) | In the monitors |
+| NetApp ONTAP | NSE: the drive itself (SED). NVE: a volume. NAE: an aggregate | In the cluster's Onboard Key Manager or in an external KMIP server |
+| Pure FlashArray | Everything, always, with AES-256 | In the array itself, spread across the modules; with Rapid Data Locking, also outside |
+
+**Ceph.** It is enabled when the OSD is created, with [`ceph-volume ... --dmcrypt`](https://docs.ceph.com/en/latest/ceph-volume/lvm/encryption/) or `encrypted: true` in the [cephadm OSD specification](https://docs.ceph.com/en/latest/cephadm/services/osd/); changing the specification does not encrypt OSDs that already exist. Without TPM2, the disk holds the credential (*lockbox*) used to request the key from the monitors: a loose disk is useless without access to them, but if it leaves the cluster you should revoke it. [`ceph osd destroy`](https://docs.ceph.com/en/latest/rados/operations/add-or-rm-osds/) deletes the OSD keys and its data becomes unreadable. Whoever takes the nodes running the monitors takes the keys too.
+
+```bash
+ceph-volume lvm list    # on the OSD node: each encrypted OSD has the encrypted tag set to 1
+lsblk -o NAME,TYPE,FSTYPE,MOUNTPOINT    # opened devices show up with type crypt
+```
+
+**NetApp.** Three different mechanisms, described in the [encryption at rest documentation](https://docs.netapp.com/us-en/ontap/encryption-at-rest/index.html). The NSE trap: a self-encrypting drive is only protected once it has been [assigned its own authentication key](https://docs.netapp.com/us-en/ontap/encryption-at-rest/assign-authentication-keys-seds-onboard-task.html); with the factory value (ID `0x0` on SAS, blank on NVMe) it simply opens. With the Onboard Key Manager, the keys travel with the array; if theft of the whole system is part of your threat model, use external KMIP or [`cc-mode-enabled=yes`](https://docs.netapp.com/us-en/ontap/encryption-at-rest/enable-onboard-key-management-96-later-nve-task.html), which asks for the passphrase after every reboot.
+
+```bash
+# In the ONTAP CLI
+volume show -fields encryption-type,encryption-state    # none, volume (NVE) or aggregate (NAE)
+storage encryption disk show                            # NSE: check Mode and Key ID for each disk
+security key-manager key query                          # key IDs in the configured key managers
+security key-manager onboard show-backup                # OKM backup: store it outside the array
+```
+
+Reference for each command: [`volume show`](https://docs.netapp.com/us-en/ontap-cli/volume-show.html), [`storage encryption disk show`](https://docs.netapp.com/us-en/ontap-cli/storage-encryption-disk-show.html), [`key query`](https://docs.netapp.com/us-en/ontap-cli/security-key-manager-key-query.html) and [`onboard show-backup`](https://docs.netapp.com/us-en/ontap-cli/security-key-manager-onboard-show-backup.html).
+
+**Pure Storage.** According to its [FlashArray security white paper](https://www.everpuredata.com/content/dam/pdf/en/white-papers/wp-flasharray-data-security-and-compliance.pdf), encryption needs no configuration and no external key manager: the array key is split across the SSDs and half of them plus two are required to unlock the data. That covers a removed disk, not the whole array. For that case there is Rapid Data Locking, which adds an external secret (smart card or KMIP server) without which the modules do not unlock at power-on. There is no verification command in the public documentation. For an audit, request the evidence from vendor support.
+
+| Threat | Does array encryption protect? |
+|---|---|
+| Disk removed, returned under RMA or stolen on its own | Yes, if it is active (and with NSE, with a key assigned) |
+| Theft of the whole system | Only if the key or boot secret does not travel with it |
+| Compromised authorised host, or LUN and export opened too wide | No |
+| Stolen admin credentials | No: that is where MFA, least-privilege roles, auditing and immutable snapshots count |
+| Traffic on the network | No: that is encryption in transit, configured separately |
 
 ### Application-level encryption
 

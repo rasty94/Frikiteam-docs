@@ -3,9 +3,9 @@ title: "Protocolos y Métricas de Almacenamiento"
 tags: ['storage', 'performance', 'benchmarks']
 description: Resumen de protocolos (iSCSI, NFS, SMB, Ceph RBD, S3), métricas clave (IOPS, latencia, throughput), y buenas prácticas de medición.
 keywords: iops, latencia, throughput, iSCSI, NFS, SMB, rbd, s3, storage protocols, métricas
-updated: 2026-12-26
+updated: 2026-12-27
 difficulty: advanced
-estimated_time: 10 min
+estimated_time: 14 min
 category: Almacenamiento
 status: published
 last_reviewed: 2026-12-26
@@ -123,6 +123,68 @@ Recomendaciones para pruebas en NFS
 - Ajustar `rsize`/`wsize` en el montaje si es necesario. `noatime` y `nodiratime` [no tienen efecto en montajes NFS](https://man7.org/linux/man-pages/man5/nfs.5.html).
 - Realizar pruebas desde varios clientes para simular concurrencia real.
 - Asegurarse de que la red (MTU, switch buffers) no se convierta en cuello de botella.
+
+## Diagnóstico por protocolo
+
+`fio` dice cuánto rinde un volumen; para saber por qué va mal, mira cada capa desde el cliente mientras la carga está en marcha. Antes que nada, comprueba la red: con MTU 9000, `ping -M do -s 8972 <ip_cabina>` ([`ping`](https://man7.org/linux/man-pages/man8/ping.8.html)) debe responder; si falla y un ping normal no, algún salto no admite jumbo frames. Los contadores de errores y descartes de [`ethtool -S <interfaz>`](https://man7.org/linux/man-pages/man8/ethtool.8.html) que crecen apuntan al enlace, y [`ss -tin`](https://man7.org/linux/man-pages/man8/ss.8.html) muestra retransmisiones TCP por conexión.
+
+En bloque (iSCSI, NVMe-oF, RBD), usa [`iostat -x 5`](https://man7.org/linux/man-pages/man1/iostat.1.html): `r_await` y `w_await` son la latencia en ms incluyendo la cola, y `aqu-sz` la cola media. Latencia y cola que suben juntas sin que suban las IOPS indican saturación. No te fíes de `%util` en cabinas ni SSD, que atienden peticiones en paralelo.
+
+### iSCSI
+
+```bash
+iscsiadm -m session -P 3    # estado de cada sesión, portal, parámetros y discos asociados
+multipath -ll               # rutas por LUN y su estado
+dmesg -T | grep -iE 'iscsi|connection|multipath'
+```
+
+- Menos sesiones de las esperadas: falta el login a algún portal ([README de open-iscsi](https://github.com/open-iscsi/open-iscsi/blob/master/README)).
+- Rutas `faulty`: inservibles; revisa cable, switch o controladora. `ghost` es una ruta en espera, normal en arrays activo/pasivo ([`multipathd`](https://github.com/opensvc/multipath-tools/blob/master/multipathd/multipathd.8.in)).
+- E/S congelada y después errores: el NOP-Out expiró y corre `replacement_timeout`. Con multipath, un valor alto retrasa la conmutación.
+
+### NFS
+
+```bash
+nfsstat -m               # versión, rsize/wsize, proto y opciones realmente negociadas
+nfsiostat 5 /mnt/datos   # ops/s, retrans, RTT y tiempo total por lectura y escritura
+nfsstat -c -r            # llamadas y retransmisiones RPC del cliente
+```
+
+En [`nfsiostat`](https://man7.org/linux/man-pages/man8/nfsiostat.8.html), `avg RTT` es el tiempo de red más servidor y `avg exe` añade la espera en el cliente:
+
+- RTT alto: mira la red y el servidor.
+- `exe` muy por encima de RTT: las peticiones hacen cola en el cliente antes de salir.
+- `retrans` que crece: pérdidas de red o un servidor que no contesta a tiempo.
+- `rsize`/`wsize` menores de lo que pediste: manda lo negociado ([`nfsstat -m`](https://man7.org/linux/man-pages/man8/nfsstat.8.html)).
+
+### NVMe-oF (TCP)
+
+```bash
+modprobe nvme-tcp
+nvme discover --transport=tcp --traddr=<ip> --trsvcid=8009   # subsistemas que anuncia el target
+nvme connect --transport=tcp --traddr=<ip> --trsvcid=4420 --nqn=<nqn>
+nvme list-subsys             # controladores (rutas) de cada subsistema y su estado
+nvme smart-log /dev/nvme0    # avisos y errores de medio que declara el dispositivo
+```
+
+Los puertos 8009 (descubrimiento) y 4420 (E/S) son los habituales; usa los que publique tu cabina. Sintaxis: [`discover`](https://github.com/linux-nvme/nvme-cli/blob/master/Documentation/nvme-discover.txt), [`connect`](https://github.com/linux-nvme/nvme-cli/blob/master/Documentation/nvme-connect.txt), [`list-subsys`](https://github.com/linux-nvme/nvme-cli/blob/master/Documentation/nvme-list-subsys.txt) y [`smart-log`](https://github.com/linux-nvme/nvme-cli/blob/master/Documentation/nvme-smart-log.txt) (en la rama de desarrollo, alias de `nvme log smart`).
+
+- Una ruta en `connecting` y no en `live`: el host está reintentando; comprueba red y target ([estados en el kernel](https://github.com/torvalds/linux/blob/master/drivers/nvme/host/sysfs.c)).
+- Menos rutas de las esperadas: falta un `connect` por cada IP del target.
+
+### RBD, SMB y S3
+
+```bash
+rbd perf image iostat <pool>   # IOPS, ancho de banda y latencia por imagen
+ceph osd perf                  # latencia de commit y apply por OSD
+cifsiostat 5                   # operaciones y bytes por recurso SMB montado
+cat /proc/fs/cifs/Stats        # peticiones y fallos por tipo de operación
+curl -s -o /dev/null -w 'tcp %{time_connect} tls %{time_appconnect} ttfb %{time_starttransfer} total %{time_total}\n' '<presigned_url>'
+```
+
+- RBD: una imagen que acapara IOPS es un vecino ruidoso ([`rbd`](https://docs.ceph.com/en/latest/man/8/rbd/)); un OSD con latencia muy superior al resto apunta a su disco o nodo ([`ceph`](https://docs.ceph.com/en/latest/man/8/ceph/)).
+- SMB: fallos que crecen en [`Stats`](https://github.com/torvalds/linux/blob/master/Documentation/admin-guide/cifs/usage.rst) piden mirar el log del servidor; para los campos, [`cifsiostat`](https://github.com/sysstat/sysstat/blob/master/man/cifsiostat.in).
+- S3: los tiempos de [`curl`](https://curl.se/docs/manpage.html) son acumulados. Mucho tiempo entre TLS y `ttfb` es del servicio; entre `ttfb` y total, de la transferencia. Un `503 Slow Down` pide reducir o repartir las peticiones ([AWS](https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html)).
 
 ## Elección rápida: iSCSI vs NFS vs SMB
 - **Bases de datos/VMs**: iSCSI/RBD (bloque) para latencia y control de colas; multipath y ALUA habilitados.

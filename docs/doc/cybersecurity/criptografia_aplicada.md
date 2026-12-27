@@ -3,7 +3,7 @@ title: "Criptografía Aplicada: primitivas, hashing y gestión de claves"
 description: "Qué primitiva criptográfica usar para cada problema: simétrico vs asimétrico vs hashing, hashing de contraseñas con Argon2, cifrado autenticado (AEAD), cifrado at-rest con LUKS, gestión de claves y los errores que se repiten en producción."
 keywords: "criptografia aplicada, argon2, bcrypt, aead, aes-gcm, chacha20, ed25519, luks, dm-crypt, gestion de claves, kdf, hashing de contraseñas, nonce, timing attack"
 tags: ['cybersecurity', 'encryption']
-updated: 2026-07-19
+updated: 2026-12-27
 difficulty: intermediate
 estimated_time: 32 min
 category: Ciberseguridad
@@ -242,6 +242,45 @@ Aquí es donde falla la intuición de mucha gente, y donde se firman auditorías
 - **No protege backups**: si el proceso de backup lee ficheros del volumen montado, se lleva los datos en claro salvo que cifres el backup por separado.
 
 Lo que sí protege, y no es poco: **discos apagados**. Robo del portátil, retirada de hardware, un disco de datacenter que sale por RMA, un array desmontado. Ese es su modelo de amenaza real.
+
+### En cabinas: Ceph, NetApp y Pure Storage
+
+El mismo límite vale en una cabina: el cifrado en reposo protege el soporte que sale del CPD, no los datos que el sistema entrega descifrados a un host autorizado o a quien tiene credenciales de administración.
+
+| | Qué cifra | Dónde viven las claves |
+|---|---|---|
+| Ceph | Cada OSD creado con dm-crypt (LUKS) | En los monitores |
+| NetApp ONTAP | NSE: el propio disco (SED). NVE: un volumen. NAE: un agregado | En el Onboard Key Manager del clúster o en un servidor KMIP externo |
+| Pure FlashArray | Todo, siempre, con AES-256 | En la propia cabina, repartidas entre los módulos; con Rapid Data Locking, además fuera |
+
+**Ceph.** Se activa al crear el OSD, con [`ceph-volume ... --dmcrypt`](https://docs.ceph.com/en/latest/ceph-volume/lvm/encryption/) o `encrypted: true` en la [especificación de OSD de cephadm](https://docs.ceph.com/en/latest/cephadm/services/osd/); cambiar la especificación no cifra los OSD que ya existen. Sin TPM2, el disco guarda la credencial (*lockbox*) con la que se pide la clave a los monitores: un disco suelto no sirve sin acceso a ellos, pero si sale del clúster conviene revocarla. [`ceph osd destroy`](https://docs.ceph.com/en/latest/rados/operations/add-or-rm-osds/) borra las claves del OSD y sus datos quedan ilegibles. Si alguien se lleva los nodos con los monitores, se lleva también las claves.
+
+```bash
+ceph-volume lvm list    # en el nodo OSD: cada OSD cifrado lleva la etiqueta encrypted a 1
+lsblk -o NAME,TYPE,FSTYPE,MOUNTPOINT    # los dispositivos abiertos aparecen como tipo crypt
+```
+
+**NetApp.** Tres mecanismos distintos, descritos en la [documentación de cifrado en reposo](https://docs.netapp.com/us-en/ontap/encryption-at-rest/index.html). La trampa de NSE: un disco autocifrado solo está protegido cuando se le ha [asignado una clave de autenticación propia](https://docs.netapp.com/us-en/ontap/encryption-at-rest/assign-authentication-keys-seds-onboard-task.html); con el valor de fábrica (ID `0x0` en SAS, en blanco en NVMe) se abre sin más. Con el Onboard Key Manager, las claves viajan con la cabina; si el robo del sistema completo entra en tu modelo de amenaza, usa KMIP externo o [`cc-mode-enabled=yes`](https://docs.netapp.com/us-en/ontap/encryption-at-rest/enable-onboard-key-management-96-later-nve-task.html), que pide la frase de paso tras cada reinicio.
+
+```bash
+# En la CLI de ONTAP
+volume show -fields encryption-type,encryption-state    # none, volume (NVE) o aggregate (NAE)
+storage encryption disk show                            # NSE: revisa Mode y Key ID de cada disco
+security key-manager key query                          # IDs de clave en los gestores configurados
+security key-manager onboard show-backup                # copia del OKM: guárdala fuera de la cabina
+```
+
+Referencias de cada orden: [`volume show`](https://docs.netapp.com/us-en/ontap-cli/volume-show.html), [`storage encryption disk show`](https://docs.netapp.com/us-en/ontap-cli/storage-encryption-disk-show.html), [`key query`](https://docs.netapp.com/us-en/ontap-cli/security-key-manager-key-query.html) y [`onboard show-backup`](https://docs.netapp.com/us-en/ontap-cli/security-key-manager-onboard-show-backup.html).
+
+**Pure Storage.** Según su [documento técnico de seguridad de FlashArray](https://www.everpuredata.com/content/dam/pdf/en/white-papers/wp-flasharray-data-security-and-compliance.pdf), el cifrado no requiere configuración ni gestor de claves externo: la clave del array se reparte entre los SSD y hace falta reunir la mitad más dos para desbloquear los datos. Eso cubre el disco retirado, no la cabina entera. Para ese caso existe Rapid Data Locking, que añade un secreto externo (tarjeta inteligente o servidor KMIP) sin el cual los módulos no se desbloquean al arrancar. No hay una orden de comprobación en la documentación pública. Para una auditoría, pide la evidencia al soporte del fabricante.
+
+| Amenaza | ¿Protege el cifrado de la cabina? |
+|---|---|
+| Disco retirado, devuelto por RMA o robado suelto | Sí, si está activo (y en NSE, con clave asignada) |
+| Robo del sistema completo | Solo si la clave o el secreto de arranque no van con él |
+| Host autorizado comprometido, o LUN y exportación mal abiertas | No |
+| Credenciales de administración robadas | No: ahí cuentan MFA, roles mínimos, auditoría y snapshots inmutables |
+| Tráfico en la red | No: es cifrado en tránsito, se configura aparte |
 
 ### Cifrado a nivel de aplicación
 
