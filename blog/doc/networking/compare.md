@@ -80,7 +80,7 @@ Da igual la herramienta. Desde una máquina sin permiso, `nc -vz <ip-del-servido
 
 Y antes de cerrar nada, deja una vía de entrada que no dependa de la malla, como una consola del proveedor.
 
-Para repartir SSH entre personas y servidores, yo me quedaría con Tailscale o NetBird: Tailscale si quieres las reglas en texto y con pruebas, NetBird si prefieres el panel o necesitas el servidor en tu casa. Las reglas de ZeroTier las reservaría para cuando ya lo usas porque necesitas capa 2.
+Para repartir SSH entre personas y servidores, yo me quedaría con Tailscale o NetBird: Tailscale si quieres las reglas en texto y con pruebas, NetBird si prefieres el panel o necesitas el servidor en tu casa. Yo, en particular, uso NetBird. Las reglas de ZeroTier las reservaría para cuando ya lo usas porque necesitas capa 2.
 
 ## Para seguir
 

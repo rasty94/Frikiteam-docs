@@ -80,7 +80,7 @@ Whatever the tool. From a machine without permission, `nc -vz <server-ip> 22` ha
 
 And before closing anything, keep a way in that doesn't depend on the mesh, such as your provider's console.
 
-For sharing out SSH between people and servers, I would stay with Tailscale or NetBird: Tailscale if you want the rules as text and with tests, NetBird if you prefer the panel or need the server at home. I would keep ZeroTier's rules for when you already use it because you need layer 2.
+For sharing out SSH between people and servers, I would stay with Tailscale or NetBird: Tailscale if you want the rules as text and with tests, NetBird if you prefer the panel or need the server at home. NetBird is the one I use myself. I would keep ZeroTier's rules for when you already use it because you need layer 2.
 
 ## Where to go next
 
