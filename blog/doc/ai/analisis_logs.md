@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 El servicio falla desde hace un rato y tienes delante cientos de líneas, casi todas rutina. Un modelo de lenguaje puede ayudarte a ver cuál mirar primero. Con [Ollama](https://ollama.com/) corre en tu máquina y el log no sale de ella.
 
-Lo que te va a dar es una hipótesis, con el mismo aplomo si acierta que si no. El montaje tiene que contar con eso.
+Lo que te va a dar es una hipótesis, con el mismo aplomo si acierta que si no. El montaje tiene que contar con eso. A mí me ha dado respuestas de los dos tipos, y afinarlo bien es complejo.
 
 ## Pásale poco y limpio
 

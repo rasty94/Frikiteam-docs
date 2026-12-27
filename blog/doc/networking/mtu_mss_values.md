@@ -4,7 +4,7 @@ description: "El ping responde, SSH abre sesión y la transferencia grande no av
 updated: 2026-12-26
 ---
 
-Montas una VPN, o estrenas un router detrás de una conexión PPPoE, y todo parece bien. El ping responde y SSH abre la sesión. Luego haces un `cat` de un fichero largo o copias algo de un giga y ahí se queda, sin error y sin avanzar.
+Montas una VPN, o estrenas un router detrás de una conexión PPPoE, y todo parece bien. El ping responde y SSH abre la sesión. Luego haces un `cat` de un fichero largo o copias algo de un giga y ahí se queda, sin error y sin avanzar. Yo lo he visto en la nube pública, con clientes.
 
 Cuando lo pequeño pasa y lo grande no, sospecha de la MTU: el tamaño máximo de paquete que admite un enlace. En Ethernet son 1500 bytes. PPPoE se queda 8 para sus cabeceras y deja 1492, y un túnel IPsec suele bajar a algo entre 1380 y 1420.
 

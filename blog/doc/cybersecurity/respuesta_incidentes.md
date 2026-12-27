@@ -4,7 +4,7 @@ description: "Qué hacer, y en qué orden, cuando hay indicios de un intruso: de
 updated: 2026-12-26
 ---
 
-Son las 03:14 y Falco avisa de que alguien ha abierto una shell dentro de un pod de producción. El primer impulso es borrar el pod o reiniciar la máquina. Con eso te cargas casi todo lo que te permitiría saber cómo entró.
+Son las 03:14 y Falco avisa de que alguien ha abierto una shell dentro de un pod de producción. El primer impulso es borrar el pod o reiniciar la máquina. Con eso te cargas casi todo lo que te permitiría saber cómo entró. A mí me han tocado sobre todo caídas de servidor, problemas de almacenamiento y consumo excesivo de recursos.
 
 ## Primero, ¿es real?
 

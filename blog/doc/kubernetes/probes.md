@@ -4,7 +4,7 @@ description: "Qué pregunta hace cada probe, cómo ajustar los tiempos y por qu�
 updated: 2026-12-26
 ---
 
-Despliegas una versión nueva y el pod entra en bucle: arranca, se reinicia, vuelve a arrancar. Los logs no muestran ningún fallo, solo una aplicación que estaba cargando cuando la mataron. La culpa es de una comprobación de salud que tenía más prisa que ella.
+Despliegas una versión nueva y el pod entra en bucle: arranca, se reinicia, vuelve a arrancar. Los logs no muestran ningún fallo, solo una aplicación que estaba cargando cuando la mataron. La culpa es de una comprobación de salud que tenía más prisa que ella. A mí también me ha tocado depurar uno de estos.
 
 Kubernetes tiene tres comprobaciones y cada una responde a una pregunta distinta. Confundirlas es lo que produce estos bucles.
 

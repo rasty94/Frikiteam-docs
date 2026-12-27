@@ -4,7 +4,7 @@ description: "Un workflow de Python en un solo fichero, qué permisos darle y c�
 updated: 2026-12-26
 ---
 
-Los tests existen y pasan. En tu portátil, cuando te acuerdas de lanzarlos. El primer día que subes un cambio con prisa, te enteras de que rompía algo porque alguien te lo dice.
+Los tests existen y pasan. En tu portátil, cuando te acuerdas de lanzarlos. El primer día que subes un cambio con prisa, te enteras de que rompía algo porque alguien te lo dice. A mí se me ha roto algo justo por no tener tests.
 
 GitHub Actions los ejecuta por ti en una máquina limpia cada vez que llega código. Basta un fichero en el repositorio, por ejemplo `.github/workflows/tests.yml`:
 

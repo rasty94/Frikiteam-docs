@@ -39,7 +39,7 @@ Lo que quede en tus dependencias se arregla donde se declaran, en `go.mod`, `pac
 
 ## Lo que no vas a arreglar, por escrito
 
-Habrá avisos que no apliquen: la función vulnerable no se usa, o el componente nunca recibe datos de fuera. Silenciarlos está bien si queda constancia de por qué y hasta cuándo. Crea `.trivyignore.yaml`, cambiando el identificador de ejemplo por el tuyo:
+Habrá avisos que no apliquen: la función vulnerable no se usa, o el componente nunca recibe datos de fuera. Silenciarlos está bien si queda constancia de por qué y hasta cuándo. Yo he acabado asumiendo alguno que no afectaba por el tipo de entorno. Crea `.trivyignore.yaml`, cambiando el identificador de ejemplo por el tuyo:
 
 ```yaml
 vulnerabilities:

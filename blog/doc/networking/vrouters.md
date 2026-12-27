@@ -18,7 +18,7 @@ MikroTik CHR queda en medio. Es RouterOS en una máquina virtual, con interfaz (
 
 ## OPNsense o pfSense
 
-Para un laboratorio en casa o una oficina pequeña empezaría por OPNsense: la interfaz es más moderna, tiene un buen catálogo de complementos y se actualiza a menudo. pfSense tiene a su favor los años, con una comunidad enorme y mucha documentación antigua, que cuando algo falla a deshoras se agradece.
+Para un laboratorio en casa o una oficina pequeña empezaría por OPNsense: la interfaz es más moderna, tiene un buen catálogo de complementos y se actualiza a menudo. pfSense tiene a su favor los años, con una comunidad enorme y mucha documentación antigua, que cuando algo falla a deshoras se agradece. Si prefieres un aparato a una máquina virtual, un MikroTik hAP ac también me parece buena opción.
 
 Con pfSense fíjate en qué edición descargas. Hay una comunitaria (CE) y otra comercial (Plus), con [calendarios de versiones distintos](https://docs.netgate.com/pfsense/en/latest/releases/versions.html), y no todo lo que leas vale para las dos.
 

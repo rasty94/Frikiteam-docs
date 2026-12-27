@@ -4,7 +4,7 @@ description: "Instalar Argo CD, apuntarlo a un repositorio y entender qué borra
 updated: 2026-12-26
 ---
 
-Alguien hizo `kubectl apply` desde su portátil, otro editó un Deployment a mano durante una incidencia y el repositorio de manifiestos ya no se parece a lo que está corriendo. Nadie sabe cuál de las dos versiones es la buena.
+Alguien hizo `kubectl apply` desde su portátil, otro editó un Deployment a mano durante una incidencia y el repositorio de manifiestos ya no se parece a lo que está corriendo. Nadie sabe cuál de las dos versiones es la buena. Me ha pasado: un cambio a mano que nadie apuntó.
 
 Argo CD cierra ese hueco. Vive dentro del clúster, lee un repositorio Git, compara con lo que hay y lo iguala. Cambiar producción pasa a ser fusionar un commit.
 

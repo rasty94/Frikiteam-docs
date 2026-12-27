@@ -23,7 +23,7 @@ volume modify -vserver svm1 -volume vol_datos -policy pol_proxmox
 
 The **junction path** (`/vol_datos`) is the volume's position in the tree. Without it the volume exists and takes up space, but there is no path to mount.
 
-The **export policy** plays the role of `/etc/exports`. A policy with no rules lets nobody through. And `-superuser sys` is the equivalent of `no_root_squash`: give it to your hypervisors and whoever really needs it, never to `0.0.0.0/0`.
+The **export policy** plays the role of `/etc/exports`. A policy with no rules lets nobody through. And `-superuser sys` is the equivalent of `no_root_squash`: give it to your hypervisors and whoever really needs it, never to `0.0.0.0/0`. This is where I have run into problems.
 
 On the client:
 

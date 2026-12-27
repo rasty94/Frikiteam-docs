@@ -4,7 +4,7 @@ description: "What to do, and in what order, when there are signs of an intruder
 updated: 2026-12-26
 ---
 
-It is 03:14 and Falco reports that someone has opened a shell inside a production pod. The first impulse is to delete the pod or reboot the machine. That wipes out almost everything that would tell you how they got in.
+It is 03:14 and Falco reports that someone has opened a shell inside a production pod. The first impulse is to delete the pod or reboot the machine. That wipes out almost everything that would tell you how they got in. Mine have mostly been servers going down, storage problems and runaway resource usage.
 
 ## First, is it real?
 

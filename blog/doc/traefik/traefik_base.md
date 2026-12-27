@@ -78,7 +78,7 @@ Levanta los dos con `docker compose up -d` y entra en `https://whoami.example.co
 
 ## El certificado
 
-Traefik lo pide la primera vez y lo renueva él. Lo guarda, con las claves privadas, en `acme.json`: consérvalo y mételo en tus copias.
+Traefik lo pide la primera vez y lo renueva él. Lo guarda, con las claves privadas, en `acme.json`: consérvalo y mételo en tus copias. Aun así, vigila la fecha: a mí me ha caducado algún certificado.
 
 Mientras pruebas, usa el entorno de ensayo de Let's Encrypt, porque [los intentos fallidos tienen límite](https://letsencrypt.org/docs/rate-limits/). Añade `--certificatesresolvers.le.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory`. El navegador se quejará, que es lo esperado. Cuando funcione, quita la línea y borra `acme.json` para que pida uno de verdad.
 

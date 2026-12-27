@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 The service has been failing for a while and you have hundreds of lines in front of you, nearly all routine. A language model can help you see which one to look at first. With [Ollama](https://ollama.com/) it runs on your machine and the log never leaves it.
 
-What it gives you is a hypothesis, delivered with the same confidence whether it is right or not. The setup has to allow for that.
+What it gives you is a hypothesis, delivered with the same confidence whether it is right or not. The setup has to allow for that. I have had both kinds of answer, and tuning it well is hard.
 
 ## Feed it little and clean
 

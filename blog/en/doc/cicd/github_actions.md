@@ -4,7 +4,7 @@ description: "A Python workflow in a single file, which permissions to give it a
 updated: 2026-12-26
 ---
 
-The tests exist and they pass. On your laptop, when you remember to run them. The first day you push a change in a hurry, you find out it broke something because someone tells you.
+The tests exist and they pass. On your laptop, when you remember to run them. The first day you push a change in a hurry, you find out it broke something because someone tells you. I have had something break precisely because there were no tests.
 
 GitHub Actions runs them for you on a clean machine every time code arrives. One file in the repository is enough, for example `.github/workflows/tests.yml`:
 

@@ -4,7 +4,7 @@ description: "Ping answers, SSH logs in and the large transfer goes nowhere. How
 updated: 2026-12-26
 ---
 
-You set up a VPN, or a new router behind a PPPoE line, and everything looks fine. Ping answers and SSH logs you in. Then you `cat` a long file or copy something of a gigabyte and it just sits there, with no error and no progress.
+You set up a VPN, or a new router behind a PPPoE line, and everything looks fine. Ping answers and SSH logs you in. Then you `cat` a long file or copy something of a gigabyte and it just sits there, with no error and no progress. I have seen it in the public cloud, with clients.
 
 When small things get through and big ones do not, suspect the MTU: the largest packet a link accepts. On Ethernet it is 1500 bytes. PPPoE keeps 8 for its headers and leaves 1492, and an IPsec tunnel usually drops to somewhere between 1380 and 1420.
 

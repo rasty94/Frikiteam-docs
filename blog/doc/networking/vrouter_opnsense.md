@@ -20,7 +20,7 @@ El instalador asume que la primera interfaz es la LAN y la segunda la WAN, [just
 
 De fábrica, la interfaz web está en `https://192.168.1.1`, con usuario `root` y contraseña `opnsense`. Cámbiala lo primero.
 
-Hay un choque frecuente en laboratorios caseros: si la WAN cuelga de tu router y tu casa también usa `192.168.1.0/24`, tendrás la misma red a los dos lados. Cambia la de la LAN. Y en ese caso tampoco bloquees las redes privadas en la WAN, porque tu WAN es una de ellas. Con una WAN pública, sí: bloquea redes privadas y bogons.
+Hay un choque frecuente en laboratorios caseros: si la WAN cuelga de tu router y tu casa también usa `192.168.1.0/24`, tendrás la misma red a los dos lados. A mí no me ha pasado, pero conozco casos. Cambia la de la LAN. Y en ese caso tampoco bloquees las redes privadas en la WAN, porque tu WAN es una de ellas. Con una WAN pública, sí: bloquea redes privadas y bogons.
 
 ## El detalle de VirtIO
 

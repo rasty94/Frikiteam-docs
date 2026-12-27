@@ -39,7 +39,7 @@ What remains in your dependencies gets fixed where they are declared, in `go.mod
 
 ## What you won't fix, in writing
 
-Some warnings won't apply: the vulnerable function isn't used, or the component never receives outside data. Silencing them is fine as long as it says why and until when. Create `.trivyignore.yaml`, replacing the example identifier with yours:
+Some warnings won't apply: the vulnerable function isn't used, or the component never receives outside data. Silencing them is fine as long as it says why and until when. I have ended up accepting the odd one that did not apply because of the type of environment. Create `.trivyignore.yaml`, replacing the example identifier with yours:
 
 ```yaml
 vulnerabilities:

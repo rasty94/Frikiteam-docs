@@ -40,7 +40,7 @@ SPF y DKIM por sí solos no miran el remitente que ve la persona. DMARC sí: exi
 _dmarc.example.com.  IN TXT "v=DMARC1; p=none; rua=mailto:dmarc@example.com"
 ```
 
-Durante unas semanas te llegarán resúmenes en XML con las IP que envían en tu nombre y si pasan o fallan. Aquí aparece el servicio que olvidaste en el inventario. Cuando todo lo tuyo pase, sube a `p=quarantine` y más tarde a `p=reject`.
+Durante unas semanas te llegarán resúmenes en XML con las IP que envían en tu nombre y si pasan o fallan. Aquí aparece el servicio que olvidaste en el inventario. A mí no me ha pasado, pero sí a algún cliente. Cuando todo lo tuyo pase, sube a `p=quarantine` y más tarde a `p=reject`.
 
 Si sigues una guía antigua, verás que propone subir por porcentajes con `pct=`. La versión actual del estándar, la [RFC 9989](https://www.rfc-editor.org/rfc/rfc9989), lo ha retirado. En su lugar está `t=y`, que pide al receptor aplicar un escalón menos que la política publicada mientras pruebas.
 

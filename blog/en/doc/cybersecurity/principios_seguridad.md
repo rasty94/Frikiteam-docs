@@ -84,7 +84,7 @@ spec:
 
 The second policy is not optional: if you cut egress without allowing DNS, applications stop resolving names and it looks like everything is down. After that you will need one rule per legitimate connection, starting with who may reach port 8080 on `web`.
 
-There is a worse trap. NetworkPolicies are only enforced if the cluster's network plugin implements them. If it does not, the API accepts them all the same and they filter nothing. Check it by trying a connection that should fail.
+There is a worse trap. NetworkPolicies are only enforced if the cluster's network plugin implements them. If it does not, the API accepts them all the same and they filter nothing. Check it by trying a connection that should fail. Test what should keep working too: I have had a NetworkPolicy cut off traffic that was needed.
 
 ## Where to start without breaking things
 

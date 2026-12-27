@@ -4,7 +4,7 @@ description: "Install Argo CD, point it at a repository and understand what it d
 updated: 2026-12-26
 ---
 
-Someone ran `kubectl apply` from their laptop, someone else edited a Deployment by hand during an incident, and the manifest repository no longer looks like what is running. Nobody knows which of the two versions is the right one.
+Someone ran `kubectl apply` from their laptop, someone else edited a Deployment by hand during an incident, and the manifest repository no longer looks like what is running. Nobody knows which of the two versions is the right one. It has happened to me: a change made by hand that nobody wrote down.
 
 Argo CD closes that gap. It lives inside the cluster, reads a Git repository, compares it with what is there and makes them match. Changing production becomes merging a commit.
 

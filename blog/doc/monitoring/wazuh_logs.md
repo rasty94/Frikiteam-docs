@@ -4,7 +4,7 @@ description: "Cómo subir el nivel de lo que importa, silenciar lo que no y prob
 updated: 2026-12-26
 ---
 
-Instalas Wazuh, despliegas los agentes y a los pocos días el panel está lleno de alertas que nadie lee. La que importaba, un acceso por SSH desde una dirección que no conoces, está enterrada entre avisos de ficheros que cambiaron porque actualizaste paquetes.
+Instalas Wazuh, despliegas los agentes y a los pocos días el panel está lleno de alertas que nadie lee. La que importaba, un acceso por SSH desde una dirección que no conoces, está enterrada entre avisos de ficheros que cambiaron porque actualizaste paquetes. A mí me ha avisado de intentos de intrusión, y esos son los que no quieres perderte.
 
 Las reglas de fábrica están pensadas para cualquier entorno. Para que sirvan en el tuyo tienes que decirle qué merece atención. Vamos a hacerlo con el caso más fácil de entender, el SSH.
 

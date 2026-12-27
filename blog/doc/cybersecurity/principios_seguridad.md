@@ -84,7 +84,7 @@ spec:
 
 La segunda política no es opcional: si cortas la salida sin permitir DNS, las aplicaciones dejan de resolver nombres y parece que se ha caído todo. Después tendrás que añadir una regla por cada conexión legítima, empezando por quién puede entrar al 8080 de `web`.
 
-Hay una trampa peor. Las NetworkPolicy solo se cumplen si el plugin de red del cluster las implementa. Si no, el API las acepta igual y no filtran nada. Compruébalo intentando una conexión que debería fallar.
+Hay una trampa peor. Las NetworkPolicy solo se cumplen si el plugin de red del cluster las implementa. Si no, el API las acepta igual y no filtran nada. Compruébalo intentando una conexión que debería fallar. Prueba también lo que debería seguir funcionando: a mí una NetworkPolicy me ha cortado tráfico que hacía falta.
 
 ## Por dónde empezar sin romper nada
 

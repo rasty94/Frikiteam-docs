@@ -78,7 +78,7 @@ Start both with `docker compose up -d` and visit `https://whoami.example.com`. I
 
 ## The certificate
 
-Traefik requests it the first time and renews it itself. It keeps it, private keys included, in `acme.json`: preserve that file and include it in your backups.
+Traefik requests it the first time and renews it itself. It keeps it, private keys included, in `acme.json`: preserve that file and include it in your backups. Even so, keep an eye on the date: I have had certificates expire on me.
 
 While testing, use the Let's Encrypt staging environment, because [failed attempts are limited](https://letsencrypt.org/docs/rate-limits/). Add `--certificatesresolvers.le.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory`. The browser will complain, as expected. Once it works, remove the line and delete `acme.json` so it requests a real one.
 

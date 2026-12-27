@@ -4,7 +4,7 @@ description: "VMware ya solo se vende por suscripción. Cómo decidir entre Prox
 updated: 2026-12-26
 ---
 
-Llega la renovación de VMware y el presupuesto no se parece al del año pasado. Desde [diciembre de 2023](https://blogs.vmware.com/cloud-foundation/2024/01/22/vmware-end-of-availability-of-perpetual-licensing-and-saas-services/), ya con Broadcom, no se venden licencias perpetuas: o suscripción, o nada.
+Llega la renovación de VMware y el presupuesto no se parece al del año pasado. Desde [diciembre de 2023](https://blogs.vmware.com/cloud-foundation/2024/01/22/vmware-end-of-availability-of-perpetual-licensing-and-saas-services/), ya con Broadcom, no se venden licencias perpetuas: o suscripción, o nada. Yo he pasado por las dos cosas, la renovación y la migración, y la situación actual con VMware me parece horrible.
 
 En cuanto buscas alternativas salen dos nombres, Proxmox y OpenStack, casi siempre en la misma tabla. Es una comparación engañosa, porque no resuelven lo mismo.
 

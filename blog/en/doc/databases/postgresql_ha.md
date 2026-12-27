@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 You have a PostgreSQL with its replica and you feel covered. One night the primary stops answering. The replica has the data, but it is still read-only, the application is still pointing at the dead node's IP and someone has to decide at four in the morning whether it is really dead.
 
-Having a replica is having a copy. High availability means three things happen on their own: a new primary is chosen, clients find out and the old node does not come back writing by itself. The third one is what causes disasters.
+Having a replica is having a copy. High availability means three things happen on their own: a new primary is chosen, clients find out and the old node does not come back writing by itself. The third one is what causes disasters. I have been through real failovers: they worked, although some were troublesome.
 
 ## Who decides
 

@@ -40,7 +40,7 @@ SPF and DKIM on their own do not look at the sender the person sees. DMARC does:
 _dmarc.example.com.  IN TXT "v=DMARC1; p=none; rua=mailto:dmarc@example.com"
 ```
 
-For a few weeks you will receive XML summaries with the IPs sending in your name and whether they pass or fail. This is where the service you forgot in your inventory shows up. When everything of yours passes, move to `p=quarantine` and later to `p=reject`.
+For a few weeks you will receive XML summaries with the IPs sending in your name and whether they pass or fail. This is where the service you forgot in your inventory shows up. It has not happened to me, but it has to a client or two. When everything of yours passes, move to `p=quarantine` and later to `p=reject`.
 
 If you follow an old guide, you will see it suggests ramping up by percentages with `pct=`. The current version of the standard, [RFC 9989](https://www.rfc-editor.org/rfc/rfc9989), has removed it. In its place there is `t=y`, which asks the receiver to apply one step less than the published policy while you test.
 

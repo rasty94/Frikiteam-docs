@@ -4,7 +4,7 @@ description: "From tmux or nohup to a service that starts, restarts when it fail
 updated: 2026-12-26
 ---
 
-You launched the script inside a `tmux`, or with a `nohup` that worked "for now". One day the server reboots, the script does not come back and nobody notices until someone asks why there have been no backups for three weeks. When you investigate there are no logs and no exit code.
+You launched the script inside a `tmux`, or with a `nohup` that worked "for now". One day the server reboots, the script does not come back and nobody notices until someone asks why there have been no backups for three weeks. When you investigate there are no logs and no exit code. It has happened to me with a certificate renewal process.
 
 systemd is already supervising everything else running on that machine. Bringing your script into that loop costs one text file.
 

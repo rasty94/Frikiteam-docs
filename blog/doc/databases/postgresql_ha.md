@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Tienes un PostgreSQL con su réplica y te sientes cubierto. Una noche el primario deja de responder. La réplica tiene los datos, pero sigue siendo de solo lectura, la aplicación sigue apuntando a la IP del nodo muerto y alguien tiene que decidir a las cuatro de la mañana si de verdad está muerto.
 
-Tener una réplica es tener una copia. Alta disponibilidad es que tres cosas pasen solas: se elige un nuevo primario, los clientes se enteran y el nodo viejo no vuelve escribiendo por su cuenta. La tercera es la que causa los desastres.
+Tener una réplica es tener una copia. Alta disponibilidad es que tres cosas pasen solas: se elige un nuevo primario, los clientes se enteran y el nodo viejo no vuelve escribiendo por su cuenta. La tercera es la que causa los desastres. He vivido conmutaciones reales: funcionaron, aunque alguna dio problemas.
 
 ## Quién decide
 

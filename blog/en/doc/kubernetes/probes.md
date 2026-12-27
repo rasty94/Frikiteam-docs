@@ -4,7 +4,7 @@ description: "What question each probe asks, how to tune the timings and why liv
 updated: 2026-12-26
 ---
 
-You deploy a new version and the pod goes into a loop: it starts, restarts, starts again. The logs show no failure, only an application that was still loading when it got killed. The culprit is a health check that was in more of a hurry than the application.
+You deploy a new version and the pod goes into a loop: it starts, restarts, starts again. The logs show no failure, only an application that was still loading when it got killed. The culprit is a health check that was in more of a hurry than the application. I have had to debug one of these myself.
 
 Kubernetes has three checks and each one answers a different question. Mixing them up is what produces these loops.
 

@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 Empiezas con la clave de un proveedor en un `.env`. Al cabo de unos meses está en tres repositorios, en el portátil de alguien que probaba cosas y en un script que nadie recuerda. Llega la factura, ha subido y no hay forma de saber de quién es cada euro. Cambiar la clave rompería todo a la vez.
 
-[LiteLLM](https://docs.litellm.ai/) resuelve esto poniéndose en medio. Es un proxy que habla la API de OpenAI hacia tus aplicaciones y, por detrás, la de cada proveedor. Las claves reales solo las tiene él. A cada equipo le das una suya, con los modelos que puede usar y un tope de gasto.
+[LiteLLM](https://docs.litellm.ai/) resuelve esto poniéndose en medio. Es un proxy que habla la API de OpenAI hacia tus aplicaciones y, por detrás, la de cada proveedor. Las claves reales solo las tiene él. A cada equipo le das una suya, con los modelos que puede usar y un tope de gasto. Yo lo uso sobre todo por el balanceo, el enrutado entre modelos y los guardarraíles.
 
 Si eres una persona con un script, no lo necesitas. Empieza a compensar cuando hay más de un consumidor.
 

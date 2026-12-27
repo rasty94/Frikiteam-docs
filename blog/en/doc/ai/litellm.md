@@ -6,7 +6,7 @@ updated: 2026-12-26
 
 You start with one provider key in a `.env`. A few months later it is in three repositories, on the laptop of someone who was trying things out, and in a script nobody remembers. The bill arrives, it has gone up, and there is no way to tell whose money is whose. Rotating the key would break everything at once.
 
-[LiteLLM](https://docs.litellm.ai/) solves this by sitting in the middle. It is a proxy that speaks the OpenAI API towards your applications and each provider's API behind it. Only the proxy holds the real keys. Each team gets its own, with the models it may use and a spending cap.
+[LiteLLM](https://docs.litellm.ai/) solves this by sitting in the middle. It is a proxy that speaks the OpenAI API towards your applications and each provider's API behind it. Only the proxy holds the real keys. Each team gets its own, with the models it may use and a spending cap. I use it mainly for load balancing, routing between models and guardrails.
 
 If you are one person with one script, you do not need it. It starts to pay off when there is more than one consumer.
 

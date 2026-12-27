@@ -4,7 +4,7 @@ description: "VMware is now sold only as a subscription. How to choose between P
 updated: 2026-12-26
 ---
 
-The VMware renewal arrives and the quote looks nothing like last year's. Since [December 2023](https://blogs.vmware.com/cloud-foundation/2024/01/22/vmware-end-of-availability-of-perpetual-licensing-and-saas-services/), now under Broadcom, perpetual licences are no longer sold: it's subscription or nothing.
+The VMware renewal arrives and the quote looks nothing like last year's. Since [December 2023](https://blogs.vmware.com/cloud-foundation/2024/01/22/vmware-end-of-availability-of-perpetual-licensing-and-saas-services/), now under Broadcom, perpetual licences are no longer sold: it's subscription or nothing. I have been through both, the renewal and the migration, and I find the current situation with VMware awful.
 
 As soon as you look for alternatives two names come up, Proxmox and OpenStack, almost always in the same table. It's a misleading comparison, because they don't solve the same problem.
 

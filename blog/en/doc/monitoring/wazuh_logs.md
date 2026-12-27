@@ -4,7 +4,7 @@ description: "How to raise the level of what matters, silence what does not and 
 updated: 2026-12-26
 ---
 
-You install Wazuh, roll out the agents and within a few days the dashboard is full of alerts nobody reads. The one that mattered, an SSH login from an address you do not know, is buried among notices about files that changed because you updated packages.
+You install Wazuh, roll out the agents and within a few days the dashboard is full of alerts nobody reads. The one that mattered, an SSH login from an address you do not know, is buried among notices about files that changed because you updated packages. It has warned me about intrusion attempts, and those are the ones you do not want to miss.
 
 The factory rules are meant for any environment. To make them work in yours you have to tell it what deserves attention. We will do it with the easiest case to follow, SSH.
 

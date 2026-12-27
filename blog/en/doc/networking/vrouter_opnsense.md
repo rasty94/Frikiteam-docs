@@ -20,7 +20,7 @@ The installer assumes the first interface is the LAN and the second the WAN, [ex
 
 Out of the box, the web interface is at `https://192.168.1.1`, with user `root` and password `opnsense`. Change it first.
 
-There is a common clash in home labs: if the WAN hangs off your router and your home also uses `192.168.1.0/24`, you will have the same network on both sides. Change the LAN one. And in that case do not block private networks on the WAN either, because your WAN is one of them. With a public WAN, do: block private networks and bogons.
+There is a common clash in home labs: if the WAN hangs off your router and your home also uses `192.168.1.0/24`, you will have the same network on both sides. It has not happened to me, but I know of cases. Change the LAN one. And in that case do not block private networks on the WAN either, because your WAN is one of them. With a public WAN, do: block private networks and bogons.
 
 ## The VirtIO detail
 

@@ -16,7 +16,7 @@ Escribe cuántos datos aceptas perder (RPO) y cuánto tiempo aceptas estar sin e
 
 Restaura en una VM recién instalada, un portátil viejo o lo que tengas, pero nunca encima del original ni en el mismo servidor. Allí siguen los paquetes, las claves y los ficheros que nunca entraron en la copia, y el ensayo te mentiría.
 
-Mira también el espacio. A mí me ha fallado alguna restauración y ha tocado redimensionar un NFS o un disco para poder terminarla.
+Mira también el espacio. A mí me ha fallado alguna restauración y ha tocado redimensionar un NFS o un disco para poder terminarla. Vigilar el espacio con tu monitorización lo evita.
 
 Aíslala de producción. Un servicio restaurado puede ponerse a mandar correos o a escribir en los mismos sitios que el de verdad. Déjale salida solo hacia el repositorio y para descargar las imágenes, y saca las credenciales de donde las tendrías ese día: el gestor de contraseñas o un papel guardado.
 
