@@ -2,6 +2,11 @@
 
 Registro de tareas completadas y logs de progreso, archivados desde `TODO.md` para mantener ese archivo centrado en lo pendiente.
 
+## Cifrado en cabinas y diagnóstico de protocolos (27/12/2026)
+
+- `cybersecurity/criptografia_aplicada.md`: sección de cifrado en reposo en Ceph, NetApp y Pure Storage. `storage/protocols/protocols.md`: diagnóstico de iSCSI, NFS, NVMe-oF, RBD, SMB y S3. ES y EN.
+- **Comprobado** contra la documentación oficial enlazada en cada página; ningún comando se ha ejecutado contra una cabina real.
+
 ## 🛠️ Guía de Astro: cómo está hecho el blog (22/11/2026)
 
 - Página nueva `doc/programming/astro.md` (y su gemela EN): arquitectura del blog en Astro 7, con colecciones con esquema, publicación programada sin servidor, series como líneas de metro, Sätteri, Pagefind, Workers (`_redirects`, `_headers`), SEO y troubleshooting. Entrada en «Últimas Novedades» de ES y EN, y en el `nav`.

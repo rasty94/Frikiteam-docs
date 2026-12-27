@@ -23,8 +23,6 @@ La estructura está sana y sincronizada; la fuente de verdad vive aquí y el blo
 - [ ] **Evaluar migración a Zensical (antes del 05/05/2027, EOL de Material for MkDocs 9.x):** cuando Zensical incorpore i18n nativo, probar en rama `zensical` (adaptando `hooks/drafts.py` y el despliegue con `actions/deploy-pages`).
 
 ### 2. Ampliaciones puntuales en páginas existentes
-- [ ] **Cifrado en reposo en cabinas** (Ceph/Pure/NetApp): LUKS ya está a fondo en `cybersecurity/criptografia_aplicada.md`; falta solo el ángulo de cabina.
-- [ ] `doc/storage/protocols/protocols.md`: añadir más ejemplos reales de medición y diagnóstico.
 
 ### Aparcado: Inteligencia Artificial
 AI ya es una de las secciones más grandes del sitio (25 docs). Se mantiene aparcada por prioridad:
