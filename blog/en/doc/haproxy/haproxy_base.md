@@ -88,4 +88,4 @@ Rehearse the configuration before putting it in front of anything that matters.
 
 ## Where to go next
 
-Once this works, read [what to do when a server is broken but looks healthy](haproxy_advanced.md). ACLs, persistence and logs are in the [HAProxy page of the documentation](https://docs.frikiteam.es/en/doc/haproxy/haproxy_base/).
+Once this works, read [what to do when a server is broken but looks healthy](haproxy_advanced.md). If you serve several domains over HTTPS, there is [several certificates on the same frontend](haproxy_multicertificado.md). ACLs, persistence and logs are in the [HAProxy page of the documentation](https://docs.frikiteam.es/en/doc/haproxy/haproxy_base/).

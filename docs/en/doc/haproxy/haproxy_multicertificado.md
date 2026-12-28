@@ -2,7 +2,7 @@
 title: "HAProxy with several certificates on the same frontend"
 description: "A single certificate in HAProxy does not cover several wildcards. How to serve multiple domains and subdomains with different certificates on the same frontend."
 tags: ['networking', 'encryption', 'linux']
-updated: 2026-12-26
+updated: 2026-12-28
 difficulty: beginner
 estimated_time: 3 min
 category: Networking
@@ -54,6 +54,10 @@ There are alternatives, of course, such as upgrading HAProxy from external repos
 I hope this helps with your geeky projects and that you have learned something new, as I did today.
 
 More cases in the full [HAProxy](haproxy_base.md) guide.
+
+## If no certificate matches
+
+Checked with HAProxy 2.4 and 3.4: if the requested name matches no certificate, the first one loaded is served, and the directory is loaded in alphabetical order. With `strict-sni` at the end of the `bind` line, the connection is refused. The directory can only hold certificates: any other file, except hidden ones and the reserved extensions (`.key`, `.ocsp`…), makes the configuration invalid.
 
 ## References
 

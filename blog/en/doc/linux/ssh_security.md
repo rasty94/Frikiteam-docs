@@ -85,4 +85,5 @@ Once there are many users or many machines, pruning files by hand stops being vi
 ## Going further
 
 - [The full SSH page](https://docs.frikiteam.es/en/doc/linux/ssh_security/): `Match`, jump hosts, certificates and a troubleshooting table.
+- [What to close on a freshly installed server](../cybersecurity/hardening_linux.md), because SSH is only one of the doors.
 - [Automatic rollback](vuelta_atras_automatica.md), for remote changes that could lock you out.

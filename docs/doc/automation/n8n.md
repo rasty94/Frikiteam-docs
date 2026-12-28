@@ -2,7 +2,7 @@
 title: "n8n: alta de usuarios y un bot de Telegram sin escribir código"
 description: "Automatizar sin escribir código con n8n: un flujo real de alta de usuario que crea la cuenta en Google Workspace, Jira y Slack según su rol."
 tags: ['automation', 'devops']
-updated: 2026-12-26
+updated: 2026-12-28
 difficulty: beginner
 estimated_time: 3 min
 category: DevOps
@@ -52,6 +52,6 @@ En próximos artículos exploraremos ejemplos aplicados a casos habituales del d
 
 ## Referencias
 
-- [Despliegue oficial de n8n con Docker](https://docs.n8n.io/deploy/host-n8n/install-options/install-with-docker)
+- [Despliegue oficial de n8n con Docker Compose](https://docs.n8n.io/deploy/host-n8n/install-options/install-using-docker-compose)
 - [Planes y licencia de n8n](https://n8n.io/pricing/)
 - [Script de n8n para Proxmox VE (Community Scripts)](https://community-scripts.org/scripts/n8n)

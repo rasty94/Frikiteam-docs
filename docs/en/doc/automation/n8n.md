@@ -2,7 +2,7 @@
 title: "n8n: user onboarding and a Telegram bot without writing code"
 description: "Automating without code using n8n: a real onboarding workflow that creates the account in Google Workspace, Jira and Slack according to the role."
 tags: ['automation', 'devops']
-updated: 2026-12-26
+updated: 2026-12-28
 difficulty: beginner
 estimated_time: 3 min
 category: DevOps
@@ -52,6 +52,6 @@ I hope you found it interesting!
 
 ## References
 
-- [Official n8n deployment with Docker](https://docs.n8n.io/deploy/host-n8n/install-options/install-with-docker)
+- [Official n8n deployment with Docker Compose](https://docs.n8n.io/deploy/host-n8n/install-options/install-using-docker-compose)
 - [n8n plans and licence](https://n8n.io/pricing/)
 - [n8n script for Proxmox VE (Community Scripts)](https://community-scripts.org/scripts/n8n)

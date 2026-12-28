@@ -88,4 +88,4 @@ Ensaya la configuración antes de ponerla delante de nada que importe.
 
 ## Para seguir
 
-Cuando esto funcione, lee [qué hacer cuando un servidor está roto pero parece sano](haproxy_advanced.md). Las ACL, la persistencia y los logs están en la [página de HAProxy de la documentación](https://docs.frikiteam.es/doc/haproxy/haproxy_base/).
+Cuando esto funcione, lee [qué hacer cuando un servidor está roto pero parece sano](haproxy_advanced.md). Si sirves varios dominios por HTTPS, tienes [varios certificados en el mismo frontend](haproxy_multicertificado.md). Las ACL, la persistencia y los logs están en la [página de HAProxy de la documentación](https://docs.frikiteam.es/doc/haproxy/haproxy_base/).

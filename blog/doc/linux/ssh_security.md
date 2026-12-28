@@ -85,4 +85,5 @@ Cuando ya son muchos usuarios o muchos equipos, podar ficheros a mano deja de se
 ## Para seguir
 
 - [La página completa de SSH](https://docs.frikiteam.es/doc/linux/ssh_security/): `Match`, jump hosts, certificados y tabla de fallos.
+- [Qué cerrar en un servidor recién instalado](../cybersecurity/hardening_linux.md), porque SSH es solo una de las puertas.
 - [Vuelta atrás automática](vuelta_atras_automatica.md), para cambios remotos que pueden dejarte fuera.

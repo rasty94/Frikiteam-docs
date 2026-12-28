@@ -86,5 +86,6 @@ Falta una cosa que no aparece en ninguna auditoría de puertos: una copia de seg
 ## Para seguir
 
 - [La página completa de hardening](https://docs.frikiteam.es/doc/cybersecurity/hardening_linux/): auditd, AIDE, 2FA, firewalld y el playbook de Ansible.
+- [Tu primer playbook de Ansible](../ansible/ansible_base.md), para no repetir esto a mano en cada servidor.
 - [Actualizaciones desatendidas](../linux/unattended_upgrades.md), para afinar qué se instala solo.
 - [nftables y fail2ban](nftables_fail2ban.md), si quieres escribir tus propias reglas.

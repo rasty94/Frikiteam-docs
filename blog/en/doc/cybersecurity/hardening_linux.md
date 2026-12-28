@@ -86,5 +86,6 @@ One thing is missing that no port audit shows: a backup you have restored at lea
 ## Going further
 
 - [The full hardening page](https://docs.frikiteam.es/en/doc/cybersecurity/hardening_linux/): auditd, AIDE, 2FA, firewalld and the Ansible playbook.
+- [Your first Ansible playbook](../ansible/ansible_base.md), so you don't repeat this by hand on every server.
 - [Unattended upgrades](../linux/unattended_upgrades.md), to fine-tune what installs itself.
 - [nftables and fail2ban](nftables_fail2ban.md), if you want to write your own rules.

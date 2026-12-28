@@ -2,7 +2,7 @@
 title: "Ansible: qué es y para qué sirve"
 description: "Qué es Ansible y para qué sirve: desplegar un servidor en OpenStack, entrar en él, instalar Docker y dejar el servicio corriendo sin tocar la consola."
 tags: ['ansible', 'automation', 'openstack', 'docker']
-updated: 2026-12-26
+updated: 2026-12-28
 difficulty: beginner
 estimated_time: 3 min
 category: DevOps
@@ -29,12 +29,12 @@ Sus puntos fuertes para empezar rápido:
 
 Imaginad que queremos desplegar un servidor en una nube basada en OpenStack (como Oasix), entrar en él, ajustar la configuración base del sistema, instalar Docker y levantar un servicio. Hacerlo a mano lleva un buen rato y es fácil colar errores tontos que obligan a repetir pasos.
 
-Con Ansible, en lugar de empezar desde cero, podemos apoyarnos en colecciones oficiales ya probadas:
+Con Ansible, en lugar de empezar desde cero, podemos apoyarnos en colecciones ya hechas:
 
 - [Colección `openstack.cloud`](https://docs.ansible.com/projects/ansible/latest/collections/openstack/cloud/index.html) para crear la instancia, redes y grupos de seguridad en OpenStack.
-- [Colección `community.docker`](https://galaxy.ansible.com/ui/repo/published/community/docker/docs/) para instalar Docker y gestionar contenedores o stacks Compose.
+- [Colección `community.docker`](https://galaxy.ansible.com/ui/repo/published/community/docker/docs/) para gestionar contenedores o stacks Compose. Docker en sí se instala como cualquier otro paquete, con `ansible.builtin.apt` o `ansible.builtin.dnf`.
 
-![Flujo manual de despliegue de un servidor en la nube frente a la automatización con Ansible](despliegue-manual-vs-ansible.png)
+![Los pasos de desplegar un servidor a mano, con una flecha que vuelve atrás cuando el servicio no funciona](despliegue-manual-vs-ansible.png)
 
 ## Por dónde seguir
 

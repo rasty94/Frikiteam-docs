@@ -2,7 +2,7 @@
 title: "HAProxy con varios certificados en el mismo frontend"
 description: "Un único certificado en HAProxy no cubre varios wildcards. Cómo servir múltiples dominios y subdominios con certificados distintos en el mismo frontend."
 tags: ['networking', 'encryption', 'linux']
-updated: 2026-12-26
+updated: 2026-12-28
 difficulty: beginner
 estimated_time: 3 min
 category: Redes
@@ -54,6 +54,10 @@ Hay alternativas, claro, como subir la versión de HAProxy con repositorios exte
 Espero que esto os pueda servir para vuestros proyectos frikis y hayáis aprendido algo nuevo como me ha pasado a mí hoy.
 
 Más casos en la guía completa de [HAProxy](haproxy_base.md).
+
+## Si ningún certificado encaja
+
+Comprobado con HAProxy 2.4 y 3.4: si el nombre pedido no coincide con ningún certificado, se entrega el primero que se cargó, y el directorio se carga por orden alfabético. Con `strict-sni` al final de la línea `bind`, la conexión se rechaza. En el directorio solo puede haber certificados: cualquier otro fichero, salvo los ocultos y las extensiones reservadas (`.key`, `.ocsp`…), hace que la configuración no sea válida.
 
 ## Referencias
 

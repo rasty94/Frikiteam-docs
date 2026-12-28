@@ -2,7 +2,7 @@
 title: "Ansible: what it is and what it is for"
 description: "What Ansible is and what it is for: deploying a server on OpenStack, logging in, installing Docker and leaving the service running without touching the console."
 tags: ['ansible', 'automation', 'openstack', 'docker']
-updated: 2026-12-26
+updated: 2026-12-28
 difficulty: beginner
 estimated_time: 3 min
 category: DevOps
@@ -29,12 +29,12 @@ Its strengths for getting started quickly:
 
 Imagine we want to deploy a server on an OpenStack-based cloud (such as Oasix), log in, adjust the base system configuration, install Docker and start a service. Doing it by hand takes a good while, and it is easy to slip in silly mistakes that force you to repeat steps.
 
-With Ansible, instead of starting from scratch, we can rely on proven official collections:
+With Ansible, instead of starting from scratch, we can rely on ready-made collections:
 
 - [The `openstack.cloud` collection](https://docs.ansible.com/projects/ansible/latest/collections/openstack/cloud/index.html) to create the instance, networks and security groups in OpenStack.
-- [The `community.docker` collection](https://galaxy.ansible.com/ui/repo/published/community/docker/docs/) to install Docker and manage containers or Compose stacks.
+- [The `community.docker` collection](https://galaxy.ansible.com/ui/repo/published/community/docker/docs/) to manage containers or Compose stacks. Docker itself is installed like any other package, with `ansible.builtin.apt` or `ansible.builtin.dnf`.
 
-![Manual workflow for deploying a cloud server compared with automating it with Ansible](despliegue-manual-vs-ansible.png)
+![The steps of deploying a server by hand, with an arrow going back when the service doesn't work](despliegue-manual-vs-ansible.png)
 
 ## Where to go next
 
