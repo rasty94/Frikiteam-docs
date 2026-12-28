@@ -1,6 +1,6 @@
 ---
 title: "Supply Chain Security: SBOM, SLSA y Firma de Imágenes"
-description: "Cuatro preguntas sobre cada imagen que despliegas (qué lleva, qué fallos tiene, quién la construyó y si el clúster lo comprueba) y la herramienta que responde a cada una: Syft, Grype, Cosign y Kyverno."
+description: "Qué lleva cada imagen que despliegas, qué fallos tiene, quién la construyó y si el clúster lo comprueba: Syft, Grype, Cosign y Kyverno."
 updated: 2026-12-14
 tags: ['cybersecurity', 'supply-chain']
 difficulty: intermediate

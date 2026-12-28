@@ -1,6 +1,6 @@
 ---
 title: "Supply Chain Security: SBOM, SLSA and Image Signing"
-description: "Four questions about every image you deploy (what is inside, which known flaws it has, who built it and whether the cluster checks it) and the tool that answers each one: Syft, Grype, Cosign and Kyverno."
+description: "What is inside every image you deploy, which flaws it has, who built it and whether the cluster checks it: Syft, Grype, Cosign and Kyverno."
 updated: 2026-12-14
 tags: ['cybersecurity', 'supply-chain']
 difficulty: intermediate

@@ -1,6 +1,6 @@
 ---
 title: "A OnePlus 7T with a broken screen as a home server"
-description: "The whole journey of turning a OnePlus 7T with a broken screen into a home server: scrcpy, unlocking the bootloader blind, LineageOS 24.0, ADB without a screen and Homedroid with SSH, Caddy and MCP."
+description: "How I turned a OnePlus 7T with a broken screen into a home server: blind bootloader unlock, LineageOS 24.0, ADB with no screen and Homedroid with SSH and Caddy."
 keywords: "oneplus 7t, hotdogb, lineageos 24.0, broken screen, scrcpy, adb, fastboot, bootloader, homedroid, home server, headless android, homelab"
 tags: ['linux', 'troubleshooting', 'migration']
 updated: 2026-12-08

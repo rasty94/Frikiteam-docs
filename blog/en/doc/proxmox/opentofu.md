@@ -1,6 +1,6 @@
 ---
 title: "Your Proxmox VMs written down in Git with OpenTofu"
-description: "How to go from cloning machines by hand to declaring them in files: a token with just enough permissions, several VMs with for_each and what to check in the plan before applying."
+description: "Your Proxmox machines declared in files: a token with just enough permissions, several VMs with for_each and what to check in the plan before applying."
 updated: 2026-12-26
 ---
 

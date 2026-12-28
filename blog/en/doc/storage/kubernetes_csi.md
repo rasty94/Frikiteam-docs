@@ -1,6 +1,6 @@
 ---
 title: "Volumes in Kubernetes: Rook, Longhorn or OpenEBS depending on who replicates the data"
-description: "Before installing a CSI driver, check whether your application already replicates, whether you need RWX and whether there is a Ceph or an array around. That nearly makes the choice for you."
+description: "Before installing a CSI driver, check whether your application already replicates, whether you need RWX and whether there is a Ceph or an array around."
 updated: 2026-12-26
 ---
 

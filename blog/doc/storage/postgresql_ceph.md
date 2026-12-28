@@ -1,6 +1,6 @@
 ---
 title: "PostgreSQL sobre Ceph RBD: mide el fsync antes de mover la base de datos"
-description: "Cada commit espera a que el WAL llegue a disco, y en Ceph ese disco está al otro lado de la red. Cómo medirlo, qué se puede relajar y cómo no quedarte con un snapshot inservible."
+description: "Cada commit espera a que el WAL llegue a disco, y en Ceph ese disco está al otro lado de la red. Cómo medirlo, qué relajar y cómo hacer un snapshot que sirva."
 updated: 2026-12-26
 ---
 

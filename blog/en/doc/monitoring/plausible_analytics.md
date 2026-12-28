@@ -1,6 +1,6 @@
 ---
 title: "Counting visits without cookies: Plausible on your server and what you have to maintain"
-description: "Set up Plausible Community Edition from the official repository, behind your proxy, and know what to back up, what to update and what it lacks compared with the paid service."
+description: "Set up Plausible Community Edition behind your proxy, and know what to back up, what to update and what it lacks compared with the paid service."
 updated: 2026-12-26
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: "Linux en un iPad 6: Omarchy A en dual-boot con iPadOS"
-description: "Cómo instalé Linux (Omarchy A, sobre Arch Linux ARM) en un iPad de 6.ª generación sin perder iPadOS: lo que hizo falta, lo que falló por el camino y lo que cuesta arrancarlo."
+description: "Cómo instalé Linux (Omarchy A, sobre Arch Linux ARM) en un iPad de 6.ª generación sin perder iPadOS: qué hizo falta, qué falló y qué cuesta arrancarlo."
 keywords: "linux en ipad, ipad 6, ipad7,5, omarchy a, orchard, checkm8, dual-boot ipados, arch linux arm, pongoos, m1n1, a10 fusion"
 tags: ['linux', 'troubleshooting']
 updated: 2026-12-11

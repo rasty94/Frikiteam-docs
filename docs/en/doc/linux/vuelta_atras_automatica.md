@@ -1,6 +1,6 @@
 ---
 title: "Automatic rollback: change the firewall or SSH without locking yourself out"
-description: "A transient systemd timer that undoes a firewall or SSH change unless you cancel it: systemd-run, AccuracySec, snapshot and restore scripts for nftables and firewalld, and a rescue unit for reboots. Tested on Ubuntu 26.04 and Rocky Linux 10."
+description: "A systemd timer that undoes a firewall or SSH change unless you cancel it in time. Tested on Ubuntu 26.04 and Rocky Linux 10."
 keywords: "systemd-run, rollback, automatic rollback, timer, AccuracySec, OnBootSec, nftables, firewalld, ssh, locked out, remote access, restorecon, selinux"
 tags: ['linux', 'systemd', 'firewall', 'hardening']
 updated: 2026-12-13

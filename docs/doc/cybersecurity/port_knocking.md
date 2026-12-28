@@ -1,6 +1,6 @@
 ---
 title: "SSH invisible con port knocking y SPA (knockd y fwknop)"
-description: "Cerrar SSH a todo Internet y abrirlo solo para quien llama bien: puerto no estándar, nftables, port knocking con knockd y Single Packet Authorization con fwknop, probado en Ubuntu 26.04. Rocky Linux 10 tiene su propia página."
+description: "Cierra SSH a todo internet y ábrelo solo a quien llama bien: nftables, port knocking con knockd y SPA con fwknop. Probado en Ubuntu 26.04."
 keywords: "port knocking, knockd, fwknop, spa, single packet authorization, nftables, ssh, puerto ssh, ssh.socket, ubuntu, hardening"
 tags: ['cybersecurity', 'firewall', 'hardening']
 updated: 2026-12-13

@@ -1,6 +1,6 @@
 ---
 title: "Un OnePlus 7T con la pantalla rota como servidor doméstico"
-description: "El recorrido completo para convertir un OnePlus 7T con la pantalla rota en servidor doméstico: scrcpy, desbloqueo del bootloader a ciegas, LineageOS 24.0, ADB sin pantalla y Homedroid con SSH, Caddy y MCP."
+description: "Cómo convertí un OnePlus 7T con la pantalla rota en servidor doméstico: bootloader a ciegas, LineageOS 24.0, ADB sin pantalla y Homedroid con SSH y Caddy."
 keywords: "oneplus 7t, hotdogb, lineageos 24.0, pantalla rota, scrcpy, adb, fastboot, bootloader, homedroid, servidor doméstico, android sin pantalla, homelab"
 tags: ['linux', 'troubleshooting', 'migration']
 updated: 2026-12-08

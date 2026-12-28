@@ -1,6 +1,6 @@
 ---
 title: "Vuelta atrás automática: cambiar el firewall o SSH sin quedarte fuera"
-description: "Un temporizador transitorio de systemd que deshace un cambio de firewall o de SSH si no lo cancelas: systemd-run, AccuracySec, scripts de foto y restauración para nftables y firewalld, y una unit de rescate para el reinicio. Probado en Ubuntu 26.04 y Rocky Linux 10."
+description: "Un temporizador de systemd que deshace un cambio de firewall o de SSH si no lo cancelas a tiempo. Probado en Ubuntu 26.04 y Rocky Linux 10."
 keywords: "systemd-run, vuelta atrás, rollback, temporizador, timer, AccuracySec, OnBootSec, nftables, firewalld, ssh, quedarse fuera, acceso remoto, restorecon, selinux"
 tags: ['linux', 'systemd', 'firewall', 'hardening']
 updated: 2026-12-13

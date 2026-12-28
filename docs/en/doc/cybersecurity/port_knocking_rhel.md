@@ -1,6 +1,6 @@
 ---
 title: "Port knocking and SPA on Rocky Linux 10 and RHEL: firewalld and SELinux"
-description: "Invisible SSH on Rocky Linux 10, RHEL 10 or AlmaLinux 10: a new port with SELinux, firewalld with ipsets that expire, knockd and fwknop from EPEL, and why fwknop's native firewalld mode opens nothing. Tested on Rocky Linux 10.3."
+description: "Invisible SSH on Rocky Linux 10, RHEL 10 or AlmaLinux 10 with SELinux, firewalld, and knockd and fwknop from EPEL. Tested on Rocky Linux 10.3."
 keywords: "port knocking, fwknop, spa, knockd, rocky linux, rhel, almalinux, firewalld, ipset, rich rule, selinux, semanage, epel, ssh, hardening"
 tags: ['cybersecurity', 'firewall', 'hardening']
 updated: 2026-12-13
