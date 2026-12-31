@@ -3,12 +3,12 @@ title: Política de Privacidad
 tags: ['documentation']
 description: Información sobre cómo manejamos tus datos personales y cookies en Frikiteam Docs.
 keywords: privacidad, cookies, datos personales, política
-updated: 2026-07-18
+updated: 2026-12-31
 ---
 
 # Política de Privacidad
 
-Última actualización: 15 de noviembre de 2025
+Última actualización: 31 de diciembre de 2026
 
 ## Información General
 
@@ -21,6 +21,8 @@ Frikiteam Docs es un sitio web estático que proporciona documentación técnica
 
 - **Logs del servidor:** Información técnica como tu dirección IP, navegador, sistema operativo y páginas visitadas. Estos datos se usan únicamente para mantener el sitio funcionando y mejorar la experiencia.
 - **Cookies técnicas:** Solo usamos cookies esenciales para el funcionamiento del sitio (por ejemplo, para recordar tu preferencia de tema claro/oscuro).
+
+- **Analítica sin cookies:** Usamos Cloudflare Web Analytics para contar visitas y medir la velocidad de carga. Tu navegador envía a Cloudflare la página visitada, la página de la que vienes y datos técnicos del navegador; no guarda cookies.
 
 ### Datos Voluntarios
 
@@ -41,9 +43,9 @@ No vendemos, alquilamos ni compartimos tus datos personales con terceros, except
 
 ## Cookies
 
-Actualmente, este sitio no utiliza cookies de seguimiento o analytics. Solo usamos cookies técnicas necesarias para el funcionamiento básico del sitio.
+Este sitio no utiliza cookies de seguimiento ni de analítica. Solo usamos cookies técnicas necesarias para el funcionamiento básico del sitio.
 
-Si en el futuro implementamos analytics, te informaremos claramente y obtendremos tu consentimiento.
+Si en el futuro añadimos analítica con cookies, te informaremos claramente y obtendremos tu consentimiento.
 
 ## Tus Derechos
 

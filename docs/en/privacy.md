@@ -3,7 +3,7 @@ title: Privacy Policy
 tags: ['documentation']
 description: Information about how we handle your personal data and cookies on Frikiteam Docs.
 keywords: privacy, cookies, personal data, policy
-updated: 2026-07-18
+updated: 2026-12-31
 ---
 
 # Privacy Policy
@@ -21,6 +21,8 @@ Frikiteam Docs is a static website that provides free technical documentation. W
 
 - **Server logs:** Technical information such as your IP address, browser, operating system and pages visited. This data is used solely to keep the site running and to improve the experience.
 - **Technical cookies:** We only use cookies that are essential for the operation of the site (for example, to remember your light/dark theme preference).
+
+- **Cookieless analytics:** We use Cloudflare Web Analytics to count visits and measure loading speed. Your browser sends Cloudflare the page visited, the page you came from and technical browser data; it stores no cookies.
 
 ### Voluntary Data
 
@@ -41,9 +43,9 @@ We do not sell, rent or share your personal data with third parties, except wher
 
 ## Cookies
 
-Currently, this site does not use tracking or analytics cookies. We only use technical cookies necessary for the basic operation of the site.
+This site does not use tracking or analytics cookies. We only use technical cookies necessary for the basic operation of the site.
 
-If we implement analytics in the future, we will inform you clearly and obtain your consent.
+If we add analytics that use cookies in the future, we will inform you clearly and obtain your consent.
 
 ## Your Rights
 

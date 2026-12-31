@@ -3,7 +3,7 @@ title: "Troubleshooting del repositorio — cuando el build se rompe"
 description: "Diagnóstico de fallos al trabajar con este repositorio: modo estricto de MkDocs, llaves de Jinja en bloques de código, enlaces rotos, sincronía ES/EN, vocabulario de tags y diagramas Mermaid."
 keywords: "mkdocs, build strict, jinja2, macros, raw, enlaces rotos, sincronia es/en, tags, mermaid, troubleshooting"
 tags: ['troubleshooting', 'documentation']
-updated: 2026-09-03
+updated: 2026-12-31
 difficulty: intermediate
 estimated_time: 15 min
 category: General
@@ -58,7 +58,7 @@ El orden importa para leer el fallo: los pasos van en secuencia y el primero que
 |---|---|---|
 | `build` | Los cuatro pasos del diagrama, con Python 3.13 | Sí, el `deploy` lo tiene en `needs` |
 | `deploy` | `mkdocs gh-deploy --force` | — (no corre en pull requests) |
-| `quality` | `validate_mermaid.sh`, `mkdocs build`, `validate_links.sh site` | No, avisa en rojo y ya |
+| `quality` | `validate_mermaid.sh` | No, avisa en rojo y ya |
 
 Reproducir el job completo en local son cuatro comandos:
 
@@ -120,14 +120,7 @@ Es decir: `mkdocs build --strict` en verde **no** garantiza que las anclas funci
 mkdocs build 2>&1 | grep "contains a link"
 ```
 
-Para los enlaces externos está el job `quality`, que ejecuta `linkchecker` sobre el sitio ya construido:
-
-```bash
-mkdocs build
-./validate_links.sh site
-```
-
-La configuración vive en `.linkcheckerrc` y es deliberadamente permisiva: ignora los códigos `401`, `403` y `404`, limita la recursión a tres niveles y no comprueba anclas. Cuando el job falla, sube `linkchecker_output.txt` como artefacto `linkchecker-results`. Y como el job no está en el `needs` del deploy, un enlace externo muerto se publica igual: hay que mirar el rojo a mano.
+Los enlaces externos no los comprueba la CI: un enlace externo muerto se publica igual. Se revisan a mano al actualizar cada página.
 
 ## El árbol bilingüe
 

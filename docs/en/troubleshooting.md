@@ -3,7 +3,7 @@ title: "Repository troubleshooting — when the build breaks"
 description: "Diagnosing failures while working on this repository: MkDocs strict mode, Jinja braces inside code blocks, broken links, ES/EN sync, tag vocabulary and Mermaid diagrams."
 keywords: "mkdocs, build strict, jinja2, macros, raw, broken links, es/en sync, tags, mermaid, troubleshooting"
 tags: ['troubleshooting', 'documentation']
-updated: 2026-09-03
+updated: 2026-12-31
 difficulty: intermediate
 estimated_time: 15 min
 category: General
@@ -58,7 +58,7 @@ The order matters when reading a failure: the steps run in sequence and the firs
 |---|---|---|
 | `build` | The four steps in the diagram, on Python 3.13 | Yes, `deploy` lists it under `needs` |
 | `deploy` | `mkdocs gh-deploy --force` | — (does not run on pull requests) |
-| `quality` | `validate_mermaid.sh`, `mkdocs build`, `validate_links.sh site` | No, it just goes red |
+| `quality` | `validate_mermaid.sh` | No, it just goes red |
 
 Reproducing the whole job locally is four commands:
 
@@ -120,14 +120,7 @@ Which means: a green `mkdocs build --strict` does **not** guarantee the anchors 
 mkdocs build 2>&1 | grep "contains a link"
 ```
 
-External links are covered by the `quality` job, which runs `linkchecker` over the already built site:
-
-```bash
-mkdocs build
-./validate_links.sh site
-```
-
-The configuration lives in `.linkcheckerrc` and is deliberately permissive: it ignores the `401`, `403` and `404` codes, limits recursion to three levels and does not check anchors. When the job fails it uploads `linkchecker_output.txt` as the `linkchecker-results` artifact. And since the job is not in the deploy's `needs`, a dead external link publishes anyway: you have to watch the red by hand.
+The CI does not check external links: a dead external link publishes anyway. They are reviewed by hand when each page is updated.
 
 ## The bilingual tree
 
