@@ -20,6 +20,8 @@ from pathlib import Path
 from collections import defaultdict, Counter
 import argparse
 
+import yaml
+
 
 # Vocabulario cerrado de tags. Cualquier tag fuera de esta lista hace fallar
 # `--strict`, para que la pagina de tags siga agrupando en vez de dispersarse.
@@ -346,6 +348,22 @@ def check_categories(docs_paths):
     return problemas
 
 
+def check_yaml(docs_paths):
+    """Devuelve [(ruta, problema)] de los frontmatter que YAML no puede leer: `extract_frontmatter` es más permisivo
+    que MkDocs y que el generador del blog, y deja pasar, por ejemplo, un `:` sin comillas en el título."""
+    problemas = []
+    for md in sorted({p for d in [*docs_paths, 'blog'] for p in Path(d).rglob('*.md')}):
+        m = re.match(r'---\n(.*?)\n---', md.read_text(encoding='utf-8'), re.DOTALL)
+        if not m:
+            continue
+        try:
+            if not isinstance(yaml.safe_load(m.group(1)), dict):
+                problemas.append((str(md), 'el frontmatter no es una lista de campos'))
+        except yaml.YAMLError as e:
+            problemas.append((str(md), str(e).splitlines()[0]))
+    return problemas
+
+
 def check_drafts(docs_paths):
     """Devuelve [(ruta, problema)] cuando una gemela es borrador y la otra no.
 
@@ -568,6 +586,12 @@ def main():
 
     if args.strict:
         fallo = False
+        ilegibles = check_yaml(args.docs_path)
+        if ilegibles:
+            fallo = True
+            print(f"\n❌ {len(ilegibles)} archivos con el frontmatter ilegible (¿un `:` sin comillas?):")
+            for path, motivo in ilegibles:
+                print(f"  {path}: {motivo}")
 
         offenders = check_vocabulary(args.docs_path)
         if offenders:

@@ -21,23 +21,26 @@ import logging
 import re
 from pathlib import Path
 
+import yaml
 from mkdocs.structure.files import Files
 
 log = logging.getLogger('mkdocs.hooks.drafts')
 
 FRONTMATTER = re.compile(r'^---\n(.*?\n)---', re.DOTALL)
-DRAFT = re.compile(r'^draft:\s*true\s*$', re.IGNORECASE | re.MULTILINE)
 
 
 def es_borrador(ruta):
-    """True si el frontmatter del fichero declara `draft: true`."""
+    """True si el frontmatter declara `draft` verdadero, leído como en scripts/publish_to_astro.py."""
     try:
         with open(ruta, encoding='utf-8') as fh:
             cabecera = fh.read(4096)
     except OSError:
         return False
     bloque = FRONTMATTER.match(cabecera)
-    return bool(bloque and DRAFT.search(bloque.group(1)))
+    try:
+        return bool(bloque and (yaml.safe_load(bloque.group(1)) or {}).get('draft'))
+    except (yaml.YAMLError, AttributeError):
+        return False  # ilegible: lo rechaza validate_metadata.py --strict
 
 
 def podar_nav(nav, borradores):

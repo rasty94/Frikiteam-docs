@@ -8,7 +8,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   ENABLE_GIT_DATES: "false"
@@ -21,6 +21,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -40,8 +41,11 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write  # gh-deploy empuja a gh-pages
+    concurrency: gh-pages
     steps:
       - uses: actions/checkout@v7
         with:
@@ -68,15 +72,16 @@ jobs:
       - run: pip install -r requirements.txt
       - run: mkdocs gh-deploy --force
 
-  # ponytail: mermaid y links no bloquean el deploy — avisan en rojo.
+  # ponytail: mermaid no bloquea el deploy — avisa en rojo.
   # Si algún día se publica algo roto de verdad, mover a `needs` del deploy.
   quality:
-    name: Mermaid + enlaces
+    name: Mermaid
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
@@ -92,12 +97,3 @@ jobs:
       - run: npm install -g @mermaid-js/mermaid-cli@12  # fijada: una mayor nueva puede cambiar la sintaxis aceptada
       - name: Validate Mermaid diagrams
         run: ./validate_mermaid.sh
-      - run: mkdocs build
-      - name: Validate links
-        run: ./validate_links.sh site
-      - name: Upload link checker results
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: linkchecker-results
-          path: linkchecker_output.txt

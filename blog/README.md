@@ -14,7 +14,7 @@ Referencias de tono: `doc/networking/certificados_tls.md`, `doc/ansible/ansible_
 
 1. Un artículo, un hilo. Elige la pregunta que trae al lector y contéstala. Lo que no ayude a contestarla se queda en docs.
 2. Empieza por una situación concreta, sin encabezado «Introducción» ni «El problema». Nada de «en este artículo veremos».
-3. Entre 500 y 1.000 palabras de prosa (hasta 1.400 si es un procedimiento largo que no se puede partir), con los comandos justos para seguirlo.
+3. Entre 400 y 900 palabras de prosa (hasta 1.400 si es un procedimiento largo que no se puede partir), con los comandos justos para seguirlo.
 4. Prosa antes que viñetas. Una lista solo si sus elementos son de verdad una lista. Nada de «**Término**: definición» en cadena, tabla de contenidos, emojis, «Buenas prácticas», «Conclusión» ni «Resumen» de relleno.
 5. Tutea. Frases de largo variado. Con criterio: di qué elegirías y cuándo no. Sin rayas (—), sin «no es X, es Y», sin adjetivos de folleto (robusto, potente, fundamental, integral).
 6. **No inventes nada**: ni vivencias de Antonio, ni cifras, precios, casos, salidas de comando o resultados de pruebas. Las vivencias que ya estén en la página de docs se conservan.

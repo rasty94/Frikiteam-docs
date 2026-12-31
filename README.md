@@ -48,15 +48,15 @@ Notas clave:
 Instalación en local (opcional pero recomendado con venv):
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
 Servir en local:
 
 ```bash
-source venv/bin/activate
+source .venv/bin/activate
 mkdocs serve
 ```
 

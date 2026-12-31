@@ -2,6 +2,14 @@
 
 Registro de tareas completadas y logs de progreso, archivados desde `TODO.md` para mantener ese archivo centrado en lo pendiente.
 
+## Generador, validadores y CI (31/12/2026)
+
+- `publish_to_astro.py --write` ya no puede pisar un artículo publicado: se para si dos artículos comparten URL, si falta la página de docs de alguno o si `--serie`/`--fecha` no corresponden a un artículo nuevo. Avisa de días ocupados y, con la cola agotada, cuenta desde hoy.
+- `validate_metadata.py --strict` lee el frontmatter con YAML (un `:` sin comillas ya falla), también en `blog/`; `check_sync.py --strict` falla si falta la gemela EN; `hooks/drafts.py` entiende `draft: yes`.
+- CI: token de solo lectura salvo en `deploy`. Retirada la validación de enlaces: `linkchecker` nunca estuvo instalado y salía siempre en verde.
+- Privacidad (ES/EN): nombra Cloudflare Web Analytics. Retirados `on_post_build_function.py`, `IMPLEMENTATION_SUMMARY_20260125.md`, `internal/wordpress_theme_snippet.md` y `scripts/analyze_logs.py`, sin uso.
+- **Comprobado**: los 4 pasos de la CI en verde; los 3 tests nuevos fallan con el código anterior y pasan con este. El workflow no se ha ejecutado en GitHub.
+
 ## Cifrado en cabinas y diagnóstico de protocolos (27/12/2026)
 
 - `cybersecurity/criptografia_aplicada.md`: sección de cifrado en reposo en Ceph, NetApp y Pure Storage. `storage/protocols/protocols.md`: diagnóstico de iSCSI, NFS, NVMe-oF, RBD, SMB y S3. ES y EN.

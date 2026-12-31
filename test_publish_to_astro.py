@@ -1,9 +1,16 @@
 """Comprobaciones de scripts/publish_to_astro.py. Cada caso salió de un fallo real al comparar con el flujo anterior."""
+import contextlib
+import io
+import json
 import re
 import sys
+import tempfile
+from datetime import datetime, timedelta
 from pathlib import Path
 
-sys.path.insert(0, 'scripts')
+sys.path[:0] = ['scripts', 'hooks']
+import publish_to_astro  # noqa: E402
+from drafts import es_borrador  # noqa: E402
 from publish_to_astro import Diagrams, Images, at_nine, convert_body, wp_slug, _inline_html, blog_version, reading_min, split_frontmatter  # noqa: E402
 
 no_diagram = lambda code: None
@@ -172,6 +179,69 @@ def test_textos_de_blog():
             es = Path(str(target).replace('/docs/en/', '/docs/', 1))
             assert target.exists() or es.exists(), f'{p}: enlace roto {link}'
             assert target != doc.resolve(), f'{p}: se enlaza a sí mismo; usa https://docs.frikiteam.es/...'
+        otra, texto_otra = split_frontmatter(twin.read_text(encoding='utf-8'))
+        assert meta['updated'] == otra['updated'], f'{p}: `updated` distinto del de su gemela'
+        assert text.count('```') == texto_otra.count('```'), f'{p}: no tiene los mismos bloques de código que su gemela'
+
+
+def genera(docs, posts, *args):
+    """Ejecuta el generador sobre un docs y un Astro de mentira. `docs`: {nombre: título}; `posts`: {slug: (fuente, fecha)}.
+    Devuelve (mensaje de error o None, salida, {slug: fecha} después)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root, astro = Path(tmp) / 'docs-repo', Path(tmp) / 'astro'
+        for d in (root / 'docs/doc', astro / 'src/content/posts', astro / 'src/content/posts-en', astro / 'src/data'):
+            d.mkdir(parents=True)
+        (astro / 'src/data/categories.json').write_text(json.dumps([{'slug': 'sistemas', 'name': 'Sistemas', 'en': {'name': 'Systems'}}]))
+        for name, title in docs.items():
+            (root / f'docs/doc/{name}.md').write_text(f'---\ntitle: {title}\ncategory: Prueba\nupdated: 2026-01-01\n---\n\nTexto\n')
+        for slug, (source, date) in posts.items():
+            (astro / f'src/content/posts/{slug}.md').write_text(f'---\ntitle: "{slug}"\nsource: docs/doc/{source}.md\ndate: {date}\ncategory: sistemas\n---\n\nViejo\n')
+        old = publish_to_astro.DOCS_ROOT, publish_to_astro.BLOG_ROOT, sys.argv
+        publish_to_astro.DOCS_ROOT, publish_to_astro.BLOG_ROOT = root, root / 'blog'
+        publish_to_astro.CATEGORY_SERIE['Prueba'] = 'sistemas'
+        sys.argv = ['x', '--astro', str(astro), '--no-render', *args]
+        out, error = io.StringIO(), None
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                publish_to_astro.main()
+        except SystemExit as e:
+            error = str(e.code)
+        finally:
+            publish_to_astro.DOCS_ROOT, publish_to_astro.BLOG_ROOT, sys.argv = old
+            del publish_to_astro.CATEGORY_SERIE['Prueba']
+        after = {s: str(m['date']) for s, m in publish_to_astro.load_posts(astro).items()}
+        return error, out.getvalue(), after
+
+
+def test_no_pisa_un_articulo_publicado():
+    viejo = {'uno': ('a', '2026-01-01T08:00:00Z')}
+    intacto = {'uno': '2026-01-01T08:00:00Z'}
+    for docs in ({'renombrada': 'Uno'}, {'a': 'Uno', 'b': 'Uno'}, {'a': 'Uno', 'b': 'Dos', 'c': 'Dos'}, {'a': 'Uno: roto'}):
+        error, out, after = genera(docs, viejo, '--write')
+        assert error and after == intacto, (docs, out)
+    error, out, after = genera({'a': 'Uno', 'b': 'Dos'}, viejo, '--write')
+    assert error is None and set(after) == {'uno', 'dos'}, out
+
+
+def test_fechas_de_la_cola():
+    dia = lambda n: (datetime.now(publish_to_astro.MADRID) + timedelta(days=n)).strftime('%Y-%m-%d')
+    docs, viejo = {'a': 'Uno', 'b': 'Dos', 'c': 'Tres'}, {'uno': ('a', '2099-01-01T08:00:00Z')}
+    _, _, after = genera(docs, viejo, '--write', '--fecha', 'docs/doc/b.md=2098-05-05')
+    assert after['dos'][:10] == '2098-05-05' and after['tres'][:10] == '2099-01-03'  # la fecha a mano no gasta turno
+    _, _, after = genera(docs, {'uno': ('a', '2026-01-01T08:00:00Z')}, '--write')
+    assert after['dos'][:10] == dia(2) and after['tres'][:10] == dia(4)  # cola agotada: desde hoy
+    error, out, _ = genera(docs, viejo, '--write', '--fecha', 'doc/b.md=2098-05-05')
+    assert error and 'doc/b.md' in out  # ruta mal escrita
+    _, out, _ = genera(docs, viejo, '--fecha', 'docs/doc/b.md=2099-01-01')
+    assert 'ya sale otro' in out
+
+
+def test_borrador_como_yaml():
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / 'x.md'
+        for valor, esperado in (('true', True), ('yes', True), ('true  # nota', True), ('false', False)):
+            p.write_text(f'---\ntitle: T\ndraft: {valor}\n---\n')
+            assert es_borrador(p) is esperado, valor
 
 
 if __name__ == '__main__':

@@ -7,12 +7,14 @@ artículo que ya existe: solo refresca título, extracto, etiquetas, fecha de ac
 
     python scripts/publish_to_astro.py                 # informe, no escribe nada
     python scripts/publish_to_astro.py --write         # actualiza los existentes y crea los nuevos
-    python scripts/publish_to_astro.py --out /tmp/gen  # escribe en otra carpeta (para comparar)
-    python scripts/publish_to_astro.py --adopt         # una vez: añade `source:` a los artículos de WordPress
+    python scripts/publish_to_astro.py --out /tmp/gen  # artículos en otra carpeta (para comparar); las imágenes van igualmente al public/ de Astro
 
 Un artículo nuevo necesita serie (la propone el mapa category -> serie, o `--serie ruta=serie`)
-y recibe el siguiente hueco libre: un artículo cada 2 días a las 09:00 de Madrid. Para otro día,
+y sale 2 días después de la última entrada de la cola, a las 09:00 de Madrid. Para otro día,
 `--fecha ruta=AAAA-MM-DD` (también a las 09:00 de Madrid).
+
+`--write` se niega a escribir si un artículo nuevo pisaría a otro o si un artículo se ha quedado sin su página
+de docs (renombrada, borrada o con el frontmatter ilegible): hay que corregir `source:` en el artículo.
 """
 import argparse
 import hashlib
@@ -23,6 +25,7 @@ import shutil
 import subprocess
 import sys
 import unicodedata
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -370,6 +373,7 @@ def load_posts(astro, folder='posts'):
 
 def next_slot(posts, extra=0):
     last = max(datetime.fromisoformat(m['date'].replace('Z', '+00:00')) for m in posts.values()).astimezone(MADRID)
+    last = max(last, datetime.now(MADRID))  # con la cola agotada, nunca una fecha pasada
     day = (last + timedelta(days=STEP_DAYS * (extra + 1))).date()
     return datetime(day.year, day.month, day.day, 9, 0, tzinfo=MADRID).astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
@@ -451,7 +455,7 @@ def main():
         card = f'/wp-content/uploads/2026/09/frikiteam-serie-{serie}-1200x630.png'
         name = next((c['name'] for c in json.loads((a.astro / 'src/data/categories.json').read_text()) if c['slug'] == serie), serie)
         has_card = (a.astro / 'public' / card.lstrip('/')).exists()  # la serie `desarrollo` aún no tiene tarjeta
-        m = dict(title=meta['title'], source=rel, date=at_nine(fechas[rel]) if rel in fechas else next_slot(posts, len(new)), updated=_iso(meta.get('updated')),
+        m = dict(title=meta['title'], source=rel, date=at_nine(fechas[rel]) if rel in fechas else next_slot(posts, sum(n[3] not in fechas for n in new)), updated=_iso(meta.get('updated')),
                  category=serie, description=meta.get('description'), tags=meta.get('tags') or [],
                  image=card if has_card else '', imageAlt=f'Serie {name} — Frikiteam' if has_card else '',
                  readingMin=reading_min(meta))
@@ -470,6 +474,20 @@ def main():
     print(f'inglés: {len(en)} gemelos · sin gemela EN {len(upd) + len(new) - len(en)} · EN cuya fuente ya no está {len(en_gone)}')
     for s in en_gone:
         print(f'  EN HUÉRFANO posts-en/{s}.md')
+    dias = Counter(m['date'][:10] for m in posts.values()) + Counter(m['date'][:10] for _, m, *_ in new)
+    for slug, m, *_ in new:
+        if dias[m['date'][:10]] > 1:
+            print(f'  AVISO {slug}: el {m["date"][:10]} ya sale otro artículo')
+    slugs = Counter(posts.keys()) + Counter(n[0] for n in new)
+    errores = [f'{rel}: ya hay otro artículo con la URL «{slug}»; cambia el título, o `source:` si la página se ha renombrado' for slug, _, _, rel in new if slugs[slug] > 1]
+    errores += [f'{s}: su página {m["source"]} no está; corrige `source:` o borra el artículo'
+                for ps, gs in ((posts, gone), (load_posts(a.astro, 'posts-en'), en_gone)) for s in gs for m in [ps[s]]]
+    errores += [f'{rel}: --serie y --fecha solo valen para un artículo nuevo (ruta como docs/doc/x.md)'
+                for rel in sorted((series.keys() | fechas.keys()) - {n[3] for n in new} - {b[0] for b in blocked})]
+    for e in errores:
+        print(f'  ERROR {e}')
+    if errores and a.write:
+        sys.exit('No se ha escrito nada.')
     if not (a.write or a.out):
         return
     outdir.mkdir(parents=True, exist_ok=True)

@@ -178,7 +178,7 @@ def check_sync_status(es_docs_path, en_docs_path, fix=False, verbose=False):
     # Recorrer archivos ES
     for es_file in Path(es_docs_path).rglob('*.md'):
         # Ignorar archivos de blog e índices
-        if 'blog' in str(es_file) or 'index.md' in str(es_file):
+        if 'blog' in str(es_file) or 'index.md' in str(es_file) or en_docs_path in es_file.parents:
             continue
 
         # Construir ruta correspondiente en EN
@@ -186,8 +186,7 @@ def check_sync_status(es_docs_path, en_docs_path, fix=False, verbose=False):
         en_file = en_docs_path / relative_path
 
         if not en_file.exists():
-            if verbose:
-                print(f"⚠️  Archivo EN no existe: {en_file}")
+            errors.append(f"Falta la gemela EN: {en_file}")
             continue
 
         # Aviso de asimetría de contenido (independiente de las fechas)
