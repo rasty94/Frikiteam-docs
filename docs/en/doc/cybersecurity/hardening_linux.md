@@ -1,7 +1,7 @@
 ---
 title: "Linux Server Hardening"
 description: "Practical Linux server hardening guide: SSH, users, kernel sysctl, minimal services and continuous auditing."
-updated: 2026-12-26
+updated: 2026-12-31
 last_reviewed: 2026-12-26
 tags: ['cybersecurity', 'linux', 'hardening', 'firewall']
 difficulty: intermediate
@@ -90,9 +90,13 @@ unlock_time = 900
 ### 3. Advanced SSH Hardening
 
 #### Complete SSH configuration
+Do this with a session open and after checking that you can log in with your key and a user with `sudo`: this configuration shuts out passwords and root logins. It goes in a `00-` fragment because `sshd` keeps the first value it reads, and another fragment, such as the `50-cloud-init.conf` of many images, can leave passwords enabled.
+
 ```bash
-# /etc/ssh/sshd_config
-Port 2222                              # Change default port
+# /etc/ssh/sshd_config.d/00-hardening.conf
+# While testing, listen on both ports
+Port 22                                # Remove it once you can log in through 2222
+Port 2222                              # New port
 PermitRootLogin no
 PasswordAuthentication no
 PubkeyAuthentication yes
@@ -113,8 +117,23 @@ Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com
 MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 # KexAlgorithms: do not pin it, or you lose the default post-quantum exchange
 
-# Restart SSH
-systemctl restart sshd
+```
+
+The order matters. On the RHEL family, SELinux only lets `sshd` listen on labelled ports: if you set 2222 alone without labelling it, the service is left with no port at all and you are locked out.
+
+```bash
+# 1. RHEL/Rocky: label the port (policycoreutils-python-utils package)
+semanage port -a -t ssh_port_t -p tcp 2222
+
+# 2. Open the new port in the firewall you use, without closing 22 yet
+firewall-cmd --permanent --add-port=2222/tcp && firewall-cmd --reload   # RHEL/Rocky
+ufw allow 2222/tcp                                                      # Debian/Ubuntu
+
+# 3. Validate, apply and check
+sshd -t && systemctl restart sshd      # Debian/Ubuntu: ssh
+ss -tlnp | grep -E ':(22|2222) '       # both must show up
+sshd -T | grep -E '^(passwordauthentication|permitrootlogin) '
+
 # Ubuntu 24.04+ (socket activation): the port is applied by ssh.socket
 # systemctl daemon-reload && systemctl restart ssh.socket
 ```
@@ -184,8 +203,9 @@ firewall-cmd --permanent --add-service=http
 firewall-cmd --permanent --add-service=https
 
 # SSH rate limiting
-firewall-cmd --permanent --remove-service=ssh
-firewall-cmd --permanent --add-rich-rule='rule port port="2222" protocol="tcp" accept limit value="3/m"'
+# No limit here: a rich rule limit is global, not per IP, and a scanner would lock you out. Fail2Ban takes care of that
+firewall-cmd --permanent --add-port=2222/tcp
+firewall-cmd --permanent --remove-service=ssh   # only once you can log in through 2222
 
 # Apply changes
 firewall-cmd --reload
@@ -496,13 +516,13 @@ oscap xccdf generate report scan-results.xml > report.html
         update_cache: yes
 
     - name: Configure SSH
-      lineinfile:
-        path: /etc/ssh/sshd_config
-        regexp: "{{ item.regexp }}"
-        line: "{{ item.line }}"
-      loop:
-        - { regexp: '^PermitRootLogin', line: 'PermitRootLogin no' }
-        - { regexp: '^PasswordAuthentication', line: 'PasswordAuthentication no' }
+      copy:
+        dest: /etc/ssh/sshd_config.d/00-hardening.conf   # the first value read wins
+        content: |
+          PermitRootLogin no
+          PasswordAuthentication no
+        mode: '0600'
+        validate: sshd -t -f %s
       notify: restart ssh
 
     - name: Configure UFW
@@ -511,14 +531,14 @@ oscap xccdf generate report scan-results.xml > report.html
         port: '{{ item }}'
         proto: tcp
       loop:
-        - 2222
+        - 22    # the port your sshd listens on
         - 80
         - 443
 
   handlers:
     - name: restart ssh
       service:
-        name: sshd
+        name: ssh
         state: restarted
 ```
 

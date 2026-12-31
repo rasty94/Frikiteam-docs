@@ -3,7 +3,7 @@ title: "Operaciones día 2 en OpenStack: mantenimiento y gestión en producción
 tags: ['openstack', 'monitoring', 'backups']
 description: "Operación diaria de un clúster OpenStack en producción: actualizaciones, copias de seguridad, monitorización, planificación de capacidad y respuesta a incidentes."
 keywords: OpenStack, Day-2, operations, maintenance, upgrades, backups, monitoring, capacity planning, production, ops
-updated: 2026-12-26
+updated: 2026-12-31
 difficulty: intermediate
 estimated_time: 41 min
 category: Cloud Computing
@@ -210,6 +210,8 @@ openstack server list
 ```bash
 #!/bin/bash
 # /usr/local/bin/backup-openstack-dbs.sh
+# Si falla un volcado, el script para aquí y no llega a borrar las copias antiguas
+set -euo pipefail
 
 BACKUP_DIR="/backups/openstack/mariadb"
 DATE=$(date +%Y%m%d_%H%M%S)
@@ -218,13 +220,14 @@ RETENTION_DAYS=30
 mkdir -p $BACKUP_DIR
 
 # Obtener password de MariaDB
-DB_PASSWORD=$(grep database_password /etc/kolla/passwords.yml | awk '{print $2}')
+# Ancla ^: el fichero tiene decenas de claves acabadas en database_password
+DB_PASSWORD=$(awk '/^database_password:/ {print $2}' /etc/kolla/passwords.yml)
 
 # Backup de cada base de datos
 for db in keystone placement glance nova nova_api nova_cell0 neutron cinder heat; do
   echo "Backing up $db..."
   docker exec mariadb mysqldump \
-    -uroot -p$DB_PASSWORD \
+    -uroot -p"$DB_PASSWORD" \
     --single-transaction \
     --routines \
     --triggers \
@@ -233,7 +236,7 @@ done
 
 # Backup completo (alternativa)
 docker exec mariadb mysqldump \
-  -uroot -p$DB_PASSWORD \
+  -uroot -p"$DB_PASSWORD" \
   --all-databases \
   --single-transaction \
   --routines \
@@ -251,16 +254,18 @@ ls -lh $BACKUP_DIR | tail -5
 ```bash
 #!/bin/bash
 # restore-openstack-db.sh
+set -euo pipefail
 
 BACKUP_FILE="/backups/openstack/mariadb/keystone_20260125_100000.sql.gz"
 DB_NAME="keystone"
-DB_PASSWORD=$(grep database_password /etc/kolla/passwords.yml | awk '{print $2}')
+# Ancla ^: el fichero tiene decenas de claves acabadas en database_password
+DB_PASSWORD=$(awk '/^database_password:/ {print $2}' /etc/kolla/passwords.yml)
 
 # Detener servicios que usan esta DB
 kolla-ansible -i /etc/kolla/multinode stop --tags keystone --yes-i-really-really-mean-it
 
 # Restaurar
-zcat $BACKUP_FILE | docker exec -i mariadb mysql -uroot -p$DB_PASSWORD $DB_NAME
+zcat $BACKUP_FILE | docker exec -i mariadb mysql -uroot -p"$DB_PASSWORD" $DB_NAME
 
 # Reiniciar servicios
 kolla-ansible -i /etc/kolla/multinode deploy --tags keystone

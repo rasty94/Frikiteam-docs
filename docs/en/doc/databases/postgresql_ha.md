@@ -3,7 +3,7 @@ title: "PostgreSQL High Availability: replication, Patroni and tested failover"
 description: "How to actually operate PostgreSQL in HA: synchronous vs asynchronous replication and its real cost, automatic failover with Patroni and etcd, routing with HAProxy and PgBouncer, split-brain prevention and how to test failover before reality tests it for you."
 keywords: "postgresql ha, alta disponibilidad postgresql, patroni, etcd, replicacion streaming, failover automatico, split-brain, pgbouncer, haproxy, repmgr, pg_auto_failover, cloudnativepg, replication lag"
 tags: ['databases', 'high-availability']
-updated: 2026-12-26
+updated: 2026-12-31
 difficulty: advanced
 estimated_time: 42 min
 category: Databases
@@ -146,8 +146,8 @@ bootstrap:
     # Synchronous replication managed by Patroni: it keeps
     # synchronous_standby_names current and only degrades if no candidate is left.
     synchronous_mode: true
-    # If true, Patroni will NEVER promote a node that was not synchronous.
-    # Zero data loss in exchange for possibly ending up with no cluster.
+    # If true, the primary does not fall back to asynchronous when it runs out of
+    # synchronous standbys: it blocks writes until one comes back.
     synchronous_mode_strict: false
     postgresql:
       use_pg_rewind: true       # rejoins the ex-primary without cloning it whole
@@ -253,8 +253,7 @@ spec:
       number: 1
       dataDurability: required
     parameters:
-      max_slot_wal_keep_size: "64GB"
-      wal_log_hints: "on"
+      max_slot_wal_keep_size: "64GB"   # wal_log_hints is set by the operator: if you add it, the Cluster is rejected
   # Synchronous replication: COMMIT waits for 1 replica.
   storage:
     size: 100Gi
@@ -488,7 +487,8 @@ sudo kill -9 "$(sudo head -n1 /var/lib/postgresql/16/main/postmaster.pid)"
 **3. Kill Patroni with Postgres alive.** The watchdog scenario. If the node does not reboot itself, your split-brain protection does not work and you just found out in a lab instead of in production.
 
 ```bash
-sudo systemctl kill -s SIGKILL patroni
+# Without --kill-whom=main the signal also reaches PostgreSQL (on systemd older than 252, --kill-who)
+sudo systemctl kill --kill-whom=main -s SIGKILL patroni
 ```
 
 **4. Hard power-off of the primary node.** The real failover. Cut the VM's power, not an orderly `shutdown`.

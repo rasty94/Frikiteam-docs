@@ -1,7 +1,7 @@
 ---
 title: "Hardening de Servidores Linux"
 description: "Guía práctica de hardening en servidores Linux: SSH, usuarios, kernel sysctl, servicios mínimos y auditoría continua."
-updated: 2026-12-26
+updated: 2026-12-31
 tags: ['cybersecurity', 'linux', 'hardening', 'firewall']
 difficulty: intermediate
 estimated_time: 35 min
@@ -91,9 +91,13 @@ unlock_time = 900
 ### 3. SSH Hardening Avanzado
 
 #### Configuración completa SSH
+Hazlo con una sesión abierta y habiendo comprobado antes que entras con tu clave y un usuario con `sudo`: esta configuración cierra las contraseñas y el acceso de root. Va en un fragmento `00-` porque `sshd` se queda con el primer valor que lee, y otro fragmento, como el `50-cloud-init.conf` de muchas imágenes, puede dejar las contraseñas activas.
+
 ```bash
-# /etc/ssh/sshd_config
-Port 2222                              # Cambiar puerto por defecto
+# /etc/ssh/sshd_config.d/00-hardening.conf
+# Mientras pruebas, escucha en los dos puertos
+Port 22                                # Quítalo cuando ya entres por el 2222
+Port 2222                              # Puerto nuevo
 PermitRootLogin no
 PasswordAuthentication no
 PubkeyAuthentication yes
@@ -114,8 +118,23 @@ Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com
 MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 # KexAlgorithms: no la fijes, o perderás el intercambio poscuántico por defecto
 
-# Reiniciar SSH
-systemctl restart sshd
+```
+
+El orden importa. En la familia RHEL, SELinux solo deja a `sshd` escuchar en los puertos etiquetados: si pones únicamente el 2222 sin etiquetarlo, el servicio se queda sin ningún puerto y te quedas fuera.
+
+```bash
+# 1. RHEL/Rocky: etiquetar el puerto (paquete policycoreutils-python-utils)
+semanage port -a -t ssh_port_t -p tcp 2222
+
+# 2. Abrir el puerto nuevo en el cortafuegos que uses, sin cerrar todavía el 22
+firewall-cmd --permanent --add-port=2222/tcp && firewall-cmd --reload   # RHEL/Rocky
+ufw allow 2222/tcp                                                      # Debian/Ubuntu
+
+# 3. Validar, aplicar y comprobar
+sshd -t && systemctl restart sshd      # Debian/Ubuntu: ssh
+ss -tlnp | grep -E ':(22|2222) '       # tienen que salir los dos
+sshd -T | grep -E '^(passwordauthentication|permitrootlogin) '
+
 # Ubuntu 24.04+ (activación por socket): el puerto lo aplica ssh.socket
 # systemctl daemon-reload && systemctl restart ssh.socket
 ```
@@ -185,8 +204,9 @@ firewall-cmd --permanent --add-service=http
 firewall-cmd --permanent --add-service=https
 
 # Rate limiting para SSH
-firewall-cmd --permanent --remove-service=ssh
-firewall-cmd --permanent --add-rich-rule='rule port port="2222" protocol="tcp" accept limit value="3/m"'
+# Sin límite aquí: el de una rich rule es global, no por IP, y un escáner te dejaría fuera. De eso se ocupa Fail2Ban
+firewall-cmd --permanent --add-port=2222/tcp
+firewall-cmd --permanent --remove-service=ssh   # solo cuando ya entres por el 2222
 
 # Aplicar cambios
 firewall-cmd --reload
@@ -497,13 +517,13 @@ oscap xccdf generate report scan-results.xml > report.html
         update_cache: yes
 
     - name: Configure SSH
-      lineinfile:
-        path: /etc/ssh/sshd_config
-        regexp: "{{ item.regexp }}"
-        line: "{{ item.line }}"
-      loop:
-        - { regexp: '^PermitRootLogin', line: 'PermitRootLogin no' }
-        - { regexp: '^PasswordAuthentication', line: 'PasswordAuthentication no' }
+      copy:
+        dest: /etc/ssh/sshd_config.d/00-hardening.conf   # el primer valor leído gana
+        content: |
+          PermitRootLogin no
+          PasswordAuthentication no
+        mode: '0600'
+        validate: sshd -t -f %s
       notify: restart ssh
 
     - name: Configure UFW
@@ -512,14 +532,14 @@ oscap xccdf generate report scan-results.xml > report.html
         port: '{{ item }}'
         proto: tcp
       loop:
-        - 2222
+        - 22    # el puerto en el que escuche tu sshd
         - 80
         - 443
 
   handlers:
     - name: restart ssh
       service:
-        name: sshd
+        name: ssh
         state: restarted
 ```
 

@@ -1,7 +1,7 @@
 ---
 title: "PostgreSQL high availability: what happens when the primary dies"
 description: "Patroni, etcd and HAProxy explained by what they have to do when a node goes down, and the tests that tell you whether your cluster really fails over."
-updated: 2026-12-26
+updated: 2026-12-31
 ---
 
 You have a PostgreSQL with its replica and you feel covered. One night the primary stops answering. The replica has the data, but it is still read-only, the application is still pointing at the dead node's IP and someone has to decide at four in the morning whether it is really dead.
@@ -78,7 +78,8 @@ patronictl -c /etc/patroni/patroni.yml switchover pg-production
 Then kill Patroni with PostgreSQL alive and check that the watchdog reboots the node:
 
 ```bash
-sudo systemctl kill -s SIGKILL patroni
+# Without --kill-whom=main the signal also reaches PostgreSQL (on systemd older than 252, --kill-who)
+sudo systemctl kill --kill-whom=main -s SIGKILL patroni
 ```
 
 And finally isolate the primary from the network without powering it off. If at any moment two nodes answer 200 on `/primary`, you have two databases diverging and it has to be fixed before production.

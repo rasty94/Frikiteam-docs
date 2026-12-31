@@ -3,7 +3,7 @@ title: "LLMs on Kubernetes with Helm and ArgoCD"
 description: "Packaging an inference service (vLLM, Ollama) as a Helm chart and shipping it via GitOps with ArgoCD: values, probes for models that take minutes to load, weight management, secrets, multi-release and queue-based scaling."
 keywords: "kubernetes, helm, argocd, gitops, vllm, ollama, inference, gpu, startupprobe, applicationset"
 tags: ['ai', 'kubernetes', 'helm', 'argocd', 'gitops', 'vllm', 'ollama', 'gpu']
-updated: 2026-12-26
+updated: 2026-12-31
 difficulty: advanced
 estimated_time: 48 min
 category: Artificial Intelligence
@@ -163,6 +163,13 @@ ingress:
   enabled: false
   className: nginx
   host: ""
+  tlsSecret: ""      # Secret holding the certificate; mandatory if enabled
+  annotations: {}
+
+externalSecret:
+  enabled: false
+  storeRef: ""
+  remoteKey: ""
 ```
 
 !!! tip "One value per decision, not per field"
@@ -288,14 +295,19 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
     nginx.ingress.kubernetes.io/proxy-buffering: "off"   # required for SSE
-    {{- toYaml .Values.ingress.annotations | nindent 4 }}
+    {{- with .Values.ingress.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
 spec:
   ingressClassName: {{ .Values.ingress.className }}
+  tls:
+    - hosts: [{{ .Values.ingress.host | quote }}]
+      secretName: {{ required "ingress.tlsSecret is mandatory" .Values.ingress.tlsSecret }}
   rules:
     - host: {{ .Values.ingress.host }}
       http:
         paths:
-          - path: /
+          - path: /v1
             pathType: Prefix
             backend:
               service:
@@ -304,6 +316,9 @@ spec:
                   name: http
 {{- end }}
 ```
+
+!!! danger "Do not publish the root path"
+    `VLLM_API_KEY` [only protects `/v1`, `/v2`, `/inference` and `/cohere`](https://docs.vllm.ai/en/stable/usage/security/). With `path: /`, `/invocations` would be open, and it gives the same inference without a key. More in the [vLLM production notes](vllm.md).
 
 !!! warning "`proxy-buffering: off` is not optional if you stream"
     With buffering on, the proxy accumulates the SSE response and delivers it in one go at the end. It technically "works", but the user stares at a blank screen for 40 seconds and then gets a wall of text. It is the bug that takes longest to diagnose because it shows up in no log.

@@ -1,7 +1,7 @@
 ---
 title: "PostgreSQL en alta disponibilidad: qué pasa cuando muere el primario"
 description: "Patroni, etcd y HAProxy explicados por lo que tienen que hacer al caer un nodo, y las pruebas que dicen si tu clúster de verdad conmuta."
-updated: 2026-12-26
+updated: 2026-12-31
 ---
 
 Tienes un PostgreSQL con su réplica y te sientes cubierto. Una noche el primario deja de responder. La réplica tiene los datos, pero sigue siendo de solo lectura, la aplicación sigue apuntando a la IP del nodo muerto y alguien tiene que decidir a las cuatro de la mañana si de verdad está muerto.
@@ -78,7 +78,8 @@ patronictl -c /etc/patroni/patroni.yml switchover pg-produccion
 Después mata Patroni con PostgreSQL vivo y comprueba que el watchdog reinicia el nodo:
 
 ```bash
-sudo systemctl kill -s SIGKILL patroni
+# Sin --kill-whom=main la señal llega también a PostgreSQL (en systemd anterior a 252, --kill-who)
+sudo systemctl kill --kill-whom=main -s SIGKILL patroni
 ```
 
 Y por último aísla el primario de la red sin apagarlo. Si en algún momento dos nodos responden 200 en `/primary`, tienes dos bases de datos divergiendo y hay que arreglarlo antes de producción.

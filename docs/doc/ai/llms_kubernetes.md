@@ -3,7 +3,7 @@ title: "LLMs en Kubernetes con Helm y ArgoCD"
 description: "Empaquetar un servicio de inferencia (vLLM, Ollama) como chart de Helm y desplegarlo por GitOps con ArgoCD: values, probes para modelos que tardan minutos en cargar, gestión de pesos, secretos, multi-release y escalado por cola."
 keywords: "kubernetes, helm, argocd, gitops, vllm, ollama, inference, gpu, startupprobe, applicationset"
 tags: ['ai', 'kubernetes', 'helm', 'argocd', 'gitops', 'vllm', 'ollama', 'gpu']
-updated: 2026-12-26
+updated: 2026-12-31
 difficulty: advanced
 estimated_time: 48 min
 category: Inteligencia Artificial
@@ -163,6 +163,13 @@ ingress:
   enabled: false
   className: nginx
   host: ""
+  tlsSecret: ""      # Secret con el certificado; obligatorio si enabled
+  annotations: {}
+
+externalSecret:
+  enabled: false
+  storeRef: ""
+  remoteKey: ""
 ```
 
 !!! tip "Un valor por decisión, no por campo"
@@ -288,14 +295,19 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
     nginx.ingress.kubernetes.io/proxy-buffering: "off"   # necesario para SSE
-    {{- toYaml .Values.ingress.annotations | nindent 4 }}
+    {{- with .Values.ingress.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
 spec:
   ingressClassName: {{ .Values.ingress.className }}
+  tls:
+    - hosts: [{{ .Values.ingress.host | quote }}]
+      secretName: {{ required "ingress.tlsSecret es obligatorio" .Values.ingress.tlsSecret }}
   rules:
     - host: {{ .Values.ingress.host }}
       http:
         paths:
-          - path: /
+          - path: /v1
             pathType: Prefix
             backend:
               service:
@@ -304,6 +316,9 @@ spec:
                   name: http
 {{- end }}
 ```
+
+!!! danger "No publiques la raíz"
+    `VLLM_API_KEY` [solo protege `/v1`, `/v2`, `/inference` y `/cohere`](https://docs.vllm.ai/en/stable/usage/security/). Con `path: /` quedaría abierto `/invocations`, que da la misma inferencia sin clave. Más en las [notas de producción de vLLM](vllm.md).
 
 !!! warning "`proxy-buffering: off` no es opcional si haces streaming"
     Con buffering activado, el proxy acumula la respuesta SSE y la entrega de golpe al final. Funcionalmente "funciona", pero el usuario ve una pantalla en blanco durante 40 segundos y luego un muro de texto. Es el bug que más tarda en diagnosticarse porque no aparece en ningún log.

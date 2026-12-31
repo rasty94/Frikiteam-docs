@@ -7,7 +7,7 @@ difficulty: advanced
 estimated_time: 45 minutos
 category: Inteligencia Artificial
 prerequisites: [ollama_basics, model_evaluation, fine_tuning_basico]
-updated: 2026-12-26
+updated: 2026-12-31
 last_reviewed: 2026-12-26
 ---
 
@@ -216,11 +216,15 @@ metadata:
   namespace: vllm-system
 spec:
   ingressClassName: nginx
+  tls:
+  - hosts:
+    - vllm.yourdomain.com
+    secretName: vllm-tls   # sin TLS, la clave viaja en claro
   rules:
   - host: vllm.yourdomain.com
     http:
       paths:
-      - path: /
+      - path: /v1          # nunca / : ver el aviso
         pathType: Prefix
         backend:
           service:
@@ -228,6 +232,9 @@ spec:
             port:
               number: 80
 ```
+
+!!! danger "No publiques la raíz"
+    `VLLM_API_KEY` [solo protege `/v1`, `/v2`, `/inference` y `/cohere`](https://docs.vllm.ai/en/stable/usage/security/). Con `path: /` quedaría abierto `/invocations`, que da la misma inferencia sin clave. Más en las [notas de producción de vLLM](vllm.md).
 
 ## 📊 Auto-Scaling con HPA
 

@@ -2,6 +2,11 @@
 
 Registro de tareas completadas y logs de progreso, archivados desde `TODO.md` para mantener ese archivo centrado en lo pendiente.
 
+## Artículos con ejemplos peligrosos (31/12/2026)
+
+- Corregidos en ES y EN: `supply_chain_security` (la política de Kyverno no miraba imágenes por *digest*), `hardening_linux` (puerto SSH con SELinux, fragmento `00-`, playbook y cortafuegos), `despliegue_kubernetes` y `llms_kubernetes` (Ingress solo en `/v1` y con TLS; el chart ya renderiza), `day2` (copia de MariaDB de Kolla) y `postgresql_ha` (tres errores, también en `blog/`).
+- **Probado**: el script de Kolla con un `docker` simulado (si falla un volcado, para y conserva las copias viejas), el chart con `helm template` y la configuración de `sshd` en un contenedor Debian 13. **Contrastado, no ejecutado**: Kyverno, CloudNativePG, Patroni y systemd con su código o documentación; el paso de SELinux, con lo probado en `port_knocking_rhel.md`.
+
 ## Generador, validadores y CI (31/12/2026)
 
 - `publish_to_astro.py --write` ya no puede pisar un artículo publicado: se para si dos artículos comparten URL, si falta la página de docs de alguno o si `--serie`/`--fecha` no corresponden a un artículo nuevo. Avisa de días ocupados y, con la cola agotada, cuenta desde hoy.

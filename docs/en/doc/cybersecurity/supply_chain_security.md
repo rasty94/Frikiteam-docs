@@ -1,7 +1,7 @@
 ---
 title: "Supply Chain Security: SBOM, SLSA and Image Signing"
 description: "What is inside every image you deploy, which flaws it has, who built it and whether the cluster checks it: Syft, Grype, Cosign and Kyverno."
-updated: 2026-12-14
+updated: 2026-12-31
 tags: ['cybersecurity', 'supply-chain']
 difficulty: intermediate
 estimated_time: 10 min
@@ -114,7 +114,9 @@ spec:
       operations: ["CREATE", "UPDATE"]
       resources: ["pods"]
   matchImageReferences:
+  - glob: myregistry.example.com/myapp
   - glob: myregistry.example.com/myapp:*
+  - glob: myregistry.example.com/myapp@*
   attestors:
   - name: release
     cosign:
@@ -134,6 +136,8 @@ spec:
       variables.allImages.map(image, verifyImageSignatures(image, [attestors.release])).all(count, count > 0)
     message: The image must be signed by the release workflow.
 ```
+
+All three `glob` entries are needed: Kyverno compares them with the image text exactly as it appears in the Pod. With `myapp:*` alone, an image referenced by digest (`myapp@sha256:…`) or without a tag does not match, and gets in without anyone checking its signature.
 
 Start in `Audit`: that way you see what would have been rejected (third-party images, old unsigned deployments) without breaking anything. When the report comes out clean, switch to `Deny`.
 

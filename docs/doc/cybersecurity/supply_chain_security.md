@@ -1,7 +1,7 @@
 ---
 title: "Supply Chain Security: SBOM, SLSA y Firma de Imágenes"
 description: "Qué lleva cada imagen que despliegas, qué fallos tiene, quién la construyó y si el clúster lo comprueba: Syft, Grype, Cosign y Kyverno."
-updated: 2026-12-14
+updated: 2026-12-31
 tags: ['cybersecurity', 'supply-chain']
 difficulty: intermediate
 estimated_time: 10 min
@@ -114,7 +114,9 @@ spec:
       operations: ["CREATE", "UPDATE"]
       resources: ["pods"]
   matchImageReferences:
+  - glob: myregistry.example.com/myapp
   - glob: myregistry.example.com/myapp:*
+  - glob: myregistry.example.com/myapp@*
   attestors:
   - name: release
     cosign:
@@ -134,6 +136,8 @@ spec:
       variables.allImages.map(image, verifyImageSignatures(image, [attestors.release])).all(count, count > 0)
     message: La imagen tiene que estar firmada por el workflow de release.
 ```
+
+Los tres `glob` hacen falta: Kyverno los compara con el texto de la imagen tal como viene en el Pod. Solo con `myapp:*`, una imagen referenciada por *digest* (`myapp@sha256:…`) o sin etiqueta no casa, y entra sin que nadie mire su firma.
 
 Empieza en `Audit`: así ves qué se habría rechazado (imágenes de terceros, despliegues antiguos sin firmar) sin tirar nada. Cuando el informe salga limpio, pasa a `Deny`.
 
