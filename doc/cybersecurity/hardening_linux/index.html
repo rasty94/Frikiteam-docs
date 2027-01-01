@@ -11084,27 +11084,27 @@ auditctl<span class="w"> </span>-R<span class="w"> </span>/etc/audit/rules.d/har
 systemctl<span class="w"> </span>restart<span class="w"> </span>auditd
 </code></pre></div>
 <h4 id="configurar-logrotate">Configurar logrotate<a class="headerlink" href="#configurar-logrotate" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="c1"># /etc/logrotate.d/rsyslog ya existe: edítalo. Un segundo fichero con las mismas</span>
-<span class="c1"># rutas hace que logrotate rechace la entrada por duplicada. Sin rsyslog (Debian 12</span>
-<span class="c1"># no lo trae por defecto) estos logs no existen: todo va al journal.</span>
+<div class="highlight"><pre><span></span><code># /etc/logrotate.d/rsyslog ya existe: edítalo. Un segundo fichero con las mismas
+# rutas hace que logrotate rechace la entrada por duplicada. Sin rsyslog (Debian 12
+# no lo trae por defecto) estos logs no existen: todo va al journal.
 /var/log/syslog
 /var/log/mail.log
 /var/log/kern.log
 /var/log/auth.log
 /var/log/user.log
 /var/log/cron.log
-<span class="o">{</span>
-<span class="w">    </span>rotate<span class="w"> </span><span class="m">90</span>
-<span class="w">    </span>daily
-<span class="w">    </span>missingok
-<span class="w">    </span>notifempty
-<span class="w">    </span>compress
-<span class="w">    </span>delaycompress
-<span class="w">    </span>sharedscripts
-<span class="w">    </span>postrotate
-<span class="w">        </span>/usr/lib/rsyslog/rsyslog-rotate
-<span class="w">    </span>endscript
-<span class="o">}</span>
+{
+    rotate 90
+    daily
+    missingok
+    notifempty
+    compress
+    delaycompress
+    sharedscripts
+    postrotate
+        /usr/lib/rsyslog/rsyslog-rotate
+    endscript
+}
 </code></pre></div>
 <h4 id="enviar-logs-a-servidor-centralizado">Enviar logs a servidor centralizado<a class="headerlink" href="#enviar-logs-a-servidor-centralizado" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="c1"># /etc/rsyslog.conf</span>
@@ -11180,12 +11180,12 @@ chkrootkit
 </code></pre></div>
 <h3 id="9-proteccion-de-filesystem">9. Protección de Filesystem<a class="headerlink" href="#9-proteccion-de-filesystem" title="Permanent link">&para;</a></h3>
 <h4 id="configurar-particiones-con-opciones-de-montaje-seguras">Configurar particiones con opciones de montaje seguras<a class="headerlink" href="#configurar-particiones-con-opciones-de-montaje-seguras" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="c1"># /etc/fstab (UUID de ejemplo: saca los tuyos con blkid)</span>
-<span class="nv">UUID</span><span class="o">=</span><span class="m">11111111</span>-1111-1111-1111-111111111111<span class="w"> </span>/tmp<span class="w">  </span>ext4<span class="w"> </span>defaults,noexec,nosuid,nodev<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">0</span>
-<span class="nv">UUID</span><span class="o">=</span><span class="m">22222222</span>-2222-2222-2222-222222222222<span class="w"> </span>/var<span class="w">  </span>ext4<span class="w"> </span>defaults,nosuid<span class="w">              </span><span class="m">0</span><span class="w"> </span><span class="m">0</span>
-<span class="nv">UUID</span><span class="o">=</span><span class="m">33333333</span>-3333-3333-3333-333333333333<span class="w"> </span>/home<span class="w"> </span>ext4<span class="w"> </span>defaults,nodev,nosuid<span class="w">        </span><span class="m">0</span><span class="w"> </span><span class="m">0</span>
-
-<span class="c1"># Comprobar el fichero antes de remontar o reiniciar</span>
+<div class="highlight"><pre><span></span><code># /etc/fstab (UUID de ejemplo: saca los tuyos con blkid)
+UUID=11111111-1111-1111-1111-111111111111 /tmp  ext4 defaults,noexec,nosuid,nodev 0 0
+UUID=22222222-2222-2222-2222-222222222222 /var  ext4 defaults,nosuid              0 0
+UUID=33333333-3333-3333-3333-333333333333 /home ext4 defaults,nodev,nosuid        0 0
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># Comprobar el fichero antes de remontar o reiniciar</span>
 findmnt<span class="w"> </span>--verify
 mount<span class="w"> </span>-o<span class="w"> </span>remount<span class="w"> </span>/tmp
 </code></pre></div>
