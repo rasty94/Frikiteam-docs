@@ -286,7 +286,7 @@ systemctl restart auditd
 ```
 
 #### Configurar logrotate
-```bash
+```text
 # /etc/logrotate.d/rsyslog ya existe: edítalo. Un segundo fichero con las mismas
 # rutas hace que logrotate rechace la entrada por duplicada. Sin rsyslog (Debian 12
 # no lo trae por defecto) estos logs no existen: todo va al journal.
@@ -399,12 +399,14 @@ chkrootkit
 ### 9. Protección de Filesystem
 
 #### Configurar particiones con opciones de montaje seguras
-```bash
+```text
 # /etc/fstab (UUID de ejemplo: saca los tuyos con blkid)
 UUID=11111111-1111-1111-1111-111111111111 /tmp  ext4 defaults,noexec,nosuid,nodev 0 0
 UUID=22222222-2222-2222-2222-222222222222 /var  ext4 defaults,nosuid              0 0
 UUID=33333333-3333-3333-3333-333333333333 /home ext4 defaults,nodev,nosuid        0 0
+```
 
+```bash
 # Comprobar el fichero antes de remontar o reiniciar
 findmnt --verify
 mount -o remount /tmp

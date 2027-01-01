@@ -39,7 +39,7 @@ a: 1
 ```
 
 ```bash
-# /etc/ruta.conf
+# /etc/ruta.conf (con un comentario)
 kubectl logs <nombre del pod> -n <ns>
 cat <<EOF >salida
 EOF

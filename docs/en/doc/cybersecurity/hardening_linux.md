@@ -285,7 +285,7 @@ systemctl restart auditd
 ```
 
 #### Configure logrotate
-```bash
+```text
 # /etc/logrotate.d/rsyslog already exists: edit it. A second file with the same
 # paths makes logrotate reject the entry as a duplicate. Without rsyslog (Debian 12
 # does not ship it by default) these logs do not exist: everything goes to the journal.
@@ -398,12 +398,14 @@ chkrootkit
 ### 9. Filesystem Protection
 
 #### Configure partitions with secure mount options
-```bash
+```text
 # /etc/fstab (example UUIDs: get yours with blkid)
 UUID=11111111-1111-1111-1111-111111111111 /tmp  ext4 defaults,noexec,nosuid,nodev 0 0
 UUID=22222222-2222-2222-2222-222222222222 /var  ext4 defaults,nosuid              0 0
 UUID=33333333-3333-3333-3333-333333333333 /home ext4 defaults,nodev,nosuid        0 0
+```
 
+```bash
 # Check the file before remounting or rebooting
 findmnt --verify
 mount -o remount /tmp

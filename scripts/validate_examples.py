@@ -92,8 +92,8 @@ def check_yaml(code):
 
 
 def check_shell(code, shell):
-    # SC1113/SC1128: un `# /ruta/del/fichero` en la primera línea no es un shebang mal escrito.
-    run = subprocess.run(['shellcheck', '--norc', '-S', 'error', '-e', 'SC1113,SC1128', '-s', shell, '-f', 'json', '-'],
+    # SC1113/SC1128/SC2096: un `# /ruta/del/fichero` en la primera línea no es un shebang mal escrito.
+    run = subprocess.run(['shellcheck', '--norc', '-S', 'error', '-e', 'SC1113,SC1128,SC2096', '-s', shell, '-f', 'json', '-'],
                          input=_PLACEHOLDER.sub('HUECO', code), capture_output=True, text=True)
     if run.returncode not in (0, 1):
         sys.exit(f'shellcheck ha fallado: {run.stderr}')
