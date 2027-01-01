@@ -3,7 +3,7 @@ title: "Storage for Databases: PostgreSQL + Ceph"
 description: "Configuring PostgreSQL on Ceph RBD: architecture, I/O tuning, replication and latency bottlenecks for critical databases."
 tags: ['storage', 'ceph', 'databases', 'performance']
 category: Storage
-updated: 2026-12-26
+updated: 2027-01-01
 last_reviewed: 2026-12-26
 difficulty: advanced
 status: published
@@ -207,7 +207,7 @@ GRANT pg_monitor TO ceph_monitor;
 ### Performance Monitoring
 ```bash
 # RBD IOPS
-rbd perf image iostat pg_data/postgres_data
+rbd perf image iostat pg_data   # takes the pool and breaks it down by image
 
 # Ceph latency
 ceph osd perf
@@ -270,7 +270,7 @@ tail -f /var/log/postgresql/postgresql-17-main.log
 #### Slow Performance
 ```bash
 # Check RBD latency
-rbd perf image iostat pg_data/postgres_data --period 10
+rbd perf image iostat pg_data --sort-by write-latency --iterations 10
 
 # Adjust PostgreSQL parameters
 # Increase shared_buffers if memory available

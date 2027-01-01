@@ -2,7 +2,7 @@
 title: "Terraform & OpenTofu - Infraestructura como Código"
 description: "Infraestructura como código con Terraform y OpenTofu: providers, estado remoto, módulos, plan/apply y flujo en equipo."
 tags: ['terraform', 'automation']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: beginner
 estimated_time: 9 min
 category: DevOps
@@ -189,14 +189,6 @@ En las siguientes secciones exploraremos:
 - **Migración:** [opentofu.org/docs/intro/migration](https://opentofu.org/docs/intro/migration)
 
 ### Comunidad
-
-### Videos tutoriales
-
-<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%; height: auto;">
-  <iframe src="https://www.youtube.com/embed/h970ZBgKINM" frameborder="0" allowfullscreen style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></iframe>
-</div>
-
-*Video: Terraform desde cero - Infraestructura como Código completa*
 
 - **Reddit:** [r/terraform](https://www.reddit.com/r/terraform/), [r/opentofu](https://www.reddit.com/r/opentofu/)
 - **Discord:** [discord.gg/hashicorp](https://discord.gg/hashicorp)

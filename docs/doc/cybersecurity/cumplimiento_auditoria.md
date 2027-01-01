@@ -3,7 +3,7 @@ title: "Cumplimiento y Auditoría en DevOps: GDPR, ISO 27001 y OpenSCAP"
 description: "Cómo demostrar cumplimiento con evidencia técnica en vez de con documentos. GDPR e ISO 27001 traducidos a controles de infraestructura, escaneo con OpenSCAP, remediación automática y compliance as code."
 keywords: "gdpr, iso 27001, openscap, oscap, scap security guide, compliance as code, auditd, cis-cat, lynis, evidencia auditoria"
 tags: ['cybersecurity', 'compliance', 'logs', 'devsecops']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 45 min
 category: Ciberseguridad
@@ -533,7 +533,7 @@ LC_TIME=en_US.UTF-8 aureport --start 07/01/2026 --end 07/31/2026 --summary -i \
 !!! warning "auditd local no es evidencia suficiente por sí solo"
     Quien tenga root puede parar el demonio o borrar `/var/log/audit/`. `-e 2` protege las reglas, no los ficheros ya escritos. La evidencia sólida exige que los eventos **salgan de la máquina en tiempo real**.
 
-```bash
+```text
 # /etc/rsyslog.d/60-audit-forward.conf
 # Reenvío a colector remoto con TLS y cola en disco (no perder eventos si cae)
 module(load="imfile")

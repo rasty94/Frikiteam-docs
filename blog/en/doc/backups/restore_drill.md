@@ -1,7 +1,7 @@
 ---
 title: "Your backup runs every night: restore it on another machine and time it"
 description: "A restore rehearsal for a Docker service with PostgreSQL: where to do it, what to check, how long it really takes and what to write down."
-updated: 2026-12-26
+updated: 2027-01-01
 ---
 
 The timer runs every night, the log says it finished fine and the repository grows as much as it should. Now imagine the disk dies tomorrow. Is the repository password anywhere other than that server? Was the `.env` in the backup? Is the dump complete? How long will it take you?
@@ -39,10 +39,10 @@ mkdir -p /srv/simulacro && cd /srv/simulacro
 restic restore latest --target /srv/simulacro --include /srv/app
 
 cd /srv/simulacro/srv/app
-pg_restore --list dumps/app.dump > /dev/null
+pg_restore -f /dev/null dumps/app.dump
 ```
 
-That `--list` only reads the table of contents of the dump. If the file is truncated, you will know in seconds without touching any database. It needs the PostgreSQL client on the machine.
+This reads the whole dump without touching any database: if the file is truncated, it fails. `--list` is not enough, as it only reads the table of contents and accepts a dump cut in half. It needs the PostgreSQL client on the machine.
 
 Now only the database, with an empty volume, and then the roles and the data:
 

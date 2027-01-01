@@ -1,7 +1,7 @@
 ---
 title: "Linux Server Hardening"
 description: "Practical Linux server hardening guide: SSH, users, kernel sysctl, minimal services and continuous auditing."
-updated: 2026-12-31
+updated: 2027-01-01
 last_reviewed: 2026-12-26
 tags: ['cybersecurity', 'linux', 'hardening', 'firewall']
 difficulty: intermediate
@@ -66,7 +66,7 @@ userdel -r irc
 ```
 
 #### Configure strong password policies
-```bash
+```ini
 # /etc/security/pwquality.conf
 minlen = 14
 dcredit = -1
@@ -74,17 +74,22 @@ ucredit = -1
 ocredit = -1
 lcredit = -1
 minclass = 4
+```
 
+```bash
 # Password expiration
 chage -M 90 -m 7 -W 14 admin
 
 # Account lockout after failed attempts (pam_faillock)
 # RHEL/Rocky: with authselect, without editing PAM by hand
 authselect enable-feature with-faillock
-# and in /etc/security/faillock.conf:
+# Debian/Ubuntu: the order of the PAM lines matters; see pam_faillock(8) in References
+```
+
+```ini
+# /etc/security/faillock.conf
 deny = 5
 unlock_time = 900
-# Debian/Ubuntu: the order of the PAM lines matters; see pam_faillock(8) in References
 ```
 
 ### 3. Advanced SSH Hardening
@@ -213,7 +218,7 @@ firewall-cmd --reload
 
 ### 5. Kernel and Sysctl - Complete Configuration
 
-```bash
+```ini
 # /etc/sysctl.conf or /etc/sysctl.d/99-hardening.conf
 
 # IP Forwarding (disable if not a router)
@@ -246,7 +251,9 @@ kernel.randomize_va_space = 2
 # Core dumps of setuid binaries (disable)
 kernel.core_uses_pid = 1
 fs.suid_dumpable = 0
+```
 
+```bash
 # Apply changes
 sysctl --system
 ```
@@ -279,9 +286,15 @@ systemctl restart auditd
 
 #### Configure logrotate
 ```bash
-# /etc/logrotate.d/syslog
+# /etc/logrotate.d/rsyslog already exists: edit it. A second file with the same
+# paths makes logrotate reject the entry as a duplicate. Without rsyslog (Debian 12
+# does not ship it by default) these logs do not exist: everything goes to the journal.
 /var/log/syslog
+/var/log/mail.log
+/var/log/kern.log
 /var/log/auth.log
+/var/log/user.log
+/var/log/cron.log
 {
     rotate 90
     daily
@@ -289,6 +302,7 @@ systemctl restart auditd
     notifempty
     compress
     delaycompress
+    sharedscripts
     postrotate
         /usr/lib/rsyslog/rsyslog-rotate
     endscript
@@ -548,17 +562,22 @@ oscap xccdf generate report scan-results.xml > report.html
 ```bash
 # Install
 apt install fail2ban -y
+```
 
+```ini
 # /etc/fail2ban/jail.local
 [sshd]
 enabled = true
 port = 2222
 filter = sshd
-logpath = /var/log/auth.log
+# Reads the journal: on Debian 12 without rsyslog there is no /var/log/auth.log and fail2ban will not start
+backend = systemd
 maxretry = 3
 bantime = 3600
 findtime = 600
+```
 
+```bash
 systemctl restart fail2ban
 
 # Check bans

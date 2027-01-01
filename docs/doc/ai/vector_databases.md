@@ -1,7 +1,7 @@
 ---
 title: "Vector Databases para IA"
 description: "Introducción práctica a las bases de datos vectoriales para IA: embeddings, índices HNSW/IVF y comparativa de Chroma, Milvus, Weaviate, Pinecone y Qdrant."
-updated: 2026-12-26
+updated: 2027-01-01
 tags: ['ai', 'vector-db']
 difficulty: beginner
 estimated_time: 28 min
@@ -314,61 +314,7 @@ results = client.query_points(
 
 ## Arquitectura en Kubernetes
 
-!!! warning "Orientativo"
-    Este manifiesto es solo ilustrativo: no es un despliegue soportado de Milvus. En Kubernetes Milvus se instala con el Milvus Operator o el chart de Helm oficial, que gestionan etcd, almacenamiento de objetos y mensajería.
-
-
-```yaml
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: milvus-pvc
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 100Gi
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: milvus
-spec:
-  serviceName: milvus
-  replicas: 3
-  selector:
-    matchLabels:
-      app: milvus
-  template:
-    metadata:
-      labels:
-        app: milvus
-    spec:
-      containers:
-      - name: milvus
-        image: milvusdb/milvus:latest
-        ports:
-        - containerPort: 19530
-        volumeMounts:
-        - name: data
-          mountPath: /var/lib/milvus
-        resources:
-          requests:
-            memory: "8Gi"
-            cpu: "4"
-          limits:
-            memory: "16Gi"
-            cpu: "8"
-  volumeClaimTemplates:
-  - metadata:
-      name: data
-    spec:
-      accessModes: ["ReadWriteOnce"]
-      resources:
-        requests:
-          storage: 100Gi
-```
+En Kubernetes, Milvus se instala con el [Milvus Operator](https://milvus.io/docs/install_cluster-milvusoperator.md) o con el [chart de Helm oficial](https://milvus.io/docs/install_cluster-helm.md), que gestionan también etcd, el almacenamiento de objetos y la mensajería. Un `StatefulSet` escrito a mano con la imagen de Milvus no arranca: le faltan esas dependencias y el comando de inicio.
 
 ## Métricas de Rendimiento
 

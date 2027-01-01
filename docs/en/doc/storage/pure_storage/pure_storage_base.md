@@ -3,7 +3,7 @@ title: "Pure Storage — Quick Guide"
 description: "Pure Storage FlashArray in self-hosted infrastructure: tiers, volumes, hosts, snapshots, protection groups, ActiveCluster and CSI for Kubernetes and virtualization."
 keywords: "pure storage, flasharray, purity, ansible, everpure.flasharray, protection group, activecluster, csi, iscsi, multipath, snapshots"
 tags: ['storage', 'pure-storage']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: beginner
 estimated_time: 17 min
 category: Storage
@@ -128,6 +128,7 @@ Volumes are thin by design and the array applies inline deduplication and compre
 
 A FlashArray snapshot costs almost nothing to create and is crash-consistent. For application consistency, quiesce or notify the application first (for example, a `CHECKPOINT` in PostgreSQL or the backup mode of whatever tool you use).
 
+<!-- sin-validar: fragment that uses the *fa alias defined in an earlier block -->
 ```yaml
 # Inside the same task list as the previous playbook
 - name: Manual snapshot with a readable suffix (db-prod.pre-upgrade)

@@ -3,7 +3,7 @@ title: "MeshLLM: distributed LLM inference over a P2P mesh"
 description: "Mesh LLM guide: pool GPUs from several machines into a P2P mesh on iroh and expose a single OpenAI-compatible endpoint at localhost:9337/v1"
 keywords: "meshllm, mesh-llm, distributed llm, p2p, iroh, gpu, inference, openai compatible, skippy"
 tags: ['ai', 'llm', 'high-availability', 'networking', 'gpu']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: advanced
 estimated_time: 19 min
 category: Artificial Intelligence
@@ -23,7 +23,7 @@ Mesh LLM pools GPUs and memory across machines and exposes the result as **one O
 It is open source (Apache-2.0), written mainly in Rust, and built on [iroh](https://www.iroh.computer/) for its peer-to-peer networking layer.
 
 !!! warning "Young project: the API and CLI may change"
-    Mesh LLM was publicly introduced in July 2026 and its own maintainers describe it as *"experimental distributed-systems software"*. The commands, flags and configuration formats in this guide come from the official documentation at review time (2026-12-26, v0.81.0), but they **may change between versions**. Before automating anything, always cross-check `docs/CLI.md` in the official repository.
+    Mesh LLM was publicly introduced in July 2026 and its own maintainers describe it as *"experimental distributed-systems software"*. The commands, flags and configuration formats in this guide come from the official documentation at review time (2026-12-26, v0.81.0), but they **may change between versions**. Before automating anything, always cross-check `mesh/docs/CLI.md` in the official repository.
 
 ## 🎯 The problem it solves
 
@@ -293,8 +293,8 @@ Official sources consulted on 2026-12-26:
 - [Mesh LLM — official site](https://meshllm.cloud/)
 - [Official repository: Mesh-LLM/mesh-llm (Apache-2.0)](https://github.com/Mesh-LLM/mesh-llm)
 - [Mesh LLM: distributed AI computing on iroh — iroh blog](https://www.iroh.computer/blog/mesh-llm)
-- [`docs/CLI.md`](https://github.com/Mesh-LLM/mesh-llm) — full command and flag reference.
-- [`docs/USAGE.md`](https://github.com/Mesh-LLM/mesh-llm/blob/main/docs/USAGE.md) — operational guide.
+- [`mesh/docs/CLI.md`](https://github.com/Mesh-LLM/mesh-llm/blob/main/mesh/docs/CLI.md) — full command and flag reference.
+- [`mesh/docs/USAGE.md`](https://github.com/Mesh-LLM/mesh-llm/blob/main/mesh/docs/USAGE.md) — operational guide.
 - [iroh documentation](https://docs.iroh.computer/)
 
 !!! note "Disambiguation"

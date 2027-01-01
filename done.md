@@ -2,6 +2,15 @@
 
 Registro de tareas completadas y logs de progreso, archivados desde `TODO.md` para mantener ese archivo centrado en lo pendiente.
 
+## 01/01/2027 — Fallos de gravedad media y baja, y ejemplos validados
+
+- Corregidos en ES y EN (y en `blog/` donde se repetían) los ejemplos con fallos de seguridad, backups, Ceph, Kubernetes, HAProxy, Argo CD e IA. Los que más podían dañar: vuelta atrás del cortafuegos, «último recurso» de RBD, `Match Address` en SSH, IPv6 abierto y la auto-remediación con LLM.
+- `fine_tuning_basico`: fuera las clases esqueleto; queda la explicación por fases y el caso completo, intacto.
+- OpenStack: los comentarios detrás de un valor en `cinder.conf` y `nova.conf` formaban parte del valor (comprobado en `oslo.config`). Ahora van en su línea.
+- Nueva validación de ejemplos en la CI (`scripts/validate_examples.py`) y revisión semanal de enlaces externos (`links.yml`). Etiquetas de lenguaje corregidas y cuatro vídeos desaparecidos, retirados.
+- Comprobado: `mkdocs build --strict`, metadatos, sincronía ES/EN, 21 pruebas del generador y validación de ejemplos en los artículos tocados, sin errores. Scripts de nftables en un contenedor, Compose de TheHive y de chatbots arrancados, `sshd -T`, fail2ban y logrotate en Debian 12.
+- Sin probar: Ceph, Kubernetes, vLLM y HAProxy reales, y la vuelta atrás en Rocky con firewalld.
+
 ## Artículos con ejemplos peligrosos (31/12/2026)
 
 - Corregidos en ES y EN: `supply_chain_security` (la política de Kyverno no miraba imágenes por *digest*), `hardening_linux` (puerto SSH con SELinux, fragmento `00-`, playbook y cortafuegos), `despliegue_kubernetes` y `llms_kubernetes` (Ingress solo en `/v1` y con TLS; el chart ya renderiza), `day2` (copia de MariaDB de Kolla) y `postgresql_ha` (tres errores, también en `blog/`).

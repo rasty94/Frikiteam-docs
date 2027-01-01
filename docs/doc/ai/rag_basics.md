@@ -1,7 +1,7 @@
 ---
 title: "RAG - Retrieval-Augmented Generation"
 description: "Cómo funciona RAG (Retrieval-Augmented Generation): embeddings, búsqueda vectorial, chunking e integración práctica con LLMs locales."
-updated: 2026-12-26
+updated: 2027-01-01
 tags: ['ai', 'rag', 'llm', 'vector-db']
 difficulty: intermediate
 estimated_time: 17 min
@@ -231,7 +231,7 @@ services:
   rag-api:
     image: rag-service:latest
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"  # solo en local: la API no tiene autenticación
     environment:
       - OLLAMA_HOST=ollama:11434
       - CHROMA_HOST=chromadb:8000

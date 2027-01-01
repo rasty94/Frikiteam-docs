@@ -3,7 +3,7 @@ title: "Operaciones día 2 en OpenStack: mantenimiento y gestión en producción
 tags: ['openstack', 'monitoring', 'backups']
 description: "Operación diaria de un clúster OpenStack en producción: actualizaciones, copias de seguridad, monitorización, planificación de capacidad y respuesta a incidentes."
 keywords: OpenStack, Day-2, operations, maintenance, upgrades, backups, monitoring, capacity planning, production, ops
-updated: 2026-12-31
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 41 min
 category: Cloud Computing
@@ -436,7 +436,7 @@ calculate_capacity(current_vms=500, growth_rate_monthly=5, months=12)
 
 ### Monitorizar Trends
 
-```bash
+```text
 # Query Prometheus para ver trends de uso
 # Growth de instancias (últimos 30 días)
 delta(openstack_nova_running_vms[30d])
@@ -482,10 +482,14 @@ openstack security group rule list default
 # Eliminar reglas 0.0.0.0/0 innecesarias
 
 # 5. Habilitar audit logging
+```
+```ini
 # Keystone emite notificaciones CADF propias; en /etc/kolla/config/keystone/keystone.conf:
 [oslo_messaging_notifications]
 driver = messagingv2
+```
 
+```bash
 kolla-ansible -i /etc/kolla/multinode reconfigure --tags keystone
 ```
 
@@ -561,7 +565,7 @@ ansible-playbook -i inventory patch-openstack.yml --limit compute01
 
 ### Logs de Auditoría
 
-```bash
+```ini
 # Auditoría CADF de Keystone (no existe una sección [audit] en keystone.conf)
 # /etc/kolla/config/keystone/keystone.conf
 [DEFAULT]

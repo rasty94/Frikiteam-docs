@@ -3,7 +3,7 @@ title: "HAProxy"
 description: "Load balancing and reverse proxying with HAProxy: frontends, backends, TLS, health checks, ACLs, and production logging."
 tags: ['networking', 'high-availability']
 category: Networking
-updated: 2026-12-26
+updated: 2027-01-01
 last_reviewed: 2026-12-26
 difficulty: beginner
 status: published
@@ -115,7 +115,7 @@ sudo sh -c 'umask 077; cat /etc/letsencrypt/live/your-domain/fullchain.pem \
 ```cfg
 frontend https-in
   bind *:443 ssl crt /etc/haproxy/certs/your-domain.pem alpn h2,http/1.1
-  http-response set-header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+  http-response set-header Strict-Transport-Security "max-age=31536000; includeSubDomains"
   redirect scheme https code 301 if !{ ssl_fc }
   default_backend app
 ```
@@ -204,7 +204,7 @@ backend app
 ```cfg
 frontend https-in
   bind *:443 ssl crt /etc/haproxy/certs/your-domain.pem alpn h2,http/1.1
-  http-response set-header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+  http-response set-header Strict-Transport-Security "max-age=31536000; includeSubDomains"
   http-response set-header X-Content-Type-Options "nosniff"
   http-response set-header X-Frame-Options "SAMEORIGIN"
   http-response set-header Referrer-Policy "no-referrer-when-downgrade"
@@ -213,10 +213,12 @@ frontend https-in
 
 backend app
   http-request set-header X-Forwarded-Proto https if { ssl_fc }
-  http-request add-header X-Forwarded-Proto http if !{ ssl_fc }
+  http-request set-header X-Forwarded-Proto http if !{ ssl_fc }
   http-request set-header X-Forwarded-For %[src]
   http-request set-header X-Forwarded-Host %[req.hdr(Host)]
 ```
+
+Do not add `preload` to HSTS lightly: once the domain is on the browsers' preload list, removing it takes months and is hard to undo.
 
 ### Rate Limiting
 

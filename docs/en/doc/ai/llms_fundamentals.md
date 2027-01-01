@@ -4,7 +4,7 @@ description: "Fundamental concepts of LLMs, transformer architecture, difference
 keywords: "llms, transformers, openai, anthropic, meta, mistral, devops, ai"
 tags: ['ai', 'llm', 'devops']
 category: Artificial Intelligence
-updated: 2026-12-26
+updated: 2027-01-01
 last_reviewed: 2026-12-26
 difficulty: beginner
 status: published
@@ -133,7 +133,7 @@ ollama run llama3.2
 ## ⚡ Performance Considerations
 
 ### Hardware Requirements
-- **Basic CPU**: 4-8 GB RAM, small models (7B parameters)
+- **CPU only**: at least 8 GB of RAM for a quantized 7B model; with 4 GB, 1B to 3B models
 - **Recommended GPU**: NVIDIA with 8GB+ VRAM for medium models
 - **Production**: Multiple GPUs for distributed inference
 

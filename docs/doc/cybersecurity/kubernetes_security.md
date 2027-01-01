@@ -1,7 +1,7 @@
 ---
 title: "Seguridad en Kubernetes"
 description: "Guía práctica para asegurar un clúster Kubernetes: RBAC, Network Policies, Pod Security Standards y admission controllers."
-updated: 2026-12-26
+updated: 2027-01-01
 tags: ['cybersecurity', 'kubernetes', 'rbac', 'hardening']
 difficulty: intermediate
 estimated_time: 33 min
@@ -105,8 +105,9 @@ metadata:
   namespace: production
   name: myapp-role
 rules:
+# Sin Secrets: list y watch también leen su contenido. Si hace falta uno, usa resourceNames.
 - apiGroups: [""]
-  resources: ["configmaps", "secrets"]
+  resources: ["configmaps"]
   verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -327,6 +328,7 @@ spec:
         kind: K8sRequiredLabels
       validation:
         openAPIV3Schema:
+          type: object
           properties:
             labels:
               type: array
@@ -462,6 +464,9 @@ on: [push]
 jobs:
   scan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@v7
       - name: Build image

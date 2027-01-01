@@ -3,7 +3,7 @@ title: "Incident Response: a practical playbook with TheHive and MISP"
 description: "What to do once the alert has already fired. The NIST SP 800-61 lifecycle grounded in real infrastructure: evidence preservation, Kubernetes containment, case management with TheHive, threat intel with MISP and blameless post-mortems."
 keywords: "incident response, thehive, misp, cortex, nist 800-61, forensics, memory dump, chain of custody, post-mortem, kubernetes, ioc"
 tags: ['cybersecurity', 'incident-response', 'siem', 'forensics', 'kubernetes']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: advanced
 estimated_time: 47 min
 category: Cybersecurity
@@ -301,13 +301,13 @@ It is not open source: the [Community Edition is free](https://docs.strangebee.c
 # docker-compose.yml — TheHive 5 with Cassandra and Elasticsearch
 services:
   cassandra:
-    image: cassandra:4.1
+    image: cassandra:4.1.12
     environment: [CASSANDRA_CLUSTER_NAME=thehive]
     volumes: [cassandra-data:/var/lib/cassandra]
     restart: unless-stopped
 
   elasticsearch:
-    image: elasticsearch:8.14.3
+    image: elasticsearch:9.5.9
     environment:
       - discovery.type=single-node
       - xpack.security.enabled=false
@@ -318,14 +318,14 @@ services:
     restart: unless-stopped
 
   thehive:
-    image: strangebee/thehive:5.3
+    image: strangebee/thehive:5.8.4
     depends_on: [cassandra, elasticsearch]
     ports: ["9000:9000"]
     environment: [JVM_OPTS=-Xms2g -Xmx2g]
     command: [--secret, "REPLACE_THIS_WITH_A_LONG_RANDOM_SECRET",
               --cql-hostnames, cassandra,
               --index-backend, elasticsearch, --es-hostnames, elasticsearch]
-    volumes: [thehive-data:/opt/thp/thehive/data]
+    volumes: [thehive-data:/data]
     restart: unless-stopped
 
 volumes: {cassandra-data: , es-data: , thehive-data: }
@@ -334,7 +334,10 @@ volumes: {cassandra-data: , es-data: , thehive-data: }
 !!! warning "This is not a production configuration"
     No TLS, no Elasticsearch authentication and a plaintext secret in the compose file. For production: TLS terminated at a reverse proxy, the secret pulled from your secrets manager and **verified backups** of Cassandra. A TheHive you lose takes your entire incident history with it.
 
-    *The three image tags (`strangebee/thehive:5.3`, `cassandra:4.1`, `elasticsearch:8.14.3`) were checked against the registries on 2026-09-03 and do exist. Treat the compose as a starting point.*
+    *Versions chosen on 2027-01-01 from the [TheHive compatibility matrix](https://docs.strangebee.com/thehive/installation/software-requirements/) (5.8 supports Cassandra 4.0-4.1 and Elasticsearch 7.11-9.5) and its [maintenance calendar](https://docs.strangebee.com/thehive/installation/release-and-maintenance-policy/) (the 5.8 branch, at least until 14 September 2027). This compose started that day on an arm64 machine, with smaller JVM heaps. If you add Cortex 4, it needs its own Elasticsearch 8.x.*
+
+!!! danger "If you already run the previous version of this compose"
+    It mounted the volume at `/opt/thp/thehive/data`, but TheHive stores attachments in `/data/files`, inside the container. **Before recreating it**, copy them with `docker compose cp thehive:/data/files ./attachments-copy` and put them back afterwards. Also, Elasticsearch does not jump from 8.14 to 9.x: go through 8.19 first, and follow the [upgrade guide from 5.x](https://docs.strangebee.com/thehive/installation/upgrade-from-5.x/) with a backup in hand.
 
 ### The model: cases, tasks, observables
 
@@ -606,7 +609,11 @@ find /etc/cron* /var/spool/cron -mtime -7 -ls
 last -F | head -40
 
 # 6. Scope: did they reach other hosts from this one?
-grep -h 'Accepted' /var/log/auth.log* | awk '{print $9, $11}' | sort -u
+# The evidence is on the destinations: run this ON EVERY server it could reach
+journalctl -t sshd -t sshd-session --since "-30 days" | grep 'Accepted .* from <ip_of_this_host> '
+# And on this host, traces of outbound connections (the attacker may have wiped them)
+ss -tnp state established '( dport = :22 )'
+grep -HnE '\b(ssh|scp|sftp|rsync)\b' /root/.*_history /home/*/.*_history
 ```
 
 **Severity**: SEV2 minimum. SEV1 if the access had root privileges or if there is evidence of lateral movement.

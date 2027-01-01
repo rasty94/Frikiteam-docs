@@ -4,7 +4,7 @@ title: "Introducción a Large Language Models (LLMs)"
 description: "Conceptos fundamentales de LLMs, arquitectura transformers, diferencias entre modelos open-source vs proprietary y aplicaciones en DevOps"
 keywords: "llms, transformers, openai, anthropic, meta, mistral, devops, ia"
 tags: ['ai', 'llm', 'devops']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: beginner
 estimated_time: 5 min
 category: Inteligencia Artificial
@@ -135,7 +135,7 @@ ollama run llama3.2
 ## ⚡ Consideraciones de rendimiento
 
 ### Requisitos de hardware
-- **CPU básica**: 4-8 GB RAM, modelos pequeños (7B parámetros)
+- **Solo CPU**: 8 GB de RAM como mínimo para un modelo de 7B cuantizado; con 4 GB, modelos de 1B a 3B
 - **GPU recomendada**: NVIDIA con 8GB+ VRAM para modelos medianos
 - **Producción**: Múltiples GPUs para inferencia distribuida
 

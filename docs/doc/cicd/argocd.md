@@ -3,7 +3,7 @@ title: "Cloud-native: GitOps con ArgoCD"
 description: "GitOps declarativo para Kubernetes con ArgoCD: instalación, estructura de repositorio, Applications, sincronización, RBAC y resolución de problemas."
 keywords: "argocd, gitops, kubernetes, ci-cd, kustomize, helm, sincronización, rbac"
 tags: ['ci-cd', 'gitops', 'argocd', 'kubernetes']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: beginner
 estimated_time: 9 min
 category: DevOps
@@ -207,7 +207,7 @@ GitHub → Settings → Webhooks → Add webhook:
 | App atascada en "Syncing" | Problemas de red o despliegues grandes | Revisa los logs de `argocd-application-controller` |
 | "Repository not accessible" | Falta la clave SSH o las credenciales | Registra el repo con clave SSH en la UI |
 | Los recursos no sincronizan | Path incorrecto o falta el namespace | Verifica el path de Git y el namespace en el spec |
-| Drift detectado constantemente | Auto-sync desactivado | Activa `selfHeal: true` |
+| Drift detectado constantemente | Un controlador cambia un campo (p. ej. las réplicas con un HPA) | Declara ese campo en `ignoreDifferences`. `selfHeal` no sirve: revierte a Git y el controlador lo vuelve a cambiar |
 
 ## Configuración Avanzada
 

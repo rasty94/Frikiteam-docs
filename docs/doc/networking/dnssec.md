@@ -2,7 +2,7 @@
 title: DNSSEC
 tags: ['networking', 'cybersecurity', 'encryption']
 description: Introducción a la firma criptográfica de zonas DNS para evitar envenenamiento de caché.
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 12 min
 category: Redes
@@ -77,7 +77,7 @@ DNSSEC resuelve estos problemas mediante criptografía de clave pública.
 
 Con BIND 9.16 o posterior la firma se declara con [`dnssec-policy`](https://bind9.readthedocs.io/en/latest/dnssec-guide.html): `named` genera las claves, firma y renueva las firmas solo.
 
-```bind
+```text
 zone "example.com" {
     type primary;
     file "/var/lib/bind/db.example.com";
@@ -108,7 +108,7 @@ La validación la hace el resolutor, no `resolv.conf`: apuntar a un resolutor qu
 
 #### En BIND
 
-```bind
+```text
 options {
     dnssec-validation auto;
 };
@@ -116,7 +116,7 @@ options {
 
 #### En Unbound
 
-```unbound
+```text
 server:
     auto-trust-anchor-file: "/var/lib/unbound/root.key"
 ```
@@ -142,7 +142,7 @@ dig example.com A +dnssec
 - **Ventaja:** Simple y eficiente
 - **Desventaja:** Permite enumeración de zona
 
-```
+```text
 www.example.com. NSEC mail.example.com. A RRSIG NSEC
 ```
 
@@ -152,12 +152,12 @@ www.example.com. NSEC mail.example.com. A RRSIG NSEC
 - **Ventaja:** Previene enumeración de zona
 - **Desventaja:** Más complejo y overhead
 
-```
+```text
 7P5G3N8A1E8B4C2D6F9H0J5K.example.com. NSEC3 1 0 0 - L8R4M6N2P0Q5S7T9V1W3X5Y7Z
 ```
 
 ### Configuración NSEC3
-```bash
+```text
 # En BIND se activa dentro de una dnssec-policy propia
 # (sin sal y sin iteraciones, como pide el RFC 9276)
 dnssec-policy "con-nsec3" {

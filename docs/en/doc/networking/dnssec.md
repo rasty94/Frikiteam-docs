@@ -2,7 +2,7 @@
 title: DNSSEC
 tags: ['networking', 'cybersecurity', 'encryption']
 description: DNS Security Extensions to authenticate DNS data, avoid cache poisoning, and prove non-existence.
-updated: 2026-12-26
+updated: 2027-01-01
 last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
@@ -58,7 +58,7 @@ DNSSEC solves this with public-key cryptography.
 
 With BIND 9.16 or later, signing is declared with [`dnssec-policy`](https://bind9.readthedocs.io/en/latest/dnssec-guide.html): `named` generates the keys, signs and refreshes the signatures on its own.
 
-```bind
+```text
 zone "example.com" {
     type primary;
     file "/var/lib/bind/db.example.com";
@@ -89,7 +89,7 @@ The resolver validates, not `resolv.conf`: pointing at a validating resolver onl
 
 #### In BIND
 
-```bind
+```text
 options {
     dnssec-validation auto;
 };
@@ -97,7 +97,7 @@ options {
 
 #### In Unbound
 
-```unbound
+```text
 server:
     auto-trust-anchor-file: "/var/lib/unbound/root.key"
 ```

@@ -3,7 +3,7 @@ title: "Proxmox VE Complete Guide: Enterprise Virtualization Platform"
 tags: ['proxmox', 'virtualization', 'containers', 'backups']
 description: "Comprehensive guide to Proxmox Virtual Environment. Learn KVM virtualization, LXC containers, clustering, storage, networking, backup, and management tools for enterprise-grade virtualization."
 keywords: Proxmox VE, virtualization, KVM, QEMU, LXC containers, clustering, high availability, backup, storage, networking, enterprise, open source, Debian, virtual machines, containers
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: beginner
 estimated_time: 28 min
 category: Virtualización
@@ -108,7 +108,7 @@ Guía oficial: [Install Proxmox VE on Debian 13 Trixie](https://pve.proxmox.com/
 
 ### Acceso a la Interfaz Web
 
-```bash
+```text
 # URL de acceso
 https://IP-DEL-SERVIDOR:8006
 
@@ -511,15 +511,7 @@ docker compose run --rm pvetui
 - Navegar con Alt+1 (Nodos), Alt+2 (Guests), Alt+3 (Tareas)
 - Usar 'm' para menús de acciones, 's' para SSH, 'v' para VNC
 
-## Vídeos
-
-### Videos tutoriales
-
-<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%; height: auto;">
-  <iframe src="https://www.youtube.com/embed/7qRAqUzgQXI" frameborder="0" allowfullscreen style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></iframe>
-</div>
-
-*Video: Proxmox VE desde cero - Instalación y configuración completa*
+## Enlaces
 
 - **Documentación oficial**: https://pve.proxmox.com/pve-docs/
 - **Wiki de Proxmox**: https://pve.proxmox.com/wiki/Main_Page

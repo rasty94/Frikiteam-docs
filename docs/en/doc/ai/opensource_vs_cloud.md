@@ -3,7 +3,7 @@ title: "Open-source vs cloud LLMs: cost, latency, privacy and control"
 description: "A practical analysis of when to use a local LLM and when to use a cloud API: real cost formula, TTFT versus tokens/s, legal privacy requirements, model versioning and a multi-server fallback architecture once used by this repository"
 keywords: "llm local, llm cloud, open source llm, coste inferencia, ttft, latencia, privacidad, fallback, vllm, ollama"
 tags: ['ai', 'llm', 'devops', 'cost', 'compliance', 'high-availability']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 39 min
 category: Artificial Intelligence
@@ -346,7 +346,10 @@ def resolver_servidor(interactivo=True):
         if not servidor_disponible(srv):
             print(f"  Aviso: {srv['url']} no responde.")
             continue
-        if es_ultimo_local and i > 0 and interactivo and sys.stdin.isatty():
+        if es_ultimo_local and i > 0:
+            if not (interactivo and sys.stdin.isatty()):
+                print('  No terminal to ask in: not running locally.')
+                return None
             if input('  ¿Ejecutar en local? (S/n): ').strip().lower() in ('n', 'no'):
                 return None
         return srv

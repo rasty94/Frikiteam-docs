@@ -3,7 +3,7 @@ title: "Evaluación y Testing de Modelos LLM"
 description: "Guía completa para evaluar rendimiento de LLMs: benchmarks MMLU, HellaSwag, métricas BLEU/ROUGE, testing de latencia y herramientas de evaluación"
 keywords: "llm evaluation, benchmarks, mmlu, hellaswag, bleu, rouge, latency testing"
 tags: ['ai', 'llm', 'evaluation', 'benchmarks', 'testing']
-updated: 2026-12-27
+updated: 2027-01-01
 difficulty: beginner
 estimated_time: 17 min
 category: Inteligencia Artificial
@@ -90,36 +90,22 @@ echo "Latencia: ${LATENCY}s"
 
 #### Throughput (tokens/segundo)
 ```python
-import json
-import time
 import requests
 
 def measure_throughput(model, prompt, max_tokens=100):
-    start_time = time.time()
-
-    response = requests.post('http://localhost:11434/api/generate',
+    data = requests.post('http://localhost:11434/api/generate',
         json={
             'model': model,
             'prompt': prompt,
-            'options': {'num_predict': max_tokens}
-        },
-        stream=True
-    )
+            'options': {'num_predict': max_tokens},
+            'stream': False
+        }
+    ).json()
 
-    tokens_generated = 0
-    for line in response.iter_lines():
-        if line:
-            data = json.loads(line.decode('utf-8'))
-            if 'response' in data:
-                tokens_generated += 1
-            if data.get('done', False):
-                break
+    # Ollama cuenta los tokens generados y el tiempo que tardó (en nanosegundos)
+    throughput = data['eval_count'] / data['eval_duration'] * 1e9
 
-    end_time = time.time()
-    total_time = end_time - start_time
-    throughput = tokens_generated / total_time
-
-    return throughput, total_time
+    return throughput, data['total_duration'] / 1e9
 
 # Uso
 throughput, time_taken = measure_throughput('gemma3:4b', 'Escribe un poema corto')
@@ -180,12 +166,14 @@ ollama run gemma3:4b "Lee este documento largo... [documento de 10 páginas]"
 
 ### BLEU Score (para traducción)
 ```python
-from nltk.translate.bleu_score import sentence_bleu
+from nltk.translate.bleu_score import sentence_bleu, SmoothingFunction
 
 reference = [['La', 'casa', 'es', 'roja']]
 candidate = ['La', 'casa', 'está', 'roja']
 
-score = sentence_bleu(reference, candidate)
+# Sin suavizado, una frase corta sin ningún 4-grama en común da casi 0
+score = sentence_bleu(reference, candidate,
+                      smoothing_function=SmoothingFunction().method1)
 print(f"BLEU Score: {score}")
 ```
 

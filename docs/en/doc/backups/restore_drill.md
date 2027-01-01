@@ -3,7 +3,7 @@ title: "Restore drill: proving the backup comes back"
 description: "Planning and running a restore drill in a homelab: realistic RPO and RTO, what to restore, an isolated machine, restic check, borg check and PBS verification, PostgreSQL from a dump or a hot file copy, timing it, logging the drill and automating part of it with a systemd timer."
 keywords: "restore drill, restore test, backup, restic check, read-data-subset, borg check, PBS, qmrestore, pg_restore, RTO, RPO, systemd timer"
 tags: ['backups', 'best-practices', 'proxmox', 'troubleshooting']
-updated: 2026-11-25
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 27 min
 category: Backups
@@ -158,7 +158,7 @@ mkdir -p /srv/drill && cd /srv/drill
 restic restore latest --target /srv/drill --include /srv/app
 
 cd /srv/drill/srv/app
-pg_restore --list dumps/app.dump > /dev/null   # reads the whole dump table of contents, restores nothing
+pg_restore -f /dev/null dumps/app.dump         # reads the whole dump, restores nothing
 
 docker compose up -d db                        # only the database, with an empty volume
 docker compose exec -T db psql -U myuser -d postgres < dumps/globals.sql
@@ -166,7 +166,7 @@ docker compose exec -T db createdb -U myuser app
 docker compose exec -T db pg_restore -U myuser -d app --exit-on-error --no-owner < dumps/app.dump
 ```
 
-`pg_restore --list` reads the dump's table of contents: if the file is truncated or corrupt, it fails in seconds without touching any database. `--exit-on-error` stops the restore at the first error instead of carrying on and leaving a half-restored database that looks fine. For large databases, `pg_restore -j` restores in parallel, but it needs to read the dump from a file (not from standard input), so you have to copy it into the container or mount it.
+`pg_restore -f /dev/null` reads the whole dump without touching any database: if the file is truncated, it fails. `--list` is not enough, because it only reads the table of contents, which sits at the start, and accepts a dump cut in half. `--exit-on-error` stops the restore at the first error instead of carrying on and leaving a half-restored database that looks fine. For large databases, `pg_restore -j` restores in parallel, but it needs to read the dump from a file (not from standard input), so you have to copy it into the container or mount it.
 
 With the database restored, start the rest and check it the way a user would:
 
@@ -273,7 +273,7 @@ trap 'rm -rf "$work"' EXIT
 
 restic check --read-data-subset=5%
 restic restore latest --target "$work" --include /srv/app/dumps --verify
-pg_restore --list "$work/srv/app/dumps/app.dump" > /dev/null
+pg_restore -f /dev/null "$work/srv/app/dumps/app.dump"
 curl -fsS -m 10 "$PING_URL" > /dev/null     # tells the monitor it finished fine
 ```
 

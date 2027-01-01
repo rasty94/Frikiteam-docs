@@ -7,7 +7,7 @@ estimated_time: 42 min
 category: Inteligencia Artificial
 status: published
 prerequisites: ["ollama_basics", "model_optimization"]
-updated: 2026-12-26
+updated: 2027-01-01
 last_reviewed: 2026-12-26
 ---
 
@@ -80,6 +80,7 @@ import os
 app = FastAPI(title="Local Chatbot API")
 
 class ChatRequest(BaseModel):
+    user_id: str  # identifica al usuario: de él depende la memoria
     message: str
     context: str = ""
     temperature: float = 0.7
@@ -127,6 +128,7 @@ import requests
 
 def test_chatbot():
     response = requests.post("http://localhost:8000/chat", json={
+        "user_id": "test",
         "message": "¿Cuál es la capital de Francia?",
         "context": "Pregunta sobre geografía básica"
     })
@@ -193,6 +195,7 @@ def process_message(event_data):
     # Llamar a la API del chatbot
     try:
         response = requests.post("http://localhost:8000/chat", json={
+            "user_id": f"slack:{user}",
             "message": text,
             "context": f"Mensaje de usuario Slack: {user}"
         })
@@ -305,6 +308,7 @@ async def on_message(message):
             try:
                 # Llamar a la API del chatbot
                 response = requests.post(CHATBOT_API_URL, json={
+                    "user_id": f"discord:{message.author.id}",
                     "message": message.content,
                     "context": f"Usuario Discord: {message.author.name}"
                 }, timeout=30)
@@ -403,6 +407,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
         # Llamar a la API del chatbot
         response = requests.post(CHATBOT_API_URL, json={
+            "user_id": f"telegram:{update.effective_user.id}",
             "message": user_message,
             "context": f"Usuario Telegram: {user_name}"
         }, timeout=30)
@@ -459,17 +464,25 @@ class ConversationMemory:
     def get_context(self) -> str:
         return "\n".join([f"{msg['role']}: {msg['content']}" for msg in self.messages])
 
-# Uso en el chatbot
-memory = ConversationMemory()
+# En main.py, junto a la API anterior
+from collections import defaultdict
 
+memories = defaultdict(ConversationMemory)  # una conversación por usuario: con una sola, unos leen lo de otros
+
+# Sustituye al endpoint /chat anterior (borra aquel: FastAPI se queda con el primero)
 @app.post("/chat")
-async def chat_with_memory(request: ChatRequest):
+async def chat(request: ChatRequest):
+    memory = memories[request.user_id]
     memory.add_message("user", request.message)
 
-    context = memory.get_context()
-    prompt = f"{context}\nAssistant:"
-
-    # ... resto del código ...
+    response = requests.post(OLLAMA_URL, json={
+        "model": "llama3.2",
+        "prompt": f"{memory.get_context()}\nassistant:",
+        "options": {"temperature": request.temperature},
+        "stream": False
+    })
+    response.raise_for_status()
+    bot_response = response.json()["response"].strip()
 
     memory.add_message("assistant", bot_response)
     return {"response": bot_response}
@@ -612,6 +625,20 @@ async def get_metrics():
 
 ### Docker Compose Completo
 
+La imagen de la API necesita su propio Dockerfile, `Dockerfile.api`, junto a `main.py` (la API del apartado 2, con el endpoint con memoria). Dentro del contenedor escucha en `0.0.0.0`; en el host solo se publica en `127.0.0.1`, porque la API no tiene autenticación y el `user_id` lo pone quien llama.
+
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN pip install fastapi uvicorn requests
+
+COPY main.py .
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
+
 ```yaml
 services:
   ollama:
@@ -621,7 +648,9 @@ services:
     restart: unless-stopped
 
   chatbot-api:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.api
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -638,6 +667,12 @@ volumes:
   ollama_data:
 ```
 
+Arranca con `docker compose up -d --build` y descarga el modelo dentro del contenedor de Ollama:
+
+```bash
+docker compose exec ollama ollama pull llama3.2
+```
+
 ### Configuración de Producción
 
 ```bash
@@ -648,7 +683,8 @@ export REDIS_URL=redis://localhost:6379
 export LOG_LEVEL=INFO
 
 # Ejecutar con Gunicorn
-gunicorn -w 4 -k uvicorn.workers.UvicornWorker main:app --bind 127.0.0.1:8000
+# Un solo worker: la memoria vive en el proceso y con varios se repartiría
+gunicorn -w 1 -k uvicorn.workers.UvicornWorker main:app --bind 127.0.0.1:8000
 ```
 
 ## ⚠️ Consideraciones de Seguridad

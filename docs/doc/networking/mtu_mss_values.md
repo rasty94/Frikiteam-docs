@@ -2,7 +2,7 @@
 title: MTU/MSS Values
 tags: ['networking', 'performance', 'troubleshooting']
 description: Valores típicos de Maximum Transmission Unit para diferentes medios (Ethernet, PPPoE, Jumbo Frames).
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 15 min
 category: Redes
@@ -136,14 +136,18 @@ ip addr show dev eth0
 ```bash
 # Temporal
 ip link set dev eth0 mtu 9000
+```
 
+```text
 # Permanente (Ubuntu/Debian)
 # /etc/network/interfaces
 iface eth0 inet static
     address 192.168.1.100
     netmask 255.255.255.0
     mtu 9000
+```
 
+```ini
 # Permanente (systemd-networkd)
 # /etc/systemd/network/10-eth0.network
 [Match]

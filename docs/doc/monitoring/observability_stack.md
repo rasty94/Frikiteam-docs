@@ -3,7 +3,7 @@ title: "Stack Completo de Observabilidad"
 description: "Guía completa para implementar un sistema de observabilidad moderno con Prometheus, Grafana, Loki, Tempo, Jaeger y OpenTelemetry en entornos Kubernetes y cloud"
 keywords: "observability, prometheus, grafana, loki, tempo, jaeger, opentelemetry, kubernetes, monitoring, alerting"
 tags: ['monitoring', 'observability', 'prometheus', 'grafana', 'loki']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: advanced
 estimated_time: 81 min
 category: Monitoreo
@@ -220,7 +220,7 @@ helm install opentelemetry-collector open-telemetry/opentelemetry-collector \
 kubectl port-forward -n observability svc/prometheus-kube-prometheus-prometheus 9090:9090
 
 # Exponer Grafana
-kubectl port-forward -n observability svc/prometheus-grafana 3000:3000
+kubectl port-forward -n observability svc/prometheus-grafana 3000:80
 
 # Exponer Jaeger UI
 kubectl port-forward -n observability svc/jaeger 16686:16686

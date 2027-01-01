@@ -3,7 +3,7 @@ title: "Firewall and Network Security"
 description: "Configuring Linux firewalls (UFW, iptables, nftables) and intrusion detection with Suricata and Zeek on servers and containers."
 tags: ['cybersecurity', 'firewall', 'networking', 'siem']
 
-updated: 2026-12-26
+updated: 2027-01-01
 last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Cybersecurity
@@ -88,6 +88,16 @@ sudo iptables -P INPUT DROP
 sudo iptables -P FORWARD DROP
 sudo iptables -P OUTPUT ACCEPT
 
+# IPv6 is separate: without these rules, everything stays open over IPv6
+sudo ip6tables -A INPUT -i lo -j ACCEPT
+sudo ip6tables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+sudo ip6tables -A INPUT -p ipv6-icmp -j ACCEPT   # without ICMPv6, IPv6 stops working
+sudo ip6tables -A INPUT -p udp -s fe80::/10 --dport 546 -j ACCEPT   # DHCPv6
+sudo ip6tables -A INPUT -p tcp --dport 22 -j ACCEPT
+sudo ip6tables -P INPUT DROP
+sudo ip6tables -P FORWARD DROP
+sudo ip6tables -P OUTPUT ACCEPT
+
 # Save rules
 sudo apt install iptables-persistent
 sudo netfilter-persistent save
@@ -150,7 +160,7 @@ rule-files:
 
 #### Custom Rules
 
-```bash
+```text
 # custom.rules file
 alert tcp any any -> $HOME_NET 22 (msg:"SSH connection attempt"; sid:1000001; rev:1;)
 ```

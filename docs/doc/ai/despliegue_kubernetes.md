@@ -7,7 +7,7 @@ difficulty: advanced
 estimated_time: 45 minutos
 category: Inteligencia Artificial
 prerequisites: [ollama_basics, model_evaluation, fine_tuning_basico]
-updated: 2026-12-31
+updated: 2027-01-01
 last_reviewed: 2026-12-26
 ---
 
@@ -240,7 +240,34 @@ spec:
 
 ### Configuración de Métricas
 
-Las métricas de vLLM no llegan al HPA por metrics-server, que solo da CPU y memoria. Hace falta Prometheus recogiendo `/metrics` y [prometheus-adapter](https://github.com/kubernetes-sigs/prometheus-adapter) publicándolas en la API de métricas personalizadas, con estos mismos nombres.
+Las métricas de vLLM no llegan al HPA por metrics-server, que solo da CPU y memoria. Hace falta Prometheus recogiendo `/metrics` (el `ServiceMonitor` de [Monitoreo y Observabilidad](#monitoreo-y-observabilidad)) y [prometheus-adapter](https://github.com/kubernetes-sigs/prometheus-adapter) publicándolas en la API de métricas personalizadas. vLLM las llama `vllm:...`; esta regla las publica como `vllm_...`, que es el nombre que usan los HPA:
+
+```yaml
+# prometheus-adapter-values.yaml (chart prometheus-community/prometheus-adapter)
+prometheus:
+  url: http://prometheus-operated.monitoring.svc  # ajusta al Service de tu Prometheus
+  port: 9090
+rules:
+  custom:
+  - seriesQuery: '{__name__=~"^vllm:(num_requests_waiting|kv_cache_usage_perc)$",namespace!="",pod!=""}'
+    resources:
+      overrides:
+        namespace: {resource: "namespace"}
+        pod: {resource: "pod"}
+    name:
+      matches: "^vllm:(.*)$"
+      as: "vllm_${1}"
+    metricsQuery: 'sum(<<.Series>>{<<.LabelMatchers>>}) by (<<.GroupBy>>)'  # con un engine por pod, la suma es su valor
+```
+
+```bash
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm upgrade --install prometheus-adapter prometheus-community/prometheus-adapter \
+  -n monitoring -f prometheus-adapter-values.yaml
+
+# Comprueba que las métricas aparecen
+kubectl get --raw /apis/custom.metrics.k8s.io/v1beta1 | grep -o 'pods/vllm_[a-z_]*'
+```
 
 ### HPA para vLLM
 
@@ -264,7 +291,7 @@ spec:
   - type: Pods
     pods:
       metric:
-        name: vllm:num_requests_waiting
+        name: vllm_num_requests_waiting
       target:
         type: AverageValue
         averageValue: "5"
@@ -273,7 +300,7 @@ spec:
   - type: Pods
     pods:
       metric:
-        name: vllm:kv_cache_usage_perc
+        name: vllm_kv_cache_usage_perc
       target:
         type: AverageValue
         averageValue: "900m"   # 0.9 = 90%
@@ -293,42 +320,46 @@ spec:
 
 ## 🔧 Optimizaciones Avanzadas
 
-### 1. Model Caching y Warm-up
+### 1. Caché del modelo
+
+Sin un volumen, cada pod nuevo vuelve a descargar los pesos. Un volumen persistente montado como `HF_HOME` hace que se descarguen una vez; se añade al Deployment anterior con un parche, sin cambiar la imagen:
 
 ```yaml
-# vllm-deployment-optimized.yaml
-apiVersion: apps/v1
-kind: Deployment
+# vllm-model-cache.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
 metadata:
-  name: vllm-deployment-optimized
+  name: vllm-model-cache
   namespace: vllm-system
+spec:
+  accessModes: ["ReadWriteMany"]  # RWX para que lo compartan réplicas en distintos nodos (CephFS, NFS...)
+  resources:
+    requests:
+      storage: 20Gi
+```
+
+```yaml
+# vllm-cache-patch.yaml
 spec:
   template:
     spec:
-      initContainers:
-      - name: model-cache
-        image: vllm/vllm-openai:v0.36.0
-        command: ["/bin/sh", "-c"]
-        args:
-        - hf download Qwen/Qwen3-0.6B
-        env:
-        - name: HF_HOME
-          value: /tmp/models
-        volumeMounts:
-        - name: model-cache
-          mountPath: /tmp/models
       containers:
       - name: vllm
-        image: vllm/vllm-openai:latest
         env:
         - name: HF_HOME
-          value: /tmp/models
+          value: /models
         volumeMounts:
         - name: model-cache
-          mountPath: /tmp/models
+          mountPath: /models
       volumes:
       - name: model-cache
-        emptyDir: {}
+        persistentVolumeClaim:
+          claimName: vllm-model-cache
+```
+
+```bash
+kubectl apply -f vllm-model-cache.yaml
+kubectl patch deployment vllm-deployment -n vllm-system --patch-file vllm-cache-patch.yaml
 ```
 
 ### 2. Multi-Model Deployment
@@ -337,6 +368,7 @@ Un `vllm serve` sirve un solo modelo base y no lee ninguna lista de modelos de u
 
 ### 3. GPU Memory Optimization
 
+<!-- sin-validar: Deployment parcial a propósito: solo muestra la parte que cambia -->
 ```yaml
 # vllm-gpu-optimized.yaml
 apiVersion: apps/v1
@@ -422,6 +454,7 @@ spec:
 
 Con `maxSurge: 1` el pod nuevo pide su propia GPU: si no queda ninguna libre, se queda en `Pending`.
 
+<!-- sin-validar: Deployment parcial a propósito: solo muestra la parte que cambia -->
 ```yaml
 # vllm-deployment-rolling.yaml
 apiVersion: apps/v1
@@ -536,6 +569,7 @@ env:
 
 ### Spot Instances y Preemptible
 
+<!-- sin-validar: Deployment parcial a propósito: solo muestra la parte que cambia -->
 ```yaml
 # spot-deployment.yaml
 apiVersion: apps/v1

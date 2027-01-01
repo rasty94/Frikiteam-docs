@@ -3,7 +3,7 @@ title: "OpenStack Day-2 Operations: Maintenance and Production Management"
 tags: ['openstack', 'monitoring', 'backups']
 description: "Complete guide for Day-2 operations in OpenStack: upgrades, backups, monitoring, capacity planning, and incident response."
 keywords: OpenStack, Day-2, operations, maintenance, upgrades, backups, monitoring, capacity planning, production, ops
-updated: 2026-12-31
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 41 min
 category: Cloud Computing
@@ -436,7 +436,7 @@ calculate_capacity(current_vms=500, growth_rate_monthly=5, months=12)
 
 ### Monitoring Trends
 
-```bash
+```text
 # Query Prometheus to see usage trends
 # Instance growth (last 30 days)
 delta(openstack_nova_running_vms[30d])
@@ -482,10 +482,14 @@ openstack security group rule list default
 # Remove any unnecessary 0.0.0.0/0 rules
 
 # 5. Enable audit logging
+```
+```ini
 # Keystone emits its own CADF notifications; in /etc/kolla/config/keystone/keystone.conf:
 [oslo_messaging_notifications]
 driver = messagingv2
+```
 
+```bash
 kolla-ansible -i /etc/kolla/multinode reconfigure --tags keystone
 ```
 
@@ -561,7 +565,7 @@ ansible-playbook -i inventory patch-openstack.yml --limit compute01
 
 ### Audit Logs
 
-```bash
+```ini
 # Keystone CADF auditing (there is no [audit] section in keystone.conf)
 # /etc/kolla/config/keystone/keystone.conf
 [DEFAULT]

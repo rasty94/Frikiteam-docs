@@ -7,7 +7,7 @@ estimated_time: 79 min
 category: Artificial Intelligence
 status: published
 prerequisites: ["llms_fundamentals", "ollama_basics"]
-updated: 2026-12-27
+updated: 2027-01-01
 last_reviewed: 2026-12-27
 ---
 

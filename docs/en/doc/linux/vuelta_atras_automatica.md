@@ -3,7 +3,7 @@ title: "Automatic rollback: change the firewall or SSH without locking yourself 
 description: "A systemd timer that undoes a firewall or SSH change unless you cancel it in time. Tested on Ubuntu 26.04 and Rocky Linux 10."
 keywords: "systemd-run, rollback, automatic rollback, timer, AccuracySec, OnBootSec, nftables, firewalld, ssh, locked out, remote access, restorecon, selinux"
 tags: ['linux', 'systemd', 'firewall', 'hardening']
-updated: 2026-12-13
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 25 min
 category: Linux
@@ -27,6 +27,8 @@ What I do is leave systemd a task before every change: "in 5 minutes, put the ma
 
 !!! note "Where it was tested"
     Everything here was tested on 13 December 2026 on a VPS running **Ubuntu 26.04.1** (systemd 259, nftables 1.1.6) and on another running **Rocky Linux 10.3** (systemd 257, firewalld 2.4.3, nftables 1.1.5, SELinux in `Enforcing`). Both machines were instances from [SOAX](https://airetech.es/cloud/publica/computacion/), the cloud provider I trust. The IPs in the examples are documentation addresses (`203.0.113.10` the server, `198.51.100.7` your home).
+
+    On 1 January 2027 I changed the save and restore scripts so that a failure while saving the rules cannot leave the server without a firewall. The new version has been tested in a container (nftables 1.1.3, with a simulated `systemctl`), not on those two VPS. The timings below come from the previous version.
 
 ## 📋 Table of Contents
 
@@ -69,9 +71,12 @@ If the only thing you are going to touch is the nftables ruleset, this is enough
 
 ```bash
 # Before the change: snapshot of the good state and rollback timer
-sudo nft list ruleset > /root/ruleset-bueno.nft
+sudo sh -c '{ echo "flush ruleset"; nft list ruleset; } > /root/ruleset-bueno.nft.tmp &&
+  nft -c -f /root/ruleset-bueno.nft.tmp &&
+  mv /root/ruleset-bueno.nft.tmp /root/ruleset-bueno.nft' &&
 sudo systemd-run --unit=vuelta-atras --on-active=5min --timer-property=AccuracySec=1s \
-  sh -c 'nft flush ruleset; nft -f /root/ruleset-bueno.nft'
+  nft -f /root/ruleset-bueno.nft
+# No "Running timer as unit" line means no safety net: change nothing
 
 # ...risky change, and test from ANOTHER terminal...
 
@@ -84,7 +89,9 @@ Each piece has its reason:
 - **`--unit=vuelta-atras`**: a fixed name, so you can cancel it without looking for it. systemd creates `vuelta-atras.timer` and `vuelta-atras.service`.
 - **`--on-active=5min`**: it counts from the moment you arm it. Five minutes are enough to test calmly from another terminal without the wait, if you are locked out, feeling endless.
 - **`--timer-property=AccuracySec=1s`**: so it fires on time and not up to a minute later. I explain it in the next section.
-- **`nft flush ruleset` before `nft -f`**: what `nft list ruleset` writes does not start by clearing the rules, so loading it on top of the bad ones would add to them instead of replacing them.
+- **`flush ruleset` inside the file**: what `nft list ruleset` writes does not start by clearing the rules, so loading it on top of the bad ones would add to them. With the flush inside the file, `nft -f` does everything in a single transaction: if loading fails, the current rules stay, never an empty firewall.
+- **`sudo sh -c` and `&&`**: in `sudo nft list ruleset > /root/...`, your user does the redirection, not root, and it fails. Here root writes the snapshot, and the timer is only armed if it was saved and `nft -c` accepts it.
+- **Without firewalld**: this version is for rules managed with `nft`. With firewalld, use the Rocky Linux scripts below.
 
 To see whether it is still armed and how long it has left, `systemctl list-timers vuelta-atras.timer`.
 
@@ -116,7 +123,7 @@ sudo install -m 755 guardar-estado restaurar-estado /usr/local/sbin/
 And every change follows the same cycle:
 
 ```bash
-sudo /usr/local/sbin/guardar-estado
+sudo /usr/local/sbin/guardar-estado &&
 sudo systemd-run --unit=vuelta-atras --on-active=5min --timer-property=AccuracySec=1s \
   /usr/local/sbin/restaurar-estado
 
@@ -137,13 +144,18 @@ The full path is not fussiness: on Rocky Linux and the rest of RHEL, `sudo`'s `s
 # Save the current state (SSH and nftables) as the "last good state".
 set -eu
 B=/root/estado-bueno
-tar -C /etc/ssh/sshd_config.d -cf "$B/sshd.d.tar" .
-nft list ruleset > "$B/ruleset.nft"
+tar -C /etc/ssh/sshd_config.d -cf "$B/sshd.d.tar.tmp" .
+{ echo 'flush ruleset'; nft list ruleset; } > "$B/ruleset.nft.tmp"
+nft -c -f "$B/ruleset.nft.tmp"
+# Only now is the previous snapshot overwritten
+mv "$B/sshd.d.tar.tmp" "$B/sshd.d.tar"
+mv "$B/ruleset.nft.tmp" "$B/ruleset.nft"
 for s in knockd fwknop-server; do systemctl is-active -q "$s" && echo "$s" ; done > "$B/services" || true
 logger -t vuelta-atras "foto guardada"
 ```
 
 - **`set -eu`**: if something fails while saving, the script stops and does not pass off a snapshot that was never taken as good.
+- **`.tmp` and `mv` at the end**: if saving fails halfway, the previous snapshot stays intact. That is why the cycle chains `guardar-estado &&`: without a new snapshot, nothing is armed and nothing gets changed.
 - **The SSH drop-ins**: `/etc/ssh/sshd_config.d` holds the port file. The whole directory is saved.
 - **`nft list ruleset`**: the rules loaded at that moment, not `/etc/nftables.conf`. What protects you is what is live.
 - **The services**: which daemons were active. Here they are the port knocking ones; change the list to yours.
@@ -157,11 +169,12 @@ set -u
 B=/root/estado-bueno
 logger -t vuelta-atras "restaurando el último estado bueno"
 # 1. Firewall: first, so you are not locked out even if the rest fails.
-nft flush ruleset
 nft -f "$B/ruleset.nft"
 # 2. SSH: the drop-ins from back then, and the socket regenerated with its port.
-find /etc/ssh/sshd_config.d -mindepth 1 -delete
-tar -C /etc/ssh/sshd_config.d -xf "$B/sshd.d.tar"
+if tar -tf "$B/sshd.d.tar" >/dev/null; then
+  find /etc/ssh/sshd_config.d -mindepth 1 -delete
+  tar -C /etc/ssh/sshd_config.d -xf "$B/sshd.d.tar"
+fi
 systemctl daemon-reload
 systemctl restart ssh.socket
 # 3. Knocking daemons: only those that were active.
@@ -190,8 +203,10 @@ Rocky adds three things: firewalld keeps its configuration in `/etc/firewalld` a
 # Save the current state (SSH, firewall, services) as the "last good state".
 set -eu
 B=/root/estado-bueno
-tar -C /etc -cf "$B/etc.tar" ssh/sshd_config.d firewalld sysconfig/nftables.conf 2>/dev/null || tar -C /etc -cf "$B/etc.tar" ssh/sshd_config.d
-nft list ruleset > "$B/ruleset.nft"
+tar -C /etc -cf "$B/etc.tar.tmp" ssh/sshd_config.d firewalld sysconfig/nftables.conf 2>/dev/null || tar -C /etc -cf "$B/etc.tar.tmp" ssh/sshd_config.d
+{ echo 'flush ruleset'; nft list ruleset; } > "$B/ruleset.nft.tmp"
+mv "$B/etc.tar.tmp" "$B/etc.tar"
+mv "$B/ruleset.nft.tmp" "$B/ruleset.nft"
 : > "$B/services"
 for s in firewalld nftables knockd fwknopd; do systemctl is-active -q "$s" && echo "$s" >> "$B/services"; done
 logger -t vuelta-atras "foto guardada"
@@ -209,11 +224,12 @@ set -u
 B=/root/estado-bueno
 logger -t vuelta-atras "restaurando el último estado bueno"
 # 1. Firewall first: the rules snapshot, loaded by hand, so it does not depend on any service starting.
-nft flush ruleset
-nft -f "$B/ruleset.nft"
+nft -f "$B/ruleset.nft" || { grep -qx firewalld "$B/services" && nft flush ruleset; }
 # 2. Files: SSH, firewalld and nftables as they were.
-rm -rf /etc/ssh/sshd_config.d/* /etc/firewalld
-tar -C /etc -xf "$B/etc.tar"
+if tar -tf "$B/etc.tar" >/dev/null; then
+  rm -rf /etc/ssh/sshd_config.d/* /etc/firewalld
+  tar -C /etc -xf "$B/etc.tar"
+fi
 restorecon -R /etc/ssh/sshd_config.d /etc/firewalld 2>/dev/null
 systemctl restart sshd
 # 3. Services: those that were active, and nothing else. firewalld/nftables reload their own configuration.
@@ -224,6 +240,7 @@ logger -t vuelta-atras "restaurado"
 ```
 
 - **Firewall first, by hand**, for the same reason as on Ubuntu. Here it also acts as a bridge: when firewalld restarts in step 3, it rewrites its rules from the files already restored.
+- **`|| { ... flush ruleset; }`**: the firewalld table may refuse to be loaded by hand. Only then, and only if firewalld was active in the snapshot, are the rules flushed: step 3 rebuilds them by restarting it.
 - **`rm -rf /etc/firewalld`** before extracting: if the snapshot was taken without firewalld, the directory does not come back; if it was taken with it, it comes back exactly as it was, with nothing left over from the change.
 - **`restorecon`**: the files `tar` creates do not necessarily carry the context the SELinux policy expects. `restorecon -R` gives it back so that `sshd` and firewalld can read them in `Enforcing`. The `2>/dev/null` is for when `/etc/firewalld` does not exist.
 - **`systemctl restart sshd`**: there is no socket or generator here.

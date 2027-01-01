@@ -2,7 +2,7 @@
 title: "Storage para bases de datos: PostgreSQL + Ceph"
 description: "Cómo configurar PostgreSQL sobre Ceph RBD: arquitectura, ajuste de I/O, replicación y puntos críticos de latencia para bases de datos."
 tags: ['storage', 'ceph', 'databases', 'performance']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: advanced
 estimated_time: 21 min
 category: Almacenamiento
@@ -209,7 +209,7 @@ GRANT pg_monitor TO ceph_monitor;
 ### Monitoreo de rendimiento
 ```bash
 # IOPS del RBD
-rbd perf image iostat pg_data/postgres_data
+rbd perf image iostat pg_data   # recibe el pool y desglosa por imagen
 
 # Latencia de Ceph
 ceph osd perf
@@ -272,7 +272,7 @@ tail -f /var/log/postgresql/postgresql-17-main.log
 #### Rendimiento lento
 ```bash
 # Verificar latencia RBD
-rbd perf image iostat pg_data/postgres_data --period 10
+rbd perf image iostat pg_data --sort-by write-latency --iterations 10
 
 # Ajustar parámetros PostgreSQL
 # Aumentar shared_buffers si hay memoria disponible

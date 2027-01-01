@@ -4,7 +4,7 @@ tags: ['openstack', 'virtualization']
 description: "Discover OpenStack: open-source platform for cloud computing. Learn about its modules, deployments and use cases in public and private cloud infrastructures."
 keywords: "OpenStack, cloud computing, cloud infrastructure, virtualization, Nova, Neutron, Cinder, Swift, Glance, Keystone, Horizon"
 sync_date: "2025-11-15"
-updated: 2026-12-26
+updated: 2027-01-01
 last_reviewed: 2026-12-26
 difficulty: beginner
 category: Cloud Computing

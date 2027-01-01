@@ -3,7 +3,7 @@ title: "OpenStack Guide: Complete Cloud Platform Overview"
 tags: ['openstack', 'virtualization']
 description: "Comprehensive guide to OpenStack, the open-source cloud computing platform. Learn about modules, deployments, use cases, and resources for building private and public clouds."
 keywords: OpenStack, cloud computing, Nova, Neutron, Cinder, Swift, Glance, Keystone, Horizon, Heat, Ceilometer, IaaS, PaaS, private cloud, public cloud, infrastructure as a service
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: beginner
 estimated_time: 7 min
 category: Cloud Computing
@@ -97,14 +97,6 @@ Estos casos de uso demuestran la versatilidad y capacidad de OpenStack para adap
 - **Canonical OpenStack:** [ubuntu.com/openstack](https://ubuntu.com/openstack)
 
 ### Comunidad y soporte
-
-### Videos tutoriales
-
-<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%; height: auto;">
-  <iframe src="https://www.youtube.com/embed/9X8R3vZfK9Y" frameborder="0" allowfullscreen style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></iframe>
-</div>
-
-*Video: OpenStack desde cero - Plataforma de nube completa*
 
 - **Reddit:** [r/openstack](https://www.reddit.com/r/openstack/)
 - **IRC:** #openstack en OFTC

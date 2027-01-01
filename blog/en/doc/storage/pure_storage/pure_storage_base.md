@@ -1,7 +1,7 @@
 ---
 title: "A FlashArray without orphan volumes: hosts, snapshots and Ansible"
 description: "How to keep a Pure Storage array, now Everpure, in order so you know who owns each volume, what gets copied and what is unprotected."
-updated: 2026-12-26
+updated: 2027-01-01
 ---
 
 You open the array console and there is a two-terabyte volume called `test2`, connected to a host nobody recognizes any more. Can it be deleted? Nobody knows, so it stays, snapshots and all.
@@ -63,6 +63,7 @@ How much it shrinks depends on the data. Virtual machines that look alike reduce
 
 Creating a snapshot costs almost nothing. Before an upgrade you can take one and clone it to test:
 
+<!-- sin-validar: fragment that uses the *fa alias defined in an earlier block -->
 ```yaml
     # more tasks for the same playbook
     - name: Snapshot before upgrading

@@ -3,7 +3,7 @@ title: "Integración de OpenStack y Ceph: guía de almacenamiento"
 tags: ['openstack', 'ceph', 'storage']
 description: "Cómo integrar Ceph como backend de almacenamiento en OpenStack: configuración de Glance, Cinder y Nova con pools RBD y buenas prácticas."
 keywords: OpenStack, Ceph, RBD, integration, Glance, Cinder, Nova, storage backend, cephx, pools, images, volumes
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 33 min
 category: Cloud Computing
@@ -260,7 +260,8 @@ rbd_max_clone_depth = 5
 rbd_store_chunk_size = 4
 rados_connect_timeout = -1
 rbd_user = cinder
-rbd_secret_uuid = {{ cinder_rbd_secret_uuid }}  # Kolla lo genera automáticamente
+# Kolla lo genera automáticamente
+rbd_secret_uuid = {{ cinder_rbd_secret_uuid }}
 ```
 
 ### 2.4 Configurar Glance con Backend Ceph
@@ -514,14 +515,15 @@ rbd_cache_target_dirty = 33554432  # 32 MB
 
 ### 4. Backups
 
-```bash
+```ini
 # Habilitar backups de Cinder a Ceph
 # En /etc/kolla/config/cinder/cinder-backup.conf
 [DEFAULT]
 backup_driver = cinder.backup.drivers.ceph.CephBackupDriver
 backup_ceph_conf = /etc/ceph/ceph.conf
 backup_ceph_user = cinder-backup
-backup_ceph_chunk_size = 134217728  # 128 MB
+# 128 MB
+backup_ceph_chunk_size = 134217728
 backup_ceph_pool = backups
 backup_ceph_stripe_unit = 0
 backup_ceph_stripe_count = 0

@@ -1,7 +1,7 @@
 ---
 title: "Tres cerrojos para un clúster de Kubernetes recién instalado"
 description: "Pod Security Admission, NetworkPolicies y permisos mínimos: por dónde empezar a cerrar un clúster y qué se rompe al hacerlo."
-updated: 2026-12-26
+updated: 2027-01-01
 ---
 
 Acabas de montar un clúster, despliegas tu primera aplicación y todo funciona a la primera. Funciona, entre otras cosas, porque casi nada se lo impide: un pod puede hablar con cualquier otro y, si la imagen arranca como `root`, nadie protesta.

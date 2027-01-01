@@ -7,7 +7,7 @@ estimated_time: 79 min
 category: Inteligencia Artificial
 status: published
 prerequisites: ["llms_fundamentals", "ollama_basics"]
-updated: 2026-12-27
+updated: 2027-01-01
 last_reviewed: 2026-12-27
 ---
 
@@ -17,9 +17,7 @@ last_reviewed: 2026-12-27
 
 El prompt engineering es el arte y ciencia de diseñar instrucciones efectivas para LLMs. Esta guía cubre técnicas profesionales desde zero-shot hasta chain-of-thought, con ejemplos prácticos y frameworks de evaluación para modelos locales.
 
-## 🎯 Por Qué Import
-
-a el Prompt Engineering
+## 🎯 Por Qué Importa el Prompt Engineering
 
 ### Impacto del Prompt en Resultados
 

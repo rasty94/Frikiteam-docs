@@ -4,7 +4,7 @@ description: "Declarative GitOps for Kubernetes with ArgoCD: installation, repos
 keywords: "argocd, gitops, kubernetes, ci-cd, kustomize, helm, synchronization, rbac"
 tags: ['ci-cd', 'gitops', 'argocd', 'kubernetes']
 
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: beginner
 category: DevOps
 status: published
@@ -206,7 +206,7 @@ GitHub → Settings → Webhooks → Add webhook:
 | App stuck in "Syncing" | Network issues or large deployments | Check `argocd-application-controller` logs |
 | "Repository not accessible" | SSH key or credentials missing | Register repo with SSH key in UI |
 | Resources not syncing | Path mismatch or missing namespace | Verify Git path and namespace in spec |
-| Drift detected constantly | Auto-sync disabled | Enable `selfHeal: true` |
+| Drift detected constantly | A controller changes a field (e.g. replicas under an HPA) | List that field in `ignoreDifferences`. `selfHeal` does not help: it reverts to Git and the controller changes it again |
 
 ## Advanced Configuration
 

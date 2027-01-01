@@ -3,7 +3,7 @@ title: "OpenStack Troubleshooting: Common Issues and Solutions"
 tags: ['openstack', 'troubleshooting']
 description: "Comprehensive troubleshooting guide for OpenStack. Diagnose and fix common problems with Nova, Neutron, Cinder, Glance, and more."
 keywords: OpenStack, troubleshooting, debugging, errors, Nova, Neutron, Cinder, Glance, Keystone, logs, diagnostics
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 38 min
 category: Cloud Computing
@@ -102,7 +102,7 @@ tail -n 100 /var/log/kolla/haproxy/*.log
 ### Error: "The request you have made requires authentication"
 
 **Symptom**:
-```bash
+```text
 $ openstack server list
 The request you have made requires authentication. (HTTP 401)
 ```
@@ -212,9 +212,13 @@ docker exec nova_scheduler grep enabled_filters /etc/nova/nova.conf
 
 # Temporarily disable filters (debugging only)
 # Edit /etc/kolla/config/nova/nova-scheduler.conf:
+```
+```ini
 [filter_scheduler]
 enabled_filters = AvailabilityZoneFilter,ComputeFilter
+```
 
+```bash
 # Reconfigure
 kolla-ansible reconfigure -i /etc/kolla/multinode --tags nova
 ```
@@ -222,7 +226,7 @@ kolla-ansible reconfigure -i /etc/kolla/multinode --tags nova
 ### Error: Instance stuck in ERROR state
 
 **Symptom**:
-```bash
+```text
 $ openstack server list
 +--------------------------------------+------+--------+------------------+
 | ID                                   | Name | Status | Networks         |
@@ -247,12 +251,15 @@ openstack server show <server-id> -f value -c fault
 **Solutions by error**:
 
 1. **"Insufficient memory"**:
-```bash
+```ini
 # Adjust overcommit in /etc/kolla/config/nova/nova-compute.conf
 [DEFAULT]
-ram_allocation_ratio = 2.0  # Allow 2x overcommit
+# Allow 2x overcommit
+ram_allocation_ratio = 2.0
 cpu_allocation_ratio = 4.0
+```
 
+```bash
 kolla-ansible reconfigure -i /etc/kolla/multinode --tags nova
 ```
 
@@ -284,12 +291,14 @@ docker exec nova_compute grep -A5 "\[vnc\]" /etc/nova/nova.conf
 
 **Solutions**:
 
-```bash
+```ini
 # Make sure novncproxy_base_url is reachable
 # In /etc/kolla/config/nova.conf (Kolla override merged into nova.conf):
 [vnc]
 novncproxy_base_url = http://192.168.100.100:6080/vnc_auto.html
+```
 
+```bash
 # Reconfigure
 kolla-ansible reconfigure -i /etc/kolla/multinode --tags nova
 
@@ -428,7 +437,7 @@ openstack router set <router-id> \
 ### Error: "Volume backend unavailable"
 
 **Symptom**:
-```bash
+```text
 $ openstack volume create --size 10 test
 Volume backend unavailable (HTTP 500)
 ```
@@ -682,7 +691,7 @@ openstack image list --property status=queued --sort created_at:asc
 
 ### Log Locations
 
-```bash
+```text
 # Kolla logs (on each node)
 /var/log/kolla/<servicio>/
 

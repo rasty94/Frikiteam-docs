@@ -3,7 +3,7 @@ title: "LLMs en Kubernetes con Helm y ArgoCD"
 description: "Empaquetar un servicio de inferencia (vLLM, Ollama) como chart de Helm y desplegarlo por GitOps con ArgoCD: values, probes para modelos que tardan minutos en cargar, gestión de pesos, secretos, multi-release y escalado por cola."
 keywords: "kubernetes, helm, argocd, gitops, vllm, ollama, inference, gpu, startupprobe, applicationset"
 tags: ['ai', 'kubernetes', 'helm', 'argocd', 'gitops', 'vllm', 'ollama', 'gpu']
-updated: 2026-12-31
+updated: 2027-01-01
 difficulty: advanced
 estimated_time: 48 min
 category: Inteligencia Artificial
@@ -603,7 +603,8 @@ La señal que sí correlaciona con dolor del usuario es la **cola**. vLLM la exp
 Si `num_requests_waiting` crece de forma sostenida y `kv_cache_usage_perc` está cerca del 100%, no hay tuning que valga: faltan réplicas.
 
 ```yaml
-# Requiere prometheus-adapter exponiendo la métrica al API de custom metrics
+# Requiere Prometheus y prometheus-adapter con la regla que publica vllm_num_requests_waiting
+# (está en despliegue_kubernetes.md, apartado de auto-scaling)
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:

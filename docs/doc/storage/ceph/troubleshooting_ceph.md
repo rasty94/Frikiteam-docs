@@ -3,7 +3,7 @@ title: "Resolución de problemas en Ceph: fallos frecuentes y soluciones"
 tags: ['storage', 'ceph']
 description: "Guía práctica para diagnosticar y resolver fallos habituales en Ceph: OSDs caídos, PGs atascados, operaciones lentas y recuperación del clúster."
 keywords: Ceph, troubleshooting, debugging, OSD down, PG stuck, slow ops, cluster health, recovery, ceph health
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 31 min
 category: Almacenamiento
@@ -48,7 +48,7 @@ journalctl -u ceph-mon@* -f
 ### HEALTH_WARN: OSDs near full
 
 **Síntoma**:
-```bash
+```text
 $ ceph -s
   health: HEALTH_WARN
           1 nearfull osd(s)
@@ -93,7 +93,7 @@ ceph osd reweight <osd-id> 0.95  # Reducir peso del OSD lleno
 ### HEALTH_ERR: OSDs down
 
 **Síntoma**:
-```bash
+```text
 $ ceph -s
   health: HEALTH_ERR
           3 osds down
@@ -241,7 +241,7 @@ ceph tell 'osd.*' injectargs '--osd-recovery-max-active 3'
 ### Slow Operations (slow ops)
 
 **Síntoma**:
-```bash
+```text
 $ ceph -s
   health: HEALTH_WARN
           30 slow ops, oldest one blocked for 45 sec
@@ -346,7 +346,7 @@ ceph tell 'osd.*' injectargs '--osd-max-backfills 1'
 ### Error: "pool has too few PGs"
 
 **Síntoma**:
-```bash
+```text
 $ ceph -s
   health: HEALTH_WARN
           pool 'volumes' has too few pgs
@@ -416,10 +416,19 @@ rbd flatten <pool>/<image>
 # Ojo: sobrescribe el contenido actual de la imagen
 rbd snap rollback <pool>/<image>@<snapshot-name>
 
-# Último recurso: exportar/reimportar
-rbd export <pool>/<image> /tmp/image_backup.raw
-rbd rm <pool>/<image>
-rbd import /tmp/image_backup.raw <pool>/<image>
+# Último recurso: copiar a una imagen NUEVA; la original no se borra
+# Antes, para todo lo que la use ('rbd status' no debe mostrar watchers)
+# Hace falta sitio para otra copia, y los snapshots no se copian
+(
+  set -euo pipefail
+  src=POOL/IMAGEN
+  rbd export "$src" - | rbd import - "$src-nueva"
+  a=$(rbd export "$src" - | sha256sum)
+  b=$(rbd export "$src-nueva" - | sha256sum)
+  [ "$a" = "$b" ]      # si no son idénticas, no se renombra nada
+  rbd mv "$src" "$src-original"
+  rbd mv "$src-nueva" "$src"
+)
 ```
 
 ## 🔧 Problemas de MON (Monitors)
@@ -427,7 +436,7 @@ rbd import /tmp/image_backup.raw <pool>/<image>
 ### MON down o clock skew
 
 **Síntoma**:
-```bash
+```text
 $ ceph -s
   health: HEALTH_WARN
           clock skew detected on mon.node2

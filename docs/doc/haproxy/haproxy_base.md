@@ -2,7 +2,7 @@
 title: "HAProxy"
 description: "Balanceo de carga y proxy inverso con HAProxy: frontends, backends, TLS, health checks, ACLs y logging en producción."
 tags: ['networking', 'high-availability']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: beginner
 estimated_time: 14 min
 category: Redes
@@ -117,7 +117,7 @@ haproxy -c -f /etc/haproxy/haproxy.cfg
    ```cfg
    frontend https-in
      bind *:443 ssl crt /etc/haproxy/certs/tu-dominio.pem alpn h2,http/1.1
-     http-response set-header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+     http-response set-header Strict-Transport-Security "max-age=31536000; includeSubDomains"
      redirect scheme https code 301 if !{ ssl_fc }
      default_backend app
    ```
@@ -206,7 +206,7 @@ backend app
 ```cfg
 frontend https-in
   bind *:443 ssl crt /etc/haproxy/certs/tu-dominio.pem alpn h2,http/1.1
-  http-response set-header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+  http-response set-header Strict-Transport-Security "max-age=31536000; includeSubDomains"
   http-response set-header X-Content-Type-Options "nosniff"
   http-response set-header X-Frame-Options "SAMEORIGIN"
   http-response set-header Referrer-Policy "no-referrer-when-downgrade"
@@ -215,10 +215,12 @@ frontend https-in
 
 backend app
   http-request set-header X-Forwarded-Proto https if { ssl_fc }
-  http-request add-header X-Forwarded-Proto http if !{ ssl_fc }
+  http-request set-header X-Forwarded-Proto http if !{ ssl_fc }
   http-request set-header X-Forwarded-For %[src]
   http-request set-header X-Forwarded-Host %[req.hdr(Host)]
 ```
+
+No añadas `preload` a HSTS sin pensarlo: una vez en la lista de precarga de los navegadores, quitarlo tarda meses y es difícil de revertir.
 
 ### Rate Limiting
 

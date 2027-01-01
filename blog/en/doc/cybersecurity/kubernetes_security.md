@@ -1,7 +1,7 @@
 ---
 title: "Three locks for a freshly installed Kubernetes cluster"
 description: "Pod Security Admission, NetworkPolicies and least privilege: where to start locking down a cluster and what breaks when you do."
-updated: 2026-12-26
+updated: 2027-01-01
 ---
 
 You have just built a cluster, you deploy your first application and everything works on the first try. It works, among other reasons, because almost nothing stands in its way: any pod can talk to any other and, if the image starts as `root`, nobody complains.

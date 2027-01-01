@@ -1,7 +1,7 @@
 ---
 title: "Un FlashArray sin volúmenes huérfanos: hosts, snapshots y Ansible"
 description: "Cómo ordenar un array de Pure Storage, ahora Everpure, para saber de quién es cada volumen, qué se copia y qué no está protegido."
-updated: 2026-12-26
+updated: 2027-01-01
 ---
 
 Abres la consola del array y hay un volumen llamado `test2`, de dos teras, conectado a un host que ya nadie reconoce. ¿Se puede borrar? Nadie lo sabe, así que se queda, con sus snapshots.
@@ -63,6 +63,7 @@ Cuánto se reduce depende de los datos. Máquinas virtuales parecidas entre sí 
 
 Crear un snapshot casi no cuesta. Antes de una actualización puedes sacar uno y clonarlo para probar:
 
+<!-- sin-validar: fragmento que usa el alias *fa definido en un bloque anterior -->
 ```yaml
     # más tareas del mismo playbook
     - name: Snapshot antes de actualizar

@@ -2,7 +2,7 @@
 title: "Gestión de Secretos"
 description: "Cómo gestionar secretos en DevOps sin subir credenciales a Git: Vault, SOPS, variables cifradas y rotación segura."
 tags: ['cybersecurity', 'secrets', 'kubernetes', 'devops']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 5 min
 category: Ciberseguridad
@@ -98,7 +98,9 @@ Servicio gestionado de AWS para almacenar y rotar secretos.
 ```bash
 # CLI
 aws secretsmanager create-secret --name my-secret --secret-string '{"username":"admin","password":"secret"}'
+```
 
+```python
 # SDK (Python)
 import boto3
 client = boto3.client('secretsmanager')

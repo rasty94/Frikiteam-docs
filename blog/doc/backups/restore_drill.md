@@ -1,7 +1,7 @@
 ---
 title: "Tu backup corre cada noche: restáuralo en otra máquina y cronométralo"
 description: "Un ensayo de restauración de un servicio Docker con PostgreSQL: dónde hacerlo, qué comprobar, cuánto se tarda de verdad y qué apuntar."
-updated: 2026-12-26
+updated: 2027-01-01
 ---
 
 El timer se ejecuta cada noche, el log dice que ha terminado bien y el repositorio crece lo que tiene que crecer. Ahora imagina que mañana muere el disco. ¿La contraseña del repositorio está en algún sitio que no sea ese servidor? ¿El `.env` entraba en la copia? ¿El volcado está entero? ¿Cuánto vas a tardar?
@@ -39,10 +39,10 @@ mkdir -p /srv/simulacro && cd /srv/simulacro
 restic restore latest --target /srv/simulacro --include /srv/app
 
 cd /srv/simulacro/srv/app
-pg_restore --list dumps/app.dump > /dev/null
+pg_restore -f /dev/null dumps/app.dump
 ```
 
-Ese `--list` solo lee el índice del volcado. Si el fichero está truncado, lo sabrás en segundos sin tocar ninguna base. Necesita el cliente de PostgreSQL en la máquina.
+Esto lee el volcado entero sin tocar ninguna base: si el fichero está truncado, falla. No basta con `--list`, que solo lee el índice y da por bueno un volcado cortado por la mitad. Necesita el cliente de PostgreSQL en la máquina.
 
 Ahora solo la base, con un volumen vacío, y luego los roles y los datos:
 

@@ -2,7 +2,7 @@
 title: Secrets Management
 description: "How to manage secrets in DevOps without committing credentials to Git: Vault, SOPS, encrypted variables and safe rotation."
 tags: ['cybersecurity', 'secrets', 'kubernetes', 'devops']
-updated: 2026-12-26
+updated: 2027-01-01
 last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Cybersecurity

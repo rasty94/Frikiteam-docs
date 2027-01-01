@@ -3,7 +3,7 @@ title: "Seguridad SSH"
 description: "Endurecer OpenSSH en servidores y homelabs: claves ed25519, sshd_config, Match, jump hosts, certificados SSH y fail2ban."
 keywords: "ssh, sshd_config, openssh, ed25519, ssh-keygen, certificados ssh, fail2ban, ProxyJump, hardening, homelab"
 tags: ['linux', 'hardening']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 16 min
 category: Linux
@@ -100,7 +100,7 @@ PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitEmptyPasswords no
-AllowUsers antonio deploy
+AllowUsers antonio deploy backup@10.0.10.0/24
 MaxAuthTries 3
 LoginGraceTime 30
 X11Forwarding no
@@ -130,8 +130,10 @@ El nombre de la unit es `ssh` en Debian y Ubuntu y `sshd` en la familia RHEL; co
 El bloque `Match` aplica directivas solo a ciertos usuarios, grupos o direcciones, y va **siempre al final** del fichero porque todo lo que sigue pertenece a su condición hasta el siguiente `Match`.
 
 ```bash
-# Un usuario de backups solo puede entrar desde la VLAN de gestión
-Match User backup Address 10.0.10.0/24
+# Restricciones del usuario de backups. El origen (la VLAN de gestión) no va aquí:
+# lo limita 'AllowUsers backup@10.0.10.0/24'. Con 'Match ... Address', desde otra
+# red no se aplicaría el bloque y entraría con shell completa
+Match User backup
     PasswordAuthentication no
     AllowTcpForwarding no
     X11Forwarding no

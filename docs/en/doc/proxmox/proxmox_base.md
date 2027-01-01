@@ -4,7 +4,7 @@ tags: ['proxmox', 'virtualization', 'containers', 'backups']
 description: "Learn to install, configure and manage Proxmox Virtual Environment. Complete virtualization guide with KVM, LXC, clustering and high availability."
 keywords: "Proxmox VE, virtualization, KVM, LXC, clustering, high availability, Debian, open source"
 sync_date: "2025-11-15"
-updated: 2026-12-26
+updated: 2027-01-01
 last_reviewed: 2026-12-26
 difficulty: beginner
 category: Virtualization
@@ -105,7 +105,7 @@ Official guide: [Install Proxmox VE on Debian 13 Trixie](https://pve.proxmox.com
 
 ### Web Interface Access
 
-```bash
+```text
 # Access URL
 https://SERVER-IP:8006
 

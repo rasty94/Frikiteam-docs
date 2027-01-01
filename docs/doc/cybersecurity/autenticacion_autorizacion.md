@@ -2,7 +2,7 @@
 title: "Autenticación y Autorización"
 description: "Autenticación y autorización en infraestructura moderna: OAuth2, OIDC, JWT, RBAC y control de acceso sin puntos débiles."
 tags: ['cybersecurity', 'identity']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 10 min
 category: Ciberseguridad
@@ -189,6 +189,7 @@ users:
   user:
     exec:
       apiVersion: client.authentication.k8s.io/v1
+      interactiveMode: Never
       command: kubectl
       args:
       - oidc-login

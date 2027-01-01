@@ -3,7 +3,7 @@ title: "DNS propio: resolutor y servidor autoritativo"
 description: "Montar el DNS de una red propia: resolutor Unbound, zona interna autoritativa con BIND o PowerDNS, split-horizon, integración con DHCP, Proxmox y Kubernetes, alta disponibilidad y diagnóstico."
 keywords: "dns, unbound, bind, bind9, powerdns, resolutor, autoritativo, split-horizon, home.arpa, tsig, axfr, dig"
 tags: ['networking', 'linux']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 37 min
 category: Redes
@@ -310,7 +310,7 @@ El problema de `.local`: los sistemas con Avahi, Bonjour (macOS) o `systemd-reso
 
 **1. En el resolutor (la más simple).** Unbound sirve datos locales que prevalecen sobre el DNS público:
 
-```yaml
+```text
 server:
     local-zone: "app.ejemplo.org." transparent
     local-data: "app.ejemplo.org. 300 IN A 192.168.10.20"

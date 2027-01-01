@@ -3,7 +3,7 @@ title: "Ceph — Optimización y Planificación de Capacidad"
 description: "Tuning de Ceph para bloques RBD y bases de datos: pools, BlueStore, memoria de OSD, red, cliente, capacidad y mantenimiento en clústeres propios."
 keywords: "ceph, rbd, bluestore, osd_memory_target, pg autoscaler, crush, nearfull, fio, wal, db, rendimiento, capacidad"
 tags: ['storage', 'ceph', 'performance', 'databases']
-updated: 2026-10-10
+updated: 2027-01-01
 difficulty: expert
 estimated_time: 15 min
 category: Almacenamiento
@@ -125,7 +125,7 @@ El cálculo práctico: RAM del nodo, menos lo que usan el SO y otros servicios (
 
 - **Features de la imagen**: `exclusive-lock`, `object-map`, `fast-diff` y `deep-flatten` aceleran snapshots, clones y diferencias. Actívalas en imágenes de producción y comprueba la compatibilidad con el kernel o la librería del cliente.
 - **Caché de RBD** (librbd): en bases de datos suele convenir `rbd_cache` activo con escritura segura (`rbd_cache_writethrough_until_flush`); ajusta tamaños con medidas, no por intuición.
-- **QEMU/libvirt**: `cache=none`, `io=native` y `discard=on`, con `virtio-scsi` y varias colas. Alinea las particiones del guest a 4K.
+- **QEMU/libvirt**: `cache=writeback` y `discard=on`, con `virtio-scsi` y varias colas. Alinea las particiones del guest a 4K. El modo de caché de QEMU [manda sobre `ceph.conf`](https://docs.ceph.com/en/latest/rbd/qemu-rbd/#qemu-cache-options): con `cache=none`, `rbd_cache` queda desactivado aunque lo actives.
 - **Sistema de ficheros del guest**: `ext4` o `xfs` con `noatime`; no desactives las barreras.
 - **Devolver espacio**: `discard` en el guest y `fstrim` periódico permiten que Ceph libere los bloques; sin ellos, el espacio de imágenes finas solo crece.
 

@@ -3,7 +3,7 @@ title: "Compliance and Auditing in DevOps: GDPR, ISO 27001 and OpenSCAP"
 description: "How to prove compliance with technical evidence instead of documents. GDPR and ISO 27001 translated into infrastructure controls, OpenSCAP scanning, automated remediation and compliance as code."
 keywords: "gdpr, iso 27001, openscap, oscap, scap security guide, compliance as code, auditd, cis-cat, lynis, evidencia auditoria"
 tags: ['cybersecurity', 'compliance', 'logs', 'devsecops']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 45 min
 category: Cybersecurity
@@ -533,7 +533,7 @@ LC_TIME=en_US.UTF-8 aureport --start 07/01/2026 --end 07/31/2026 --summary -i \
 !!! warning "Local auditd is not sufficient evidence on its own"
     Anyone with root can stop the daemon or delete `/var/log/audit/`. `-e 2` protects the rules, not the files already written. Solid evidence requires events to **leave the machine in real time**.
 
-```bash
+```text
 # /etc/rsyslog.d/60-audit-forward.conf
 # Forwarding to a remote collector with TLS and a disk queue (no event loss)
 module(load="imfile")

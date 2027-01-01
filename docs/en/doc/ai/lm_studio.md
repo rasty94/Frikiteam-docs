@@ -3,7 +3,7 @@ title: "LM Studio: local LLMs with a graphical interface"
 description: "Practical guide to LM Studio: installation, downloading and managing models, configuring context length and GPU offload, a local OpenAI-compatible API server, and the lms CLI"
 keywords: "lm studio, llm, local models, gguf, mlx, openai api, lms cli, gpu offload"
 tags: ['ai', 'llm']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 6 min
 category: Artificial Intelligence
@@ -102,13 +102,15 @@ The **Developer** tab (or **Local Server**) starts an HTTP server with endpoints
 1. Open the **Developer** tab.
 2. Select the model to serve and click **Start Server** (default port `1234`).
 
+`model` takes the model identifier as returned by `/v1/models`; the examples use `llama-3.1-8b-instruct`, replace it with yours.
+
 ### Call the chat endpoint with curl
 
 ```bash
 curl http://localhost:1234/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "local-model",
+    "model": "llama-3.1-8b-instruct",
     "messages": [
       {"role": "system", "content": "You are a concise DevOps assistant."},
       {"role": "user", "content": "Give me a command to list the pods in a namespace"}
@@ -126,7 +128,7 @@ from openai import OpenAI
 client = OpenAI(base_url="http://localhost:1234/v1", api_key="lm-studio")
 
 resp = client.chat.completions.create(
-    model="local-model",
+    model="llama-3.1-8b-instruct",
     messages=[{"role": "user", "content": "Explain what a Deployment is in Kubernetes"}],
 )
 print(resp.choices[0].message.content)

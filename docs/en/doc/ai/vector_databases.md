@@ -1,7 +1,7 @@
 ---
 title: "Vector Databases for AI"
 description: "A practical introduction to vector databases for AI: embeddings, HNSW/IVF indexes and a comparison of Chroma, Milvus, Weaviate, Pinecone and Qdrant."
-updated: 2026-12-26
+updated: 2027-01-01
 last_reviewed: 2026-12-26
 tags: ['ai', 'vector-db']
 difficulty: beginner
@@ -313,61 +313,7 @@ results = client.query_points(
 
 ## Kubernetes Architecture
 
-!!! warning "Illustrative only"
-    This manifest is illustrative: it is not a supported Milvus deployment. On Kubernetes, Milvus is installed with the Milvus Operator or the official Helm chart, which manage etcd, object storage and messaging.
-
-
-```yaml
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: milvus-pvc
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 100Gi
----
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  name: milvus
-spec:
-  serviceName: milvus
-  replicas: 3
-  selector:
-    matchLabels:
-      app: milvus
-  template:
-    metadata:
-      labels:
-        app: milvus
-    spec:
-      containers:
-      - name: milvus
-        image: milvusdb/milvus:latest
-        ports:
-        - containerPort: 19530
-        volumeMounts:
-        - name: data
-          mountPath: /var/lib/milvus
-        resources:
-          requests:
-            memory: "8Gi"
-            cpu: "4"
-          limits:
-            memory: "16Gi"
-            cpu: "8"
-  volumeClaimTemplates:
-  - metadata:
-      name: data
-    spec:
-      accessModes: ["ReadWriteOnce"]
-      resources:
-        requests:
-          storage: 100Gi
-```
+On Kubernetes, Milvus is installed with the [Milvus Operator](https://milvus.io/docs/install_cluster-milvusoperator.md) or the [official Helm chart](https://milvus.io/docs/install_cluster-helm.md), which also manage etcd, object storage and messaging. A hand-written `StatefulSet` with the Milvus image does not start: it lacks those dependencies and the start command.
 
 ## Performance Metrics
 

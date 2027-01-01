@@ -3,7 +3,7 @@ title: Getting Started — First Steps in Frikiteam
 description: Complete guide for new Frikiteam users. Learn to choose your path, install basic tools, and start with practical examples.
 keywords: getting started, initial guide, roadmap, docker, kubernetes, devops
 tags: ['documentation']
-updated: 2026-09-03
+updated: 2027-01-01
 last_reviewed: 2026-09-03
 ---
 
@@ -147,8 +147,8 @@ Once you've completed these first steps:
 - 📚 [Full documentation](doc/index.md)
 - 🛠️ [Quick recipes](doc/recipes.md)
 - 🔍 [Glossary](glossary.md)
-- 💬 [Community forum](https://github.com/rasty94/Frikiteam-docs/discussions)
+- 💬 [Questions and suggestions](https://github.com/rasty94/Frikiteam-docs/issues)
 
 ---
 
-Need help with a step? Open an issue in our [repository](https://github.com/rasty94/Frikiteam-docs) or join the discussions.
+Need help with a step? Open an issue in our [repository](https://github.com/rasty94/Frikiteam-docs).

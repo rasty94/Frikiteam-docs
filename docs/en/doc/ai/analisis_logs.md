@@ -7,7 +7,7 @@ estimated_time: 74 min
 category: Artificial Intelligence
 status: published
 prerequisites: ["ollama_basics", "chatbots_locales"]
-updated: 2026-12-27
+updated: 2027-01-01
 last_reviewed: 2026-12-27
 ---
 
@@ -567,13 +567,14 @@ if error_analysis.get("status") != "normal":
 
 ```python
 import json
-import shlex
 import subprocess
+import time
 import requests
 from datetime import datetime
 from enum import Enum
+from pathlib import Path
 from dataclasses import dataclass
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 class Severity(Enum):
     CRITICAL = "critical"
@@ -592,45 +593,56 @@ class Incident:
     resolution: Optional[str] = None
     status: str = "open"
 
+# Closed list: fixed commands, with fixed services and targets.
+# Replace them with yours; the model cannot add parameters or actions.
+ACTIONS = {
+    "restart_api": ["systemctl", "restart", "my-api.service"],
+    "restart_worker": ["docker", "restart", "my-worker"],
+    "rollout_web": ["kubectl", "rollout", "restart", "deployment/web", "-n", "production"],
+}
+
 class AutomatedTroubleshooter:
-    def __init__(self, model: str = "gemma3:12b"):
+    def __init__(self, model: str = "gemma3:12b", state_file: str = "troubleshooter.offset",
+                 cooldown: int = 3600):
         self.model = model
         self.ollama_url = "http://localhost:11434/api/generate"
         self.incidents = []
+        self.state_file = Path(state_file)
+        self.cooldown = cooldown
+        self.proposed: Dict[str, float] = {}
     
     def monitor_and_respond(self, log_source: str, check_interval: int = 60):
         """
-        Monitors logs continuously and responds automatically.
-        
+        Monitors the log, analyzes only new lines and proposes actions.
+
         Args:
-            log_source: Path to the log file or command to obtain the logs
+            log_source: Path to the log file
             check_interval: Check interval in seconds
         """
-        
-        import time
         
         print(f"🔍 Starting monitoring of {log_source}...")
         
         while True:
             try:
-                # 1. Get recent logs
-                logs = self.get_recent_logs(log_source)
+                # 1. Get only what was written since the last pass
+                logs, offset = self.get_new_logs(log_source)
                 
                 # 2. Analyze with the LLM
-                anomalies = self.detect_anomalies(logs)
+                anomalies = self.detect_anomalies(logs) if logs else []
                 
                 # 3. If there are anomalies, create an incident
-                if anomalies:
-                    for anomaly in anomalies:
-                        incident = self.create_incident(anomaly)
-                        
-                        # 4. Intentar auto-remediation
-                        if incident.severity in [Severity.MEDIUM, Severity.LOW]:
-                            self.attempt_auto_fix(incident)
-                        else:
-                            # 5. Escalate to humans
-                            self.escalate_incident(incident)
+                for anomaly in anomalies:
+                    incident = self.create_incident(anomaly)
+                    
+                    # 4. Propose a fix and ask for approval
+                    if incident.severity in [Severity.MEDIUM, Severity.LOW]:
+                        self.propose_fix(incident)
+                    else:
+                        # 5. Escalate to humans
+                        self.escalate_incident(incident)
                 
+                # Save the position only if everything above went well
+                self.state_file.write_text(str(offset))
                 time.sleep(check_interval)
                 
             except KeyboardInterrupt:
@@ -640,10 +652,18 @@ class AutomatedTroubleshooter:
                 print(f"⚠️  Monitoring error: {e}")
                 time.sleep(check_interval)
     
-    def get_recent_logs(self, log_source: str, lines: int = 200) -> str:
-        """Reads the last lines of a log file."""
-        with open(log_source, errors="replace") as f:
-            return "".join(f.readlines()[-lines:])
+    def get_new_logs(self, log_source: str) -> Tuple[str, int]:
+        """Returns what was appended to the log since the saved position, and the new position."""
+        try:
+            offset = int(self.state_file.read_text())
+        except (FileNotFoundError, ValueError):
+            offset = 0
+        with open(log_source, "rb") as f:
+            if offset > f.seek(0, 2):  # the log was rotated
+                offset = 0
+            f.seek(offset)
+            data = f.read()
+            return data.decode(errors="replace"), f.tell()
     
     def detect_anomalies(self, logs: str) -> List[Dict]:
         """Detects anomalies in logs using the LLM."""
@@ -651,7 +671,7 @@ class AutomatedTroubleshooter:
         prompt = f"""
 Analyze these logs and detect ONLY real anomalies (errors, critical warnings, abnormal behavior):
 
-{logs[-3000:]}  # Últimos 3000 chars
+{logs[-3000:]}
 
 For each anomaly found, respond in JSON:
 {{
@@ -699,28 +719,20 @@ If there are NO anomalies, respond: {{"anomalies": []}}
         
         return incident
     
-    def attempt_auto_fix(self, incident: Incident) -> bool:
-        """Attempts to remediate the incident automatically."""
+    def propose_fix(self, incident: Incident) -> bool:
+        """The model picks from a closed list; runs only if a person approves."""
         
         prompt = f"""
-Given this incident, suggest specific commands to auto-remediate it:
+Given this incident, choose at most one action from the list.
 
 **Incident:** {incident.title}
 **Description:** {incident.description}
 **Affected services:** {', '.join(incident.affected_services)}
 
-If auto-remediation is possible, respond:
-{{
-  "can_auto_fix": true,
-  "commands": ["comando1", "comando2"],
-  "explanation": "what the commands do"
-}}
+Allowed actions: {', '.join(ACTIONS)}
 
-If it requires human intervention:
-{{
-  "can_auto_fix": false,
-  "reason": "why it cannot be auto-fixed"
-}}
+Respond in JSON. If none applies, use null for "action":
+{{"action": "action_name", "explanation": "why"}}
 """
         
         response = requests.post(self.ollama_url, json={
@@ -731,58 +743,38 @@ If it requires human intervention:
             "options": {"temperature": 0.2},
         })
         
-        fix_plan = json.loads(response.json()["response"])
+        plan = json.loads(response.json()["response"])
+        action = plan.get("action")
         
-        if fix_plan.get("can_auto_fix"):
-            print(f"🔧 Intentando auto-remediar {incident.id}...")
-            print(f"   Plan: {fix_plan['explanation']}")
-            
-            # Run commands (with safety validation)
-            ok = True
-            for cmd in fix_plan["commands"]:
-                if self.is_safe_command(cmd):
-                    # No shell: a command from the LLM is never interpreted as a script
-                    result = subprocess.run(shlex.split(cmd), capture_output=True, text=True)
-                    print(f"   ✓ Executed: {cmd}")
-                    print(f"     Result: {result.stdout[:200]}")
-                    ok = ok and result.returncode == 0
-                else:
-                    print(f"   ✗ Command rejected for safety: {cmd}")
-                    ok = False
-            
-            if ok:
-                incident.status = "resolved"
-                incident.resolution = fix_plan["explanation"]
-            return ok
-        else:
-            print(f"⚠️  No se puede auto-remediar: {fix_plan['reason']}")
-            return False
-    
-    def is_safe_command(self, cmd: str) -> bool:
-        """Validates that a command is safe to run."""
-        
-        # Allowlist of permitted commands
-        safe_prefixes = [
-            "kubectl scale",
-            "kubectl rollout restart",
-            "systemctl restart",
-            "docker restart",
-            "pm2 restart"
-        ]
-        
-        dangerous_keywords = ["rm -rf", "dd if", "> /dev", "mkfs"]
-        
-        # Reject shell metacharacters: they are used to chain commands
-        if any(c in cmd for c in ";&|`$<>\n"):
+        # The model can only name an action: the command comes from ACTIONS, never from its answer
+        if action not in ACTIONS:
+            print(f"⚠️  {incident.id}: no action in the list, needs a person")
             return False
         
-        # Check the allowlist
-        is_safe = any(cmd.startswith(prefix) for prefix in safe_prefixes)
+        # Do not propose the same action again on every pass
+        if time.time() - self.proposed.get(action, 0) < self.cooldown:
+            print(f"⏳ {action}: already proposed recently")
+            return False
+        self.proposed[action] = time.time()
         
-        # Check the denylist
-        has_dangerous = any(keyword in cmd for keyword in dangerous_keywords)
+        command = ACTIONS[action]
+        print(f"🔧 Proposal for {incident.id}: {' '.join(command)}")
+        print(f"   Reason: {plan.get('explanation', '')}")
         
-        return is_safe and not has_dangerous
+        try:
+            approved = input("   Run it? [y/N] ").strip().lower() == "y"
+        except EOFError:  # without a terminal nobody can approve
+            approved = False
+        if not approved:
+            print("   Not run")
+            return False
+        
+        result = subprocess.run(command, capture_output=True, text=True)
+        print(f"   Exit code: {result.returncode} {result.stdout[:200]}")
+        if result.returncode == 0:
+            incident.status = "resolved"
+            incident.resolution = plan.get("explanation")
+        return result.returncode == 0
     
     def escalate_incident(self, incident: Incident):
         """Escalates the incident to the human team."""
@@ -911,7 +903,7 @@ metrics = TroubleshootingMetrics()
 ## ⚠️ Security Considerations
 
 !!! danger "Do not run in production whatever the model suggests"
-    Logs contain text that anyone can write (a URL, a *User-Agent*), so they can try to give the model orders (*prompt injection*). The prefix filter in `is_safe_command` is not enough: `kubectl scale --replicas=0` passes it. Treat it as an example and have a person approve every command.
+    Logs contain text anyone can write (a URL, a *User-Agent*), so they can try to give the model orders (*prompt injection*). That is why the example runs nothing the model writes: it only picks an action from `ACTIONS`, a person approves it, and the same action is not proposed again for an hour. A prefix allowlist would not be enough: `kubectl scale --replicas=0` starts with an "allowed" command.
 
 ### Command Validation
 

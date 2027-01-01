@@ -4,7 +4,7 @@ description: "Complete guide to evaluating LLM performance: MMLU and HellaSwag b
 keywords: "llm evaluation, benchmarks, mmlu, hellaswag, bleu, rouge, latency testing"
 tags: ['ai', 'llm', 'evaluation', 'benchmarks', 'testing']
 category: Artificial Intelligence
-updated: 2026-12-27
+updated: 2027-01-01
 last_reviewed: 2026-12-27
 difficulty: beginner
 status: published
@@ -89,36 +89,22 @@ echo "Latency: ${LATENCY}s"
 
 #### Throughput (tokens/second)
 ```python
-import json
-import time
 import requests
 
 def measure_throughput(model, prompt, max_tokens=100):
-    start_time = time.time()
-
-    response = requests.post('http://localhost:11434/api/generate',
+    data = requests.post('http://localhost:11434/api/generate',
         json={
             'model': model,
             'prompt': prompt,
-            'options': {'num_predict': max_tokens}
-        },
-        stream=True
-    )
+            'options': {'num_predict': max_tokens},
+            'stream': False
+        }
+    ).json()
 
-    tokens_generated = 0
-    for line in response.iter_lines():
-        if line:
-            data = json.loads(line.decode('utf-8'))
-            if 'response' in data:
-                tokens_generated += 1
-            if data.get('done', False):
-                break
+    # Ollama counts the generated tokens and the time it took (in nanoseconds)
+    throughput = data['eval_count'] / data['eval_duration'] * 1e9
 
-    end_time = time.time()
-    total_time = end_time - start_time
-    throughput = tokens_generated / total_time
-
-    return throughput, total_time
+    return throughput, data['total_duration'] / 1e9
 
 # Usage
 throughput, time_taken = measure_throughput('gemma3:4b', 'Write a short poem')
@@ -179,12 +165,14 @@ ollama run gemma3:4b "Read this long document... [10-page document]"
 
 ### BLEU Score (for translation)
 ```python
-from nltk.translate.bleu_score import sentence_bleu
+from nltk.translate.bleu_score import sentence_bleu, SmoothingFunction
 
 reference = [['The', 'house', 'is', 'red']]
-candidate = ['The', 'house', 'is', 'red']
+candidate = ['The', 'house', 'looks', 'red']
 
-score = sentence_bleu(reference, candidate)
+# Without smoothing, a short sentence with no 4-gram in common scores almost 0
+score = sentence_bleu(reference, candidate,
+                      smoothing_function=SmoothingFunction().method1)
 print(f"BLEU Score: {score}")
 ```
 

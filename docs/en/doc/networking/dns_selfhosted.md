@@ -3,7 +3,7 @@ title: "Self-hosted DNS: resolver and authoritative server"
 description: "Building the DNS of your own network: Unbound resolver, internal authoritative zone with BIND or PowerDNS, split-horizon, integration with DHCP, Proxmox and Kubernetes, high availability and diagnostics."
 keywords: "dns, unbound, bind, bind9, powerdns, resolver, authoritative, split-horizon, home.arpa, tsig, axfr, dig"
 tags: ['networking', 'linux']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 37 min
 category: Networking
@@ -310,7 +310,7 @@ The problem with `.local`: systems with Avahi, Bonjour (macOS) or `systemd-resol
 
 **1. In the resolver (the simplest).** Unbound serves local data that takes precedence over public DNS:
 
-```yaml
+```text
 server:
     local-zone: "app.ejemplo.org." transparent
     local-data: "app.ejemplo.org. 300 IN A 192.168.10.20"

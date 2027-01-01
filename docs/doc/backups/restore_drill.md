@@ -3,7 +3,7 @@ title: "Simulacro de restauración: probar que el backup vuelve"
 description: "Planificar y ejecutar un ensayo de restauración en un homelab: RPO y RTO realistas, qué restaurar, máquina aislada, restic check, borg check y verificación en PBS, PostgreSQL con dump o copia en caliente, cronometrar, registrar el simulacro y automatizar parte con un timer de systemd."
 keywords: "simulacro de restauración, restore drill, backup, restic check, read-data-subset, borg check, PBS, qmrestore, pg_restore, RTO, RPO, systemd timer"
 tags: ['backups', 'best-practices', 'proxmox', 'troubleshooting']
-updated: 2026-11-25
+updated: 2027-01-01
 difficulty: intermediate
 estimated_time: 27 min
 category: Copias de Seguridad
@@ -158,7 +158,7 @@ mkdir -p /srv/simulacro && cd /srv/simulacro
 restic restore latest --target /srv/simulacro --include /srv/app
 
 cd /srv/simulacro/srv/app
-pg_restore --list dumps/app.dump > /dev/null   # lee el índice del volcado, sin restaurar nada
+pg_restore -f /dev/null dumps/app.dump         # lee el volcado entero, sin restaurar nada
 
 docker compose up -d db                        # solo la base, con un volumen vacío
 docker compose exec -T db psql -U myuser -d postgres < dumps/globals.sql
@@ -166,7 +166,7 @@ docker compose exec -T db createdb -U myuser app
 docker compose exec -T db pg_restore -U myuser -d app --exit-on-error --no-owner < dumps/app.dump
 ```
 
-`pg_restore --list` lee el índice del volcado: si el fichero está truncado o corrupto, falla en segundos sin tocar ninguna base. `--exit-on-error` detiene la restauración en el primer error en lugar de continuar y dejar una base a medias que parece buena. Para bases grandes, `pg_restore -j` restaura en paralelo, pero necesita leer el volcado desde un fichero (no desde la entrada estándar), así que hay que copiarlo dentro del contenedor o montarlo.
+`pg_restore -f /dev/null` lee el volcado entero sin tocar ninguna base: si el fichero está truncado, falla. `--list` no basta, porque solo lee el índice, que va al principio, y da por bueno un volcado cortado por la mitad. `--exit-on-error` detiene la restauración en el primer error en lugar de continuar y dejar una base a medias que parece buena. Para bases grandes, `pg_restore -j` restaura en paralelo, pero necesita leer el volcado desde un fichero (no desde la entrada estándar), así que hay que copiarlo dentro del contenedor o montarlo.
 
 Con la base restaurada, arranca el resto y comprueba como lo haría un usuario:
 
@@ -273,7 +273,7 @@ trap 'rm -rf "$work"' EXIT
 
 restic check --read-data-subset=5%
 restic restore latest --target "$work" --include /srv/app/dumps --verify
-pg_restore --list "$work/srv/app/dumps/app.dump" > /dev/null
+pg_restore -f /dev/null "$work/srv/app/dumps/app.dump"
 curl -fsS -m 10 "$PING_URL" > /dev/null     # avisa al monitor de que ha terminado bien
 ```
 

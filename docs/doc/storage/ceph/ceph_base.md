@@ -2,7 +2,7 @@
 title: "Ceph"
 description: "Arquitectura y operación básica de Ceph: MON, OSD, MGR, pools, RBD, CephFS y comprobación de salud del clúster."
 tags: ['storage', 'ceph']
-updated: 2026-12-26
+updated: 2027-01-01
 difficulty: beginner
 estimated_time: 3 min
 category: Almacenamiento
@@ -73,14 +73,6 @@ A 26 de diciembre de 2026 las series con soporte son Umbrella (21.2) y Tentacle 
 
 
 ## Referencias
-
-### Videos tutoriales
-
-<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%; height: auto;">
-  <iframe src="https://www.youtube.com/embed/7HKy5qV9L8E" frameborder="0" allowfullscreen style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></iframe>
-</div>
-
-*Video: Introducción a Ceph - Sistema de almacenamiento distribuido*
 
 ### Documentación oficial
 - **Sitio web oficial:** [ceph.io](https://ceph.io/en/)
