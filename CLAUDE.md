@@ -13,6 +13,7 @@ publicado sea correcto y verificable, no que haya mucho.
   mkdocs build --strict
   python scripts/validate_metadata.py --strict   # vocabularios, borradores, campos y fechas ES/EN, estimated_time
   python scripts/check_sync.py --strict          # fechas, asimetría de tamaño y EN con el cuerpo en español
+  python scripts/validate_examples.py FICHERO.md  # YAML, Kubernetes (kubeconform) y Bash (shellcheck) de los ejemplos
   python test_publish_to_astro.py
   ```
 

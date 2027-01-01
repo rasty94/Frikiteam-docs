@@ -6,6 +6,7 @@
 - Si no hay fichero aquí, el blog usa la página de docs.
 - Frontmatter: solo `title`, `description` y `updated`. Serie, fecha y URL siguen viviendo en `frikiteam-astro`; etiquetas, en docs.
 - Enlaces e imágenes: relativos, como si el fichero estuviera en el sitio de su página de docs. El generador los lleva al artículo publicado o, si aún no ha salido, a docs. Para enlazar a su propia página de docs, URL completa: `https://docs.frikiteam.es/doc/x/`.
+- Un ejemplo YAML o Bash incompleto a propósito lleva `<!-- sin-validar: motivo -->` en la línea anterior; no se ve en la página. Vale igual en `docs/`.
 - Lo comprueba `python test_publish_to_astro.py` y lo publica `scripts/publish_to_astro.py --write`.
 
 ## Cómo se escribe

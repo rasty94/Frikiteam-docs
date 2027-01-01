@@ -97,3 +97,34 @@ jobs:
       - run: npm install -g @mermaid-js/mermaid-cli@12  # fijada: una mayor nueva puede cambiar la sintaxis aceptada
       - name: Validate Mermaid diagrams
         run: ./validate_mermaid.sh
+
+  # No está en `needs` del deploy: como Mermaid, avisa en rojo sin bloquear la publicación.
+  examples:
+    name: Ejemplos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Install kubeconform
+        run: |
+          curl -fsSLO https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+          echo '9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  kubeconform-linux-amd64.tar.gz' | sha256sum -c -
+          sudo tar -xzf kubeconform-linux-amd64.tar.gz -C /usr/local/bin kubeconform
+          rm kubeconform-linux-amd64.tar.gz
+      - run: python test_validate_examples.py
+      - name: Validar ejemplos de los .md nuevos o modificados
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Sin base (primer push, ejecución manual, historial reescrito): el commit anterior; sin él, todo.
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || BASE=$(git rev-parse -q --verify HEAD^) || BASE=$(git hash-object -t tree /dev/null)
+          git diff -z --name-only --diff-filter=d "$BASE" HEAD -- 'docs/*.md' 'blog/*.md' > changed
+          echo "Base $BASE: $(tr -cd '\0' < changed | wc -c) ficheros .md"
+          xargs -0 -r python scripts/validate_examples.py < changed
