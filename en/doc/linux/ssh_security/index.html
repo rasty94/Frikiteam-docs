@@ -10595,7 +10595,7 @@ PubkeyAuthentication<span class="w"> </span>yes
 PasswordAuthentication<span class="w"> </span>no
 KbdInteractiveAuthentication<span class="w"> </span>no
 PermitEmptyPasswords<span class="w"> </span>no
-AllowUsers<span class="w"> </span>antonio<span class="w"> </span>deploy
+AllowUsers<span class="w"> </span>antonio<span class="w"> </span>deploy<span class="w"> </span>backup@10.0.10.0/24
 MaxAuthTries<span class="w"> </span><span class="m">3</span>
 LoginGraceTime<span class="w"> </span><span class="m">30</span>
 X11Forwarding<span class="w"> </span>no
@@ -10618,8 +10618,10 @@ X11Forwarding<span class="w"> </span>no
 <p><strong>Changing the default port</strong> (using one other than 22) avoids mass scans. It is security by obscurity: it reduces log noise but does not stop a targeted attacker, so it never replaces the above. If you do it, also update the firewall, fail2ban's <code>port</code> and your <code>~/.ssh/config</code>.</p>
 <h2 id="per-user-restrictions-with-match">Per-user restrictions with Match<a class="headerlink" href="#per-user-restrictions-with-match" title="Permanent link">&para;</a></h2>
 <p>The <code>Match</code> block applies directives only to certain users, groups or addresses, and goes <strong>always at the end</strong> of the file because everything that follows belongs to its condition until the next <code>Match</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># A backup user can only log in from the management VLAN</span>
-Match<span class="w"> </span>User<span class="w"> </span>backup<span class="w"> </span>Address<span class="w"> </span><span class="m">10</span>.0.10.0/24
+<div class="highlight"><pre><span></span><code><span class="c1"># Restrictions for the backup user. The source (the management VLAN) does not go here:</span>
+<span class="c1"># 'AllowUsers backup@10.0.10.0/24' limits it. With 'Match ... Address', from another</span>
+<span class="c1"># network the block would not apply and it would get a full shell</span>
+Match<span class="w"> </span>User<span class="w"> </span>backup
 <span class="w">    </span>PasswordAuthentication<span class="w"> </span>no
 <span class="w">    </span>AllowTcpForwarding<span class="w"> </span>no
 <span class="w">    </span>X11Forwarding<span class="w"> </span>no

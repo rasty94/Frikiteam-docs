@@ -10858,6 +10858,7 @@ ollama<span class="w"> </span>pull<span class="w"> </span>llama3.2
 <span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Local Chatbot API"</span><span class="p">)</span>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">ChatRequest</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">user_id</span><span class="p">:</span> <span class="nb">str</span>  <span class="c1"># identifica al usuario: de él depende la memoria</span>
     <span class="n">message</span><span class="p">:</span> <span class="nb">str</span>
     <span class="n">context</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
     <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.7</span>
@@ -10902,6 +10903,7 @@ ollama<span class="w"> </span>pull<span class="w"> </span>llama3.2
 
 <span class="k">def</span><span class="w"> </span><span class="nf">test_chatbot</span><span class="p">():</span>
     <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"http://localhost:8000/chat"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"user_id"</span><span class="p">:</span> <span class="s2">"test"</span><span class="p">,</span>
         <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"¿Cuál es la capital de Francia?"</span><span class="p">,</span>
         <span class="s2">"context"</span><span class="p">:</span> <span class="s2">"Pregunta sobre geografía básica"</span>
     <span class="p">})</span>
@@ -10975,6 +10977,7 @@ ollama<span class="w"> </span>pull<span class="w"> </span>llama3.2
     <span class="c1"># Llamar a la API del chatbot</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"http://localhost:8000/chat"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"user_id"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"slack:</span><span class="si">{</span><span class="n">user</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
             <span class="s2">"message"</span><span class="p">:</span> <span class="n">text</span><span class="p">,</span>
             <span class="s2">"context"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Mensaje de usuario Slack: </span><span class="si">{</span><span class="n">user</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">})</span>
@@ -11091,6 +11094,7 @@ ollama<span class="w"> </span>pull<span class="w"> </span>llama3.2
             <span class="k">try</span><span class="p">:</span>
                 <span class="c1"># Llamar a la API del chatbot</span>
                 <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">CHATBOT_API_URL</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span>
+                    <span class="s2">"user_id"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"discord:</span><span class="si">{</span><span class="n">message</span><span class="o">.</span><span class="n">author</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
                     <span class="s2">"message"</span><span class="p">:</span> <span class="n">message</span><span class="o">.</span><span class="n">content</span><span class="p">,</span>
                     <span class="s2">"context"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Usuario Discord: </span><span class="si">{</span><span class="n">message</span><span class="o">.</span><span class="n">author</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span>
                 <span class="p">},</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
@@ -11189,6 +11193,7 @@ Username: mi_chatbot_local_bot
     <span class="k">try</span><span class="p">:</span>
         <span class="c1"># Llamar a la API del chatbot</span>
         <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">CHATBOT_API_URL</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"user_id"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"telegram:</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
             <span class="s2">"message"</span><span class="p">:</span> <span class="n">user_message</span><span class="p">,</span>
             <span class="s2">"context"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"Usuario Telegram: </span><span class="si">{</span><span class="n">user_name</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">},</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
@@ -11241,17 +11246,25 @@ Username: mi_chatbot_local_bot
     <span class="k">def</span><span class="w"> </span><span class="nf">get_context</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="k">return</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">([</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">msg</span><span class="p">[</span><span class="s1">'role'</span><span class="p">]</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">msg</span><span class="p">[</span><span class="s1">'content'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">msg</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">messages</span><span class="p">])</span>
 
-<span class="c1"># Uso en el chatbot</span>
-<span class="n">memory</span> <span class="o">=</span> <span class="n">ConversationMemory</span><span class="p">()</span>
+<span class="c1"># En main.py, junto a la API anterior</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
 
+<span class="n">memories</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="n">ConversationMemory</span><span class="p">)</span>  <span class="c1"># una conversación por usuario: con una sola, unos leen lo de otros</span>
+
+<span class="c1"># Sustituye al endpoint /chat anterior (borra aquel: FastAPI se queda con el primero)</span>
 <span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/chat"</span><span class="p">)</span>
-<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">chat_with_memory</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">ChatRequest</span><span class="p">):</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">chat</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">ChatRequest</span><span class="p">):</span>
+    <span class="n">memory</span> <span class="o">=</span> <span class="n">memories</span><span class="p">[</span><span class="n">request</span><span class="o">.</span><span class="n">user_id</span><span class="p">]</span>
     <span class="n">memory</span><span class="o">.</span><span class="n">add_message</span><span class="p">(</span><span class="s2">"user"</span><span class="p">,</span> <span class="n">request</span><span class="o">.</span><span class="n">message</span><span class="p">)</span>
 
-    <span class="n">context</span> <span class="o">=</span> <span class="n">memory</span><span class="o">.</span><span class="n">get_context</span><span class="p">()</span>
-    <span class="n">prompt</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">context</span><span class="si">}</span><span class="se">\n</span><span class="s2">Assistant:"</span>
-
-    <span class="c1"># ... resto del código ...</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="n">OLLAMA_URL</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"model"</span><span class="p">:</span> <span class="s2">"llama3.2"</span><span class="p">,</span>
+        <span class="s2">"prompt"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">memory</span><span class="o">.</span><span class="n">get_context</span><span class="p">()</span><span class="si">}</span><span class="se">\n</span><span class="s2">assistant:"</span><span class="p">,</span>
+        <span class="s2">"options"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"temperature"</span><span class="p">:</span> <span class="n">request</span><span class="o">.</span><span class="n">temperature</span><span class="p">},</span>
+        <span class="s2">"stream"</span><span class="p">:</span> <span class="kc">False</span>
+    <span class="p">})</span>
+    <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+    <span class="n">bot_response</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"response"</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
 
     <span class="n">memory</span><span class="o">.</span><span class="n">add_message</span><span class="p">(</span><span class="s2">"assistant"</span><span class="p">,</span> <span class="n">bot_response</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">{</span><span class="s2">"response"</span><span class="p">:</span> <span class="n">bot_response</span><span class="p">}</span>
@@ -11378,6 +11391,17 @@ Username: mi_chatbot_local_bot
 </code></pre></div>
 <h2 id="despliegue-en-produccion">🚀 Despliegue en Producción<a class="headerlink" href="#despliegue-en-produccion" title="Permanent link">&para;</a></h2>
 <h3 id="docker-compose-completo">Docker Compose Completo<a class="headerlink" href="#docker-compose-completo" title="Permanent link">&para;</a></h3>
+<p>La imagen de la API necesita su propio Dockerfile, <code>Dockerfile.api</code>, junto a <code>main.py</code> (la API del apartado 2, con el endpoint con memoria). Dentro del contenedor escucha en <code>0.0.0.0</code>; en el host solo se publica en <code>127.0.0.1</code>, porque la API no tiene autenticación y el <code>user_id</code> lo pone quien llama.</p>
+<div class="highlight"><pre><span></span><code><span class="k">FROM</span><span class="w"> </span><span class="s">python:3.11-slim</span>
+
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/app</span>
+
+<span class="k">RUN</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>fastapi<span class="w"> </span>uvicorn<span class="w"> </span>requests
+
+<span class="k">COPY</span><span class="w"> </span>main.py<span class="w"> </span>.
+
+<span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">"uvicorn"</span><span class="p">,</span><span class="w"> </span><span class="s2">"main:app"</span><span class="p">,</span><span class="w"> </span><span class="s2">"--host"</span><span class="p">,</span><span class="w"> </span><span class="s2">"0.0.0.0"</span><span class="p">,</span><span class="w"> </span><span class="s2">"--port"</span><span class="p">,</span><span class="w"> </span><span class="s2">"8000"</span><span class="p">]</span>
+</code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">ollama</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ollama/ollama:latest</span>
@@ -11386,7 +11410,9 @@ Username: mi_chatbot_local_bot
 <span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unless-stopped</span>
 
 <span class="w">  </span><span class="nt">chatbot-api</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">build</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.</span>
+<span class="w">    </span><span class="nt">build</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">context</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.</span>
+<span class="w">      </span><span class="nt">dockerfile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Dockerfile.api</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"127.0.0.1:8000:8000"</span>
 <span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span>
@@ -11402,6 +11428,9 @@ Username: mi_chatbot_local_bot
 <span class="nt">volumes</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">ollama_data</span><span class="p">:</span>
 </code></pre></div>
+<p>Arranca con <code>docker compose up -d --build</code> y descarga el modelo dentro del contenedor de Ollama:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>ollama<span class="w"> </span>ollama<span class="w"> </span>pull<span class="w"> </span>llama3.2
+</code></pre></div>
 <h3 id="configuracion-de-produccion">Configuración de Producción<a class="headerlink" href="#configuracion-de-produccion" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Variables de entorno</span>
 <span class="nb">export</span><span class="w"> </span><span class="nv">CHATBOT_ENV</span><span class="o">=</span>production
@@ -11410,7 +11439,8 @@ Username: mi_chatbot_local_bot
 <span class="nb">export</span><span class="w"> </span><span class="nv">LOG_LEVEL</span><span class="o">=</span>INFO
 
 <span class="c1"># Ejecutar con Gunicorn</span>
-gunicorn<span class="w"> </span>-w<span class="w"> </span><span class="m">4</span><span class="w"> </span>-k<span class="w"> </span>uvicorn.workers.UvicornWorker<span class="w"> </span>main:app<span class="w"> </span>--bind<span class="w"> </span><span class="m">127</span>.0.0.1:8000
+<span class="c1"># Un solo worker: la memoria vive en el proceso y con varios se repartiría</span>
+gunicorn<span class="w"> </span>-w<span class="w"> </span><span class="m">1</span><span class="w"> </span>-k<span class="w"> </span>uvicorn.workers.UvicornWorker<span class="w"> </span>main:app<span class="w"> </span>--bind<span class="w"> </span><span class="m">127</span>.0.0.1:8000
 </code></pre></div>
 <h2 id="consideraciones-de-seguridad">⚠️ Consideraciones de Seguridad<a class="headerlink" href="#consideraciones-de-seguridad" title="Permanent link">&para;</a></h2>
 <h3 id="mejores-practicas">Mejores Prácticas<a class="headerlink" href="#mejores-practicas" title="Permanent link">&para;</a></h3>

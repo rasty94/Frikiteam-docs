@@ -10696,6 +10696,13 @@
 <span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">  </span><span class="nt">className</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span>
 <span class="w">  </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="s">""</span>
+<span class="w">  </span><span class="nt">tlsSecret</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w">      </span><span class="c1"># Secret holding the certificate; mandatory if enabled</span>
+<span class="w">  </span><span class="nt">annotations</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
+
+<span class="nt">externalSecret</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">  </span><span class="nt">storeRef</span><span class="p">:</span><span class="w"> </span><span class="s">""</span>
+<span class="w">  </span><span class="nt">remoteKey</span><span class="p">:</span><span class="w"> </span><span class="s">""</span>
 </code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">One value per decision, not per field</p>
@@ -10817,14 +10824,19 @@
 <span class="w">    </span><span class="nt">nginx.ingress.kubernetes.io/proxy-read-timeout</span><span class="p">:</span><span class="w"> </span><span class="s">"600"</span>
 <span class="w">    </span><span class="nt">nginx.ingress.kubernetes.io/proxy-send-timeout</span><span class="p">:</span><span class="w"> </span><span class="s">"600"</span>
 <span class="w">    </span><span class="nt">nginx.ingress.kubernetes.io/proxy-buffering</span><span class="p">:</span><span class="w"> </span><span class="s">"off"</span><span class="w">   </span><span class="c1"># required for SSE</span>
-<span class="w">    </span><span class="p p-Indicator">{{</span><span class="nv">- toYaml .Values.ingress.annotations | nindent 4</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="w">    </span><span class="p p-Indicator">{{</span><span class="nv">- with .Values.ingress.annotations</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="w">    </span><span class="p p-Indicator">{{</span><span class="nv">- toYaml . | nindent 4</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="w">    </span><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">ingressClassName</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">.Values.ingress.className</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="nt">tls</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">hosts</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{{</span><span class="w"> </span><span class="nv">.Values.ingress.host | quote</span><span class="w"> </span><span class="p p-Indicator">}}]</span>
+<span class="w">      </span><span class="nt">secretName</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">required "ingress.tlsSecret is mandatory" .Values.ingress.tlsSecret</span><span class="w"> </span><span class="p p-Indicator">}}</span>
 <span class="w">  </span><span class="nt">rules</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">.Values.ingress.host</span><span class="w"> </span><span class="p p-Indicator">}}</span>
 <span class="w">      </span><span class="nt">http</span><span class="p">:</span>
 <span class="w">        </span><span class="nt">paths</span><span class="p">:</span>
-<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/v1</span>
 <span class="w">            </span><span class="nt">pathType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Prefix</span>
 <span class="w">            </span><span class="nt">backend</span><span class="p">:</span>
 <span class="w">              </span><span class="nt">service</span><span class="p">:</span>
@@ -10833,6 +10845,10 @@
 <span class="w">                  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http</span>
 <span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
 </code></pre></div>
+<div class="admonition danger">
+<p class="admonition-title">Do not publish the root path</p>
+<p><code>VLLM_API_KEY</code> <a href="https://docs.vllm.ai/en/stable/usage/security/">only protects <code>/v1</code>, <code>/v2</code>, <code>/inference</code> and <code>/cohere</code></a>. With <code>path: /</code>, <code>/invocations</code> would be open, and it gives the same inference without a key. More in the <a href="../vllm/">vLLM production notes</a>.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title"><code>proxy-buffering: off</code> is not optional if you stream</p>
 <p>With buffering on, the proxy accumulates the SSE response and delivers it in one go at the end. It technically "works", but the user stares at a blank screen for 40 seconds and then gets a wall of text. It is the bug that takes longest to diagnose because it shows up in no log.</p>
@@ -11171,7 +11187,8 @@ helm<span class="w"> </span>upgrade<span class="w"> </span>--install<span class=
 </tbody>
 </table>
 <p>If <code>num_requests_waiting</code> grows steadily and <code>kv_cache_usage_perc</code> is near 100%, no amount of tuning helps: you are short on replicas.</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Requires prometheus-adapter exposing the metric to the custom metrics API</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Requires Prometheus and prometheus-adapter with the rule that publishes vllm_num_requests_waiting</span>
+<span class="c1"># (see despliegue_kubernetes.md, auto-scaling section)</span>
 <span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autoscaling/v2</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HorizontalPodAutoscaler</span>
 <span class="nt">metadata</span><span class="p">:</span>

@@ -10519,7 +10519,9 @@ cosign<span class="w"> </span>attest<span class="w"> </span>--yes<span class="w"
 <span class="w">      </span><span class="nt">operations</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"CREATE"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"UPDATE"</span><span class="p p-Indicator">]</span>
 <span class="w">      </span><span class="nt">resources</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"pods"</span><span class="p p-Indicator">]</span>
 <span class="w">  </span><span class="nt">matchImageReferences</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">glob</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myregistry.example.com/myapp</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">glob</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myregistry.example.com/myapp:*</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">glob</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">myregistry.example.com/myapp@*</span>
 <span class="w">  </span><span class="nt">attestors</span><span class="p">:</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">release</span>
 <span class="w">    </span><span class="nt">cosign</span><span class="p">:</span>
@@ -10539,6 +10541,7 @@ cosign<span class="w"> </span>attest<span class="w"> </span>--yes<span class="w"
 <span class="w">      </span><span class="no">variables.allImages.map(image, verifyImageSignatures(image, [attestors.release])).all(count, count &gt; 0)</span>
 <span class="w">    </span><span class="nt">message</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">La imagen tiene que estar firmada por el workflow de release.</span>
 </code></pre></div>
+<p>Los tres <code>glob</code> hacen falta: Kyverno los compara con el texto de la imagen tal como viene en el Pod. Solo con <code>myapp:*</code>, una imagen referenciada por <em>digest</em> (<code>myapp@sha256:…</code>) o sin etiqueta no casa, y entra sin que nadie mire su firma.</p>
 <p>Empieza en <code>Audit</code>: así ves qué se habría rechazado (imágenes de terceros, despliegues antiguos sin firmar) sin tirar nada. Cuando el informe salga limpio, pasa a <code>Deny</code>.</p>
 <h2 id="slsa-en-pocas-palabras">SLSA, en pocas palabras<a class="headerlink" href="#slsa-en-pocas-palabras" title="Permanent link">&para;</a></h2>
 <p>SLSA es una escala para medir cuánto te puedes fiar de cómo se construyó un artefacto. En su versión 1.0, los niveles de <em>build</em> son:</p>

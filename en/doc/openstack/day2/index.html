@@ -10988,6 +10988,8 @@ openstack<span class="w"> </span>server<span class="w"> </span>list
 <h3 id="mariadb-backup-script">MariaDB Backup Script<a class="headerlink" href="#mariadb-backup-script" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="ch">#!/bin/bash</span>
 <span class="c1"># /usr/local/bin/backup-openstack-dbs.sh</span>
+<span class="c1"># If a dump fails, the script stops here and never reaches the pruning of old backups</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
 
 <span class="nv">BACKUP_DIR</span><span class="o">=</span><span class="s2">"/backups/openstack/mariadb"</span>
 <span class="nv">DATE</span><span class="o">=</span><span class="k">$(</span>date<span class="w"> </span>+%Y%m%d_%H%M%S<span class="k">)</span>
@@ -10996,13 +10998,14 @@ openstack<span class="w"> </span>server<span class="w"> </span>list
 mkdir<span class="w"> </span>-p<span class="w"> </span><span class="nv">$BACKUP_DIR</span>
 
 <span class="c1"># Get the MariaDB password</span>
-<span class="nv">DB_PASSWORD</span><span class="o">=</span><span class="k">$(</span>grep<span class="w"> </span>database_password<span class="w"> </span>/etc/kolla/passwords.yml<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print $2}'</span><span class="k">)</span>
+<span class="c1"># Anchor ^: the file has dozens of keys ending in database_password</span>
+<span class="nv">DB_PASSWORD</span><span class="o">=</span><span class="k">$(</span>awk<span class="w"> </span><span class="s1">'/^database_password:/ {print $2}'</span><span class="w"> </span>/etc/kolla/passwords.yml<span class="k">)</span>
 
 <span class="c1"># Back up each database</span>
 <span class="k">for</span><span class="w"> </span>db<span class="w"> </span><span class="k">in</span><span class="w"> </span>keystone<span class="w"> </span>placement<span class="w"> </span>glance<span class="w"> </span>nova<span class="w"> </span>nova_api<span class="w"> </span>nova_cell0<span class="w"> </span>neutron<span class="w"> </span>cinder<span class="w"> </span>heat<span class="p">;</span><span class="w"> </span><span class="k">do</span>
 <span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Backing up </span><span class="nv">$db</span><span class="s2">..."</span>
 <span class="w">  </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mariadb<span class="w"> </span>mysqldump<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>-uroot<span class="w"> </span>-p<span class="nv">$DB_PASSWORD</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>-uroot<span class="w"> </span>-p<span class="s2">"</span><span class="nv">$DB_PASSWORD</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--single-transaction<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--routines<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--triggers<span class="w"> </span><span class="se">\</span>
@@ -11011,7 +11014,7 @@ mkdir<span class="w"> </span>-p<span class="w"> </span><span class="nv">$BACKUP_
 
 <span class="c1"># Full backup (alternative)</span>
 docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mariadb<span class="w"> </span>mysqldump<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>-uroot<span class="w"> </span>-p<span class="nv">$DB_PASSWORD</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-uroot<span class="w"> </span>-p<span class="s2">"</span><span class="nv">$DB_PASSWORD</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--all-databases<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--single-transaction<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--routines<span class="w"> </span><span class="se">\</span>
@@ -11026,16 +11029,18 @@ ls<span class="w"> </span>-lh<span class="w"> </span><span class="nv">$BACKUP_DI
 <h3 id="restoring-mariadb">Restoring MariaDB<a class="headerlink" href="#restoring-mariadb" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="ch">#!/bin/bash</span>
 <span class="c1"># restore-openstack-db.sh</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
 
 <span class="nv">BACKUP_FILE</span><span class="o">=</span><span class="s2">"/backups/openstack/mariadb/keystone_20260125_100000.sql.gz"</span>
 <span class="nv">DB_NAME</span><span class="o">=</span><span class="s2">"keystone"</span>
-<span class="nv">DB_PASSWORD</span><span class="o">=</span><span class="k">$(</span>grep<span class="w"> </span>database_password<span class="w"> </span>/etc/kolla/passwords.yml<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print $2}'</span><span class="k">)</span>
+<span class="c1"># Anchor ^: the file has dozens of keys ending in database_password</span>
+<span class="nv">DB_PASSWORD</span><span class="o">=</span><span class="k">$(</span>awk<span class="w"> </span><span class="s1">'/^database_password:/ {print $2}'</span><span class="w"> </span>/etc/kolla/passwords.yml<span class="k">)</span>
 
 <span class="c1"># Stop the services using this DB</span>
 kolla-ansible<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>stop<span class="w"> </span>--tags<span class="w"> </span>keystone<span class="w"> </span>--yes-i-really-really-mean-it
 
 <span class="c1"># Restore</span>
-zcat<span class="w"> </span><span class="nv">$BACKUP_FILE</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>mariadb<span class="w"> </span>mysql<span class="w"> </span>-uroot<span class="w"> </span>-p<span class="nv">$DB_PASSWORD</span><span class="w"> </span><span class="nv">$DB_NAME</span>
+zcat<span class="w"> </span><span class="nv">$BACKUP_FILE</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>mariadb<span class="w"> </span>mysql<span class="w"> </span>-uroot<span class="w"> </span>-p<span class="s2">"</span><span class="nv">$DB_PASSWORD</span><span class="s2">"</span><span class="w"> </span><span class="nv">$DB_NAME</span>
 
 <span class="c1"># Restart the services</span>
 kolla-ansible<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>deploy<span class="w"> </span>--tags<span class="w"> </span>keystone
@@ -11184,15 +11189,15 @@ rbd<span class="w"> </span>export-diff<span class="w"> </span>images/&lt;image-n
 <span class="n">calculate_capacity</span><span class="p">(</span><span class="n">current_vms</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">growth_rate_monthly</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">months</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
 </code></pre></div>
 <h3 id="monitoring-trends">Monitoring Trends<a class="headerlink" href="#monitoring-trends" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="c1"># Query Prometheus to see usage trends</span>
-<span class="c1"># Instance growth (last 30 days)</span>
-delta<span class="o">(</span>openstack_nova_running_vms<span class="o">[</span>30d<span class="o">])</span>
+<div class="highlight"><pre><span></span><code># Query Prometheus to see usage trends
+# Instance growth (last 30 days)
+delta(openstack_nova_running_vms[30d])
 
-<span class="c1"># Average hypervisor utilization</span>
-avg<span class="o">(</span>openstack_nova_vcpus_used<span class="w"> </span>/<span class="w"> </span>openstack_nova_vcpus_available<span class="o">)</span><span class="w"> </span>*<span class="w"> </span><span class="m">100</span>
+# Average hypervisor utilization
+avg(openstack_nova_vcpus_used / openstack_nova_vcpus_available) * 100
 
-<span class="c1"># Capacity projection (example with Grafana)</span>
-<span class="c1"># Find out when 80% utilization will be reached</span>
+# Capacity projection (example with Grafana)
+# Find out when 80% utilization will be reached
 </code></pre></div>
 <h3 id="when-to-scale">When to Scale<a class="headerlink" href="#when-to-scale" title="Permanent link">&para;</a></h3>
 <table>
@@ -11231,7 +11236,7 @@ avg<span class="o">(</span>openstack_nova_vcpus_used<span class="w"> </span>/<sp
 </table>
 <h2 id="security-management">🔒 Security Management<a class="headerlink" href="#security-management" title="Permanent link">&para;</a></h2>
 <h3 id="post-deployment-security-hardening">Post-Deployment Security Hardening<a class="headerlink" href="#post-deployment-security-hardening" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="c1"># 1. Enable TLS on every API</span>
+<p><div class="highlight"><pre><span></span><code><span class="c1"># 1. Enable TLS on every API</span>
 <span class="c1"># See the deployment guide</span>
 
 <span class="c1"># 2. Rotate passwords: not all of them change with a reconfigure</span>
@@ -11249,11 +11254,12 @@ openstack<span class="w"> </span>security<span class="w"> </span>group<span clas
 <span class="c1"># Remove any unnecessary 0.0.0.0/0 rules</span>
 
 <span class="c1"># 5. Enable audit logging</span>
-<span class="c1"># Keystone emits its own CADF notifications; in /etc/kolla/config/keystone/keystone.conf:</span>
-<span class="o">[</span>oslo_messaging_notifications<span class="o">]</span>
-<span class="nv">driver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>messagingv2
-
-kolla-ansible<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>reconfigure<span class="w"> </span>--tags<span class="w"> </span>keystone
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># Keystone emits its own CADF notifications; in /etc/kolla/config/keystone/keystone.conf:</span>
+<span class="k">[oslo_messaging_notifications]</span>
+<span class="na">driver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">messagingv2</span>
+</code></pre></div></p>
+<div class="highlight"><pre><span></span><code>kolla-ansible<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>reconfigure<span class="w"> </span>--tags<span class="w"> </span>keystone
 </code></pre></div>
 <h3 id="patch-management">Patch Management<a class="headerlink" href="#patch-management" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Automate it with Ansible</span>
@@ -11321,10 +11327,10 @@ ansible-playbook<span class="w"> </span>-i<span class="w"> </span>inventory<span
 <h3 id="audit-logs">Audit Logs<a class="headerlink" href="#audit-logs" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Keystone CADF auditing (there is no [audit] section in keystone.conf)</span>
 <span class="c1"># /etc/kolla/config/keystone/keystone.conf</span>
-<span class="o">[</span>DEFAULT<span class="o">]</span>
-<span class="nv">notification_format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>cadf
-<span class="o">[</span>oslo_messaging_notifications<span class="o">]</span>
-<span class="nv">driver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>messagingv2
+<span class="k">[DEFAULT]</span>
+<span class="na">notification_format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">cadf</span>
+<span class="k">[oslo_messaging_notifications]</span>
+<span class="na">driver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">messagingv2</span>
 
 <span class="c1"># Review the audit trail</span>
 <span class="c1"># In OpenSearch Dashboards, filter by the "audit" tag</span>

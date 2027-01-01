@@ -10752,36 +10752,22 @@ ollama<span class="w"> </span>run<span class="w"> </span><span class="nv">$MODEL
 <span class="nb">echo</span><span class="w"> </span><span class="s2">"Latency: </span><span class="si">${</span><span class="nv">LATENCY</span><span class="si">}</span><span class="s2">s"</span>
 </code></pre></div>
 <h4 id="throughput-tokenssecond">Throughput (tokens/second)<a class="headerlink" href="#throughput-tokenssecond" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">measure_throughput</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="n">max_tokens</span><span class="o">=</span><span class="mi">100</span><span class="p">):</span>
-    <span class="n">start_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
-
-    <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s1">'http://localhost:11434/api/generate'</span><span class="p">,</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s1">'http://localhost:11434/api/generate'</span><span class="p">,</span>
         <span class="n">json</span><span class="o">=</span><span class="p">{</span>
             <span class="s1">'model'</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span>
             <span class="s1">'prompt'</span><span class="p">:</span> <span class="n">prompt</span><span class="p">,</span>
-            <span class="s1">'options'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'num_predict'</span><span class="p">:</span> <span class="n">max_tokens</span><span class="p">}</span>
-        <span class="p">},</span>
-        <span class="n">stream</span><span class="o">=</span><span class="kc">True</span>
-    <span class="p">)</span>
+            <span class="s1">'options'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'num_predict'</span><span class="p">:</span> <span class="n">max_tokens</span><span class="p">},</span>
+            <span class="s1">'stream'</span><span class="p">:</span> <span class="kc">False</span>
+        <span class="p">}</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
 
-    <span class="n">tokens_generated</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">response</span><span class="o">.</span><span class="n">iter_lines</span><span class="p">():</span>
-        <span class="k">if</span> <span class="n">line</span><span class="p">:</span>
-            <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">))</span>
-            <span class="k">if</span> <span class="s1">'response'</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
-                <span class="n">tokens_generated</span> <span class="o">+=</span> <span class="mi">1</span>
-            <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'done'</span><span class="p">,</span> <span class="kc">False</span><span class="p">):</span>
-                <span class="k">break</span>
+    <span class="c1"># Ollama counts the generated tokens and the time it took (in nanoseconds)</span>
+    <span class="n">throughput</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s1">'eval_count'</span><span class="p">]</span> <span class="o">/</span> <span class="n">data</span><span class="p">[</span><span class="s1">'eval_duration'</span><span class="p">]</span> <span class="o">*</span> <span class="mf">1e9</span>
 
-    <span class="n">end_time</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
-    <span class="n">total_time</span> <span class="o">=</span> <span class="n">end_time</span> <span class="o">-</span> <span class="n">start_time</span>
-    <span class="n">throughput</span> <span class="o">=</span> <span class="n">tokens_generated</span> <span class="o">/</span> <span class="n">total_time</span>
-
-    <span class="k">return</span> <span class="n">throughput</span><span class="p">,</span> <span class="n">total_time</span>
+    <span class="k">return</span> <span class="n">throughput</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="s1">'total_duration'</span><span class="p">]</span> <span class="o">/</span> <span class="mf">1e9</span>
 
 <span class="c1"># Usage</span>
 <span class="n">throughput</span><span class="p">,</span> <span class="n">time_taken</span> <span class="o">=</span> <span class="n">measure_throughput</span><span class="p">(</span><span class="s1">'gemma3:4b'</span><span class="p">,</span> <span class="s1">'Write a short poem'</span><span class="p">)</span>
@@ -10830,12 +10816,14 @@ ollama<span class="w"> </span>run<span class="w"> </span>gemma3:4b<span class="w
 </code></pre></div>
 <h2 id="quality-evaluation">🔍 Quality Evaluation<a class="headerlink" href="#quality-evaluation" title="Permanent link">&para;</a></h2>
 <h3 id="bleu-score-for-translation">BLEU Score (for translation)<a class="headerlink" href="#bleu-score-for-translation" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nltk.translate.bleu_score</span><span class="w"> </span><span class="kn">import</span> <span class="n">sentence_bleu</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">nltk.translate.bleu_score</span><span class="w"> </span><span class="kn">import</span> <span class="n">sentence_bleu</span><span class="p">,</span> <span class="n">SmoothingFunction</span>
 
 <span class="n">reference</span> <span class="o">=</span> <span class="p">[[</span><span class="s1">'The'</span><span class="p">,</span> <span class="s1">'house'</span><span class="p">,</span> <span class="s1">'is'</span><span class="p">,</span> <span class="s1">'red'</span><span class="p">]]</span>
-<span class="n">candidate</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'The'</span><span class="p">,</span> <span class="s1">'house'</span><span class="p">,</span> <span class="s1">'is'</span><span class="p">,</span> <span class="s1">'red'</span><span class="p">]</span>
+<span class="n">candidate</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'The'</span><span class="p">,</span> <span class="s1">'house'</span><span class="p">,</span> <span class="s1">'looks'</span><span class="p">,</span> <span class="s1">'red'</span><span class="p">]</span>
 
-<span class="n">score</span> <span class="o">=</span> <span class="n">sentence_bleu</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">candidate</span><span class="p">)</span>
+<span class="c1"># Without smoothing, a short sentence with no 4-gram in common scores almost 0</span>
+<span class="n">score</span> <span class="o">=</span> <span class="n">sentence_bleu</span><span class="p">(</span><span class="n">reference</span><span class="p">,</span> <span class="n">candidate</span><span class="p">,</span>
+                      <span class="n">smoothing_function</span><span class="o">=</span><span class="n">SmoothingFunction</span><span class="p">()</span><span class="o">.</span><span class="n">method1</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"BLEU Score: </span><span class="si">{</span><span class="n">score</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </code></pre></div>
 <h3 id="rouge-score-for-summarization">ROUGE Score (for summarization)<a class="headerlink" href="#rouge-score-for-summarization" title="Permanent link">&para;</a></h3>

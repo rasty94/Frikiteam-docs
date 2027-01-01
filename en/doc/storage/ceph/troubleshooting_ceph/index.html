@@ -10858,10 +10858,10 @@ journalctl<span class="w"> </span>-u<span class="w"> </span>ceph-mon@*<span clas
 <h2 id="health_warn-and-health_err">🔴 HEALTH_WARN and HEALTH_ERR<a class="headerlink" href="#health_warn-and-health_err" title="Permanent link">&para;</a></h2>
 <h3 id="health_warn-osds-near-full">HEALTH_WARN: OSDs near full<a class="headerlink" href="#health_warn-osds-near-full" title="Permanent link">&para;</a></h3>
 <p><strong>Symptom</strong>:
-<div class="highlight"><pre><span></span><code>$<span class="w"> </span>ceph<span class="w"> </span>-s
-<span class="w">  </span>health:<span class="w"> </span>HEALTH_WARN
-<span class="w">          </span><span class="m">1</span><span class="w"> </span>nearfull<span class="w"> </span>osd<span class="o">(</span>s<span class="o">)</span>
-<span class="w">          </span>OSD.5<span class="w"> </span>is<span class="w"> </span>near<span class="w"> </span>full<span class="w"> </span><span class="o">(</span><span class="m">85</span>%<span class="o">)</span>
+<div class="highlight"><pre><span></span><code>$ ceph -s
+  health: HEALTH_WARN
+          1 nearfull osd(s)
+          OSD.5 is near full (85%)
 </code></pre></div></p>
 <p><strong>Diagnosis</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Check usage per OSD</span>
@@ -10894,10 +10894,10 @@ ceph<span class="w"> </span>osd<span class="w"> </span>reweight<span class="w"> 
 </code></pre></div>
 <h3 id="health_err-osds-down">HEALTH_ERR: OSDs down<a class="headerlink" href="#health_err-osds-down" title="Permanent link">&para;</a></h3>
 <p><strong>Symptom</strong>:
-<div class="highlight"><pre><span></span><code>$<span class="w"> </span>ceph<span class="w"> </span>-s
-<span class="w">  </span>health:<span class="w"> </span>HEALTH_ERR
-<span class="w">          </span><span class="m">3</span><span class="w"> </span>osds<span class="w"> </span>down
-<span class="w">          </span>Degraded<span class="w"> </span>data<span class="w"> </span>redundancy<span class="w"> </span><span class="o">(</span>...<span class="o">)</span>
+<div class="highlight"><pre><span></span><code>$ ceph -s
+  health: HEALTH_ERR
+          3 osds down
+          Degraded data redundancy (...)
 </code></pre></div></p>
 <p><strong>Diagnosis</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Identify the OSDs that are down</span>
@@ -11011,9 +11011,9 @@ ceph<span class="w"> </span>tell<span class="w"> </span><span class="s1">'osd.*'
 <h2 id="performance-problems">⚡ Performance Problems<a class="headerlink" href="#performance-problems" title="Permanent link">&para;</a></h2>
 <h3 id="slow-operations-slow-ops">Slow Operations (slow ops)<a class="headerlink" href="#slow-operations-slow-ops" title="Permanent link">&para;</a></h3>
 <p><strong>Symptom</strong>:
-<div class="highlight"><pre><span></span><code>$<span class="w"> </span>ceph<span class="w"> </span>-s
-<span class="w">  </span>health:<span class="w"> </span>HEALTH_WARN
-<span class="w">          </span><span class="m">30</span><span class="w"> </span>slow<span class="w"> </span>ops,<span class="w"> </span>oldest<span class="w"> </span>one<span class="w"> </span>blocked<span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="m">45</span><span class="w"> </span>sec
+<div class="highlight"><pre><span></span><code>$ ceph -s
+  health: HEALTH_WARN
+          30 slow ops, oldest one blocked for 45 sec
 </code></pre></div></p>
 <p><strong>Diagnosis</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># List slow operations</span>
@@ -11089,9 +11089,9 @@ ceph<span class="w"> </span>tell<span class="w"> </span><span class="s1">'osd.*'
 <h2 id="pool-and-rbd-problems">🗄️ Pool and RBD Problems<a class="headerlink" href="#pool-and-rbd-problems" title="Permanent link">&para;</a></h2>
 <h3 id="error-pool-has-too-few-pgs">Error: "pool has too few PGs"<a class="headerlink" href="#error-pool-has-too-few-pgs" title="Permanent link">&para;</a></h3>
 <p><strong>Symptom</strong>:
-<div class="highlight"><pre><span></span><code>$<span class="w"> </span>ceph<span class="w"> </span>-s
-<span class="w">  </span>health:<span class="w"> </span>HEALTH_WARN
-<span class="w">          </span>pool<span class="w"> </span><span class="s1">'volumes'</span><span class="w"> </span>has<span class="w"> </span>too<span class="w"> </span>few<span class="w"> </span>pgs
+<div class="highlight"><pre><span></span><code>$ ceph -s
+  health: HEALTH_WARN
+          pool 'volumes' has too few pgs
 </code></pre></div></p>
 <p><strong>Solution</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Calculate the right number of PGs</span>
@@ -11142,17 +11142,26 @@ rbd<span class="w"> </span>flatten<span class="w"> </span>&lt;pool&gt;/&lt;image
 <span class="c1"># Careful: overwrites the current content of the image</span>
 rbd<span class="w"> </span>snap<span class="w"> </span>rollback<span class="w"> </span>&lt;pool&gt;/&lt;image&gt;@&lt;snapshot-name&gt;
 
-<span class="c1"># Last resort: export and reimport</span>
-rbd<span class="w"> </span><span class="nb">export</span><span class="w"> </span>&lt;pool&gt;/&lt;image&gt;<span class="w"> </span>/tmp/image_backup.raw
-rbd<span class="w"> </span>rm<span class="w"> </span>&lt;pool&gt;/&lt;image&gt;
-rbd<span class="w"> </span>import<span class="w"> </span>/tmp/image_backup.raw<span class="w"> </span>&lt;pool&gt;/&lt;image&gt;
+<span class="c1"># Last resort: copy into a NEW image; the original is not deleted</span>
+<span class="c1"># First stop everything using it ('rbd status' must show no watchers)</span>
+<span class="c1"># You need room for a second copy, and snapshots are not copied</span>
+<span class="o">(</span>
+<span class="w">  </span><span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+<span class="w">  </span><span class="nv">src</span><span class="o">=</span>POOL/IMAGE
+<span class="w">  </span>rbd<span class="w"> </span><span class="nb">export</span><span class="w"> </span><span class="s2">"</span><span class="nv">$src</span><span class="s2">"</span><span class="w"> </span>-<span class="w"> </span><span class="p">|</span><span class="w"> </span>rbd<span class="w"> </span>import<span class="w"> </span>-<span class="w"> </span><span class="s2">"</span><span class="nv">$src</span><span class="s2">-new"</span>
+<span class="w">  </span><span class="nv">a</span><span class="o">=</span><span class="k">$(</span>rbd<span class="w"> </span><span class="nb">export</span><span class="w"> </span><span class="s2">"</span><span class="nv">$src</span><span class="s2">"</span><span class="w"> </span>-<span class="w"> </span><span class="p">|</span><span class="w"> </span>sha256sum<span class="k">)</span>
+<span class="w">  </span><span class="nv">b</span><span class="o">=</span><span class="k">$(</span>rbd<span class="w"> </span><span class="nb">export</span><span class="w"> </span><span class="s2">"</span><span class="nv">$src</span><span class="s2">-new"</span><span class="w"> </span>-<span class="w"> </span><span class="p">|</span><span class="w"> </span>sha256sum<span class="k">)</span>
+<span class="w">  </span><span class="o">[</span><span class="w"> </span><span class="s2">"</span><span class="nv">$a</span><span class="s2">"</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"</span><span class="nv">$b</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w">      </span><span class="c1"># if they differ, nothing gets renamed</span>
+<span class="w">  </span>rbd<span class="w"> </span>mv<span class="w"> </span><span class="s2">"</span><span class="nv">$src</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$src</span><span class="s2">-original"</span>
+<span class="w">  </span>rbd<span class="w"> </span>mv<span class="w"> </span><span class="s2">"</span><span class="nv">$src</span><span class="s2">-new"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$src</span><span class="s2">"</span>
+<span class="o">)</span>
 </code></pre></div>
 <h2 id="mon-monitor-problems">🔧 MON (Monitor) Problems<a class="headerlink" href="#mon-monitor-problems" title="Permanent link">&para;</a></h2>
 <h3 id="mon-down-or-clock-skew">MON down or clock skew<a class="headerlink" href="#mon-down-or-clock-skew" title="Permanent link">&para;</a></h3>
 <p><strong>Symptom</strong>:
-<div class="highlight"><pre><span></span><code>$<span class="w"> </span>ceph<span class="w"> </span>-s
-<span class="w">  </span>health:<span class="w"> </span>HEALTH_WARN
-<span class="w">          </span>clock<span class="w"> </span>skew<span class="w"> </span>detected<span class="w"> </span>on<span class="w"> </span>mon.node2
+<div class="highlight"><pre><span></span><code>$ ceph -s
+  health: HEALTH_WARN
+          clock skew detected on mon.node2
 </code></pre></div></p>
 <p><strong>Solution</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Check NTP/chrony on every node</span>

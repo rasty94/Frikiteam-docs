@@ -10897,28 +10897,32 @@ userdel<span class="w"> </span>-r<span class="w"> </span>irc
 </code></pre></div>
 <h4 id="configurar-politicas-de-contrasenas-fuertes">Configurar políticas de contraseñas fuertes<a class="headerlink" href="#configurar-politicas-de-contrasenas-fuertes" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="c1"># /etc/security/pwquality.conf</span>
-<span class="nv">minlen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">14</span>
-<span class="nv">dcredit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>-1
-<span class="nv">ucredit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>-1
-<span class="nv">ocredit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>-1
-<span class="nv">lcredit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>-1
-<span class="nv">minclass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">4</span>
-
-<span class="c1"># Expiración de contraseñas</span>
+<span class="na">minlen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">14</span>
+<span class="na">dcredit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">-1</span>
+<span class="na">ucredit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">-1</span>
+<span class="na">ocredit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">-1</span>
+<span class="na">lcredit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">-1</span>
+<span class="na">minclass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">4</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># Expiración de contraseñas</span>
 chage<span class="w"> </span>-M<span class="w"> </span><span class="m">90</span><span class="w"> </span>-m<span class="w"> </span><span class="m">7</span><span class="w"> </span>-W<span class="w"> </span><span class="m">14</span><span class="w"> </span>admin
 
 <span class="c1"># Bloqueo de cuenta tras intentos fallidos (pam_faillock)</span>
 <span class="c1"># RHEL/Rocky: con authselect, sin editar PAM a mano</span>
 authselect<span class="w"> </span>enable-feature<span class="w"> </span>with-faillock
-<span class="c1"># y en /etc/security/faillock.conf:</span>
-<span class="nv">deny</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">5</span>
-<span class="nv">unlock_time</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">900</span>
 <span class="c1"># Debian/Ubuntu: el orden de las líneas PAM importa; ver pam_faillock(8) en Referencias</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/security/faillock.conf</span>
+<span class="na">deny</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">5</span>
+<span class="na">unlock_time</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">900</span>
 </code></pre></div>
 <h3 id="3-ssh-hardening-avanzado">3. SSH Hardening Avanzado<a class="headerlink" href="#3-ssh-hardening-avanzado" title="Permanent link">&para;</a></h3>
 <h4 id="configuracion-completa-ssh">Configuración completa SSH<a class="headerlink" href="#configuracion-completa-ssh" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="c1"># /etc/ssh/sshd_config</span>
-Port<span class="w"> </span><span class="m">2222</span><span class="w">                              </span><span class="c1"># Cambiar puerto por defecto</span>
+<p>Hazlo con una sesión abierta y habiendo comprobado antes que entras con tu clave y un usuario con <code>sudo</code>: esta configuración cierra las contraseñas y el acceso de root. Va en un fragmento <code>00-</code> porque <code>sshd</code> se queda con el primer valor que lee, y otro fragmento, como el <code>50-cloud-init.conf</code> de muchas imágenes, puede dejar las contraseñas activas.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/ssh/sshd_config.d/00-hardening.conf</span>
+<span class="c1"># Mientras pruebas, escucha en los dos puertos</span>
+Port<span class="w"> </span><span class="m">22</span><span class="w">                                </span><span class="c1"># Quítalo cuando ya entres por el 2222</span>
+Port<span class="w"> </span><span class="m">2222</span><span class="w">                              </span><span class="c1"># Puerto nuevo</span>
 PermitRootLogin<span class="w"> </span>no
 PasswordAuthentication<span class="w"> </span>no
 PubkeyAuthentication<span class="w"> </span>yes
@@ -10938,9 +10942,20 @@ AllowUsers<span class="w"> </span>admin<span class="w">                       </
 Ciphers<span class="w"> </span>chacha20-poly1305@openssh.com,aes256-gcm@openssh.com
 MACs<span class="w"> </span>hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
 <span class="c1"># KexAlgorithms: no la fijes, o perderás el intercambio poscuántico por defecto</span>
+</code></pre></div>
+<p>El orden importa. En la familia RHEL, SELinux solo deja a <code>sshd</code> escuchar en los puertos etiquetados: si pones únicamente el 2222 sin etiquetarlo, el servicio se queda sin ningún puerto y te quedas fuera.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># 1. RHEL/Rocky: etiquetar el puerto (paquete policycoreutils-python-utils)</span>
+semanage<span class="w"> </span>port<span class="w"> </span>-a<span class="w"> </span>-t<span class="w"> </span>ssh_port_t<span class="w"> </span>-p<span class="w"> </span>tcp<span class="w"> </span><span class="m">2222</span>
 
-<span class="c1"># Reiniciar SSH</span>
-systemctl<span class="w"> </span>restart<span class="w"> </span>sshd
+<span class="c1"># 2. Abrir el puerto nuevo en el cortafuegos que uses, sin cerrar todavía el 22</span>
+firewall-cmd<span class="w"> </span>--permanent<span class="w"> </span>--add-port<span class="o">=</span><span class="m">2222</span>/tcp<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>firewall-cmd<span class="w"> </span>--reload<span class="w">   </span><span class="c1"># RHEL/Rocky</span>
+ufw<span class="w"> </span>allow<span class="w"> </span><span class="m">2222</span>/tcp<span class="w">                                                      </span><span class="c1"># Debian/Ubuntu</span>
+
+<span class="c1"># 3. Validar, aplicar y comprobar</span>
+sshd<span class="w"> </span>-t<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>sshd<span class="w">      </span><span class="c1"># Debian/Ubuntu: ssh</span>
+ss<span class="w"> </span>-tlnp<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">':(22|2222) '</span><span class="w">       </span><span class="c1"># tienen que salir los dos</span>
+sshd<span class="w"> </span>-T<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^(passwordauthentication|permitrootlogin) '</span>
+
 <span class="c1"># Ubuntu 24.04+ (activación por socket): el puerto lo aplica ssh.socket</span>
 <span class="c1"># systemctl daemon-reload &amp;&amp; systemctl restart ssh.socket</span>
 </code></pre></div>
@@ -11001,8 +11016,9 @@ firewall-cmd<span class="w"> </span>--permanent<span class="w"> </span>--add-ser
 firewall-cmd<span class="w"> </span>--permanent<span class="w"> </span>--add-service<span class="o">=</span>https
 
 <span class="c1"># Rate limiting para SSH</span>
-firewall-cmd<span class="w"> </span>--permanent<span class="w"> </span>--remove-service<span class="o">=</span>ssh
-firewall-cmd<span class="w"> </span>--permanent<span class="w"> </span>--add-rich-rule<span class="o">=</span><span class="s1">'rule port port="2222" protocol="tcp" accept limit value="3/m"'</span>
+<span class="c1"># Sin límite aquí: el de una rich rule es global, no por IP, y un escáner te dejaría fuera. De eso se ocupa Fail2Ban</span>
+firewall-cmd<span class="w"> </span>--permanent<span class="w"> </span>--add-port<span class="o">=</span><span class="m">2222</span>/tcp
+firewall-cmd<span class="w"> </span>--permanent<span class="w"> </span>--remove-service<span class="o">=</span>ssh<span class="w">   </span><span class="c1"># solo cuando ya entres por el 2222</span>
 
 <span class="c1"># Aplicar cambios</span>
 firewall-cmd<span class="w"> </span>--reload
@@ -11011,37 +11027,37 @@ firewall-cmd<span class="w"> </span>--reload
 <div class="highlight"><pre><span></span><code><span class="c1"># /etc/sysctl.conf o /etc/sysctl.d/99-hardening.conf</span>
 
 <span class="c1"># IP Forwarding (deshabilitar si no es router)</span>
-net.ipv4.ip_forward<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
-net.ipv6.conf.all.forwarding<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="na">net.ipv4.ip_forward</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0</span>
+<span class="na">net.ipv6.conf.all.forwarding</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0</span>
 
 <span class="c1"># Protección contra IP spoofing</span>
-net.ipv4.conf.all.rp_filter<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
-net.ipv4.conf.default.rp_filter<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="na">net.ipv4.conf.all.rp_filter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">1</span>
+<span class="na">net.ipv4.conf.default.rp_filter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">1</span>
 
 <span class="c1"># Ignorar ICMP redirects</span>
-net.ipv4.conf.all.accept_redirects<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
-net.ipv4.conf.default.accept_redirects<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
-net.ipv6.conf.all.accept_redirects<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="na">net.ipv4.conf.all.accept_redirects</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0</span>
+<span class="na">net.ipv4.conf.default.accept_redirects</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0</span>
+<span class="na">net.ipv6.conf.all.accept_redirects</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0</span>
 
 <span class="c1"># No enviar ICMP redirects</span>
-net.ipv4.conf.all.send_redirects<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
-net.ipv4.conf.default.send_redirects<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="na">net.ipv4.conf.all.send_redirects</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0</span>
+<span class="na">net.ipv4.conf.default.send_redirects</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0</span>
 
 <span class="c1"># Protección contra SYN flood</span>
-net.ipv4.tcp_syncookies<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
-net.ipv4.tcp_max_syn_backlog<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2048</span>
+<span class="na">net.ipv4.tcp_syncookies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">1</span>
+<span class="na">net.ipv4.tcp_max_syn_backlog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">2048</span>
 
 <span class="c1"># Ignorar pings (opcional)</span>
-net.ipv4.icmp_echo_ignore_all<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
+<span class="na">net.ipv4.icmp_echo_ignore_all</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">1</span>
 
 <span class="c1"># ASLR (Address Space Layout Randomization)</span>
-kernel.randomize_va_space<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>
+<span class="na">kernel.randomize_va_space</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">2</span>
 
 <span class="c1"># Core dumps de binarios setuid (deshabilitar)</span>
-kernel.core_uses_pid<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span>
-fs.suid_dumpable<span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
-
-<span class="c1"># Aplicar cambios</span>
+<span class="na">kernel.core_uses_pid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">1</span>
+<span class="na">fs.suid_dumpable</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># Aplicar cambios</span>
 sysctl<span class="w"> </span>--system
 </code></pre></div>
 <h3 id="6-logging-y-auditoria-avanzada">6. Logging y Auditoría Avanzada<a class="headerlink" href="#6-logging-y-auditoria-avanzada" title="Permanent link">&para;</a></h3>
@@ -11068,9 +11084,15 @@ auditctl<span class="w"> </span>-R<span class="w"> </span>/etc/audit/rules.d/har
 systemctl<span class="w"> </span>restart<span class="w"> </span>auditd
 </code></pre></div>
 <h4 id="configurar-logrotate">Configurar logrotate<a class="headerlink" href="#configurar-logrotate" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="c1"># /etc/logrotate.d/syslog</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/logrotate.d/rsyslog ya existe: edítalo. Un segundo fichero con las mismas</span>
+<span class="c1"># rutas hace que logrotate rechace la entrada por duplicada. Sin rsyslog (Debian 12</span>
+<span class="c1"># no lo trae por defecto) estos logs no existen: todo va al journal.</span>
 /var/log/syslog
+/var/log/mail.log
+/var/log/kern.log
 /var/log/auth.log
+/var/log/user.log
+/var/log/cron.log
 <span class="o">{</span>
 <span class="w">    </span>rotate<span class="w"> </span><span class="m">90</span>
 <span class="w">    </span>daily
@@ -11078,6 +11100,7 @@ systemctl<span class="w"> </span>restart<span class="w"> </span>auditd
 <span class="w">    </span>notifempty
 <span class="w">    </span>compress
 <span class="w">    </span>delaycompress
+<span class="w">    </span>sharedscripts
 <span class="w">    </span>postrotate
 <span class="w">        </span>/usr/lib/rsyslog/rsyslog-rotate
 <span class="w">    </span>endscript
@@ -11276,13 +11299,13 @@ oscap<span class="w"> </span>xccdf<span class="w"> </span>generate<span class="w
 <span class="w">        </span><span class="nt">update_cache</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">yes</span>
 
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Configure SSH</span>
-<span class="w">      </span><span class="nt">lineinfile</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/ssh/sshd_config</span>
-<span class="w">        </span><span class="nt">regexp</span><span class="p">:</span><span class="w"> </span><span class="s">"{{</span><span class="nv"> </span><span class="s">item.regexp</span><span class="nv"> </span><span class="s">}}"</span>
-<span class="w">        </span><span class="nt">line</span><span class="p">:</span><span class="w"> </span><span class="s">"{{</span><span class="nv"> </span><span class="s">item.line</span><span class="nv"> </span><span class="s">}}"</span>
-<span class="w">      </span><span class="nt">loop</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> regexp</span><span class="p">:</span><span class="w"> </span><span class="s">'^PermitRootLogin'</span><span class="p p-Indicator">,</span><span class="nt"> line</span><span class="p">:</span><span class="w"> </span><span class="s">'PermitRootLogin</span><span class="nv"> </span><span class="s">no'</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> regexp</span><span class="p">:</span><span class="w"> </span><span class="s">'^PasswordAuthentication'</span><span class="p p-Indicator">,</span><span class="nt"> line</span><span class="p">:</span><span class="w"> </span><span class="s">'PasswordAuthentication</span><span class="nv"> </span><span class="s">no'</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">copy</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">dest</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/ssh/sshd_config.d/00-hardening.conf</span><span class="w">   </span><span class="c1"># el primer valor leído gana</span>
+<span class="w">        </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">          </span><span class="no">PermitRootLogin no</span>
+<span class="w">          </span><span class="no">PasswordAuthentication no</span>
+<span class="w">        </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="s">'0600'</span>
+<span class="w">        </span><span class="nt">validate</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sshd -t -f %s</span>
 <span class="w">      </span><span class="nt">notify</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">restart ssh</span>
 
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Configure UFW</span>
@@ -11291,32 +11314,33 @@ oscap<span class="w"> </span>xccdf<span class="w"> </span>generate<span class="w
 <span class="w">        </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="s">'{{</span><span class="nv"> </span><span class="s">item</span><span class="nv"> </span><span class="s">}}'</span>
 <span class="w">        </span><span class="nt">proto</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">tcp</span>
 <span class="w">      </span><span class="nt">loop</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2222</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">22</span><span class="w">    </span><span class="c1"># el puerto en el que escuche tu sshd</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">443</span>
 
 <span class="w">  </span><span class="nt">handlers</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">restart ssh</span>
 <span class="w">      </span><span class="nt">service</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sshd</span>
+<span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ssh</span>
 <span class="w">        </span><span class="nt">state</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">restarted</span>
 </code></pre></div>
 <h2 id="monitoreo-continuo">Monitoreo Continuo<a class="headerlink" href="#monitoreo-continuo" title="Permanent link">&para;</a></h2>
 <h3 id="fail2ban-para-proteccion-contra-brute-force">Fail2Ban para protección contra brute-force<a class="headerlink" href="#fail2ban-para-proteccion-contra-brute-force" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Instalar</span>
 apt<span class="w"> </span>install<span class="w"> </span>fail2ban<span class="w"> </span>-y
-
-<span class="c1"># /etc/fail2ban/jail.local</span>
-<span class="o">[</span>sshd<span class="o">]</span>
-<span class="nv">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span>
-<span class="nv">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2222</span>
-<span class="nv">filter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>sshd
-<span class="nv">logpath</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>/var/log/auth.log
-<span class="nv">maxretry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3</span>
-<span class="nv">bantime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">3600</span>
-<span class="nv">findtime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">600</span>
-
-systemctl<span class="w"> </span>restart<span class="w"> </span>fail2ban
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># /etc/fail2ban/jail.local</span>
+<span class="k">[sshd]</span>
+<span class="na">enabled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">true</span>
+<span class="na">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">2222</span>
+<span class="na">filter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">sshd</span>
+<span class="c1"># Lee del journal: en Debian 12 sin rsyslog no existe /var/log/auth.log y fail2ban no arranca</span>
+<span class="na">backend</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">systemd</span>
+<span class="na">maxretry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">3</span>
+<span class="na">bantime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">3600</span>
+<span class="na">findtime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">600</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>systemctl<span class="w"> </span>restart<span class="w"> </span>fail2ban
 
 <span class="c1"># Verificar bans</span>
 fail2ban-client<span class="w"> </span>status<span class="w"> </span>sshd

@@ -10968,13 +10968,13 @@ pkill<span class="w"> </span>-KILL<span class="w"> </span>-u<span class="w"> </s
 <div class="highlight"><pre><span></span><code><span class="c1"># docker-compose.yml — TheHive 5 con Cassandra y Elasticsearch</span>
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">cassandra</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cassandra:4.1</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cassandra:4.1.12</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">CASSANDRA_CLUSTER_NAME=thehive</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">cassandra-data</span><span class="p p-Indicator">:</span><span class="nv">/var/lib/cassandra</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unless-stopped</span>
 
 <span class="w">  </span><span class="nt">elasticsearch</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">elasticsearch:8.14.3</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">elasticsearch:9.5.9</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">discovery.type=single-node</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xpack.security.enabled=false</span>
@@ -10985,14 +10985,14 @@ pkill<span class="w"> </span>-KILL<span class="w"> </span>-u<span class="w"> </s
 <span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unless-stopped</span>
 
 <span class="w">  </span><span class="nt">thehive</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">strangebee/thehive:5.3</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">strangebee/thehive:5.8.4</span>
 <span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">cassandra</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">elasticsearch</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"9000:9000"</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">JVM_OPTS=-Xms2g -Xmx2g</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">--secret</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"CAMBIA_ESTO_POR_UN_SECRETO_LARGO_Y_ALEATORIO"</span><span class="p p-Indicator">,</span>
 <span class="w">              </span><span class="nv">--cql-hostnames</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">cassandra</span><span class="p p-Indicator">,</span>
 <span class="w">              </span><span class="nv">--index-backend</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">elasticsearch</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">--es-hostnames</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">elasticsearch</span><span class="p p-Indicator">]</span>
-<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">thehive-data</span><span class="p p-Indicator">:</span><span class="nv">/opt/thp/thehive/data</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">thehive-data</span><span class="p p-Indicator">:</span><span class="nv">/data</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unless-stopped</span>
 
 <span class="nt">volumes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cassandra-data</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">,</span><span class="nt"> es-data</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">,</span><span class="nt"> thehive-data</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">}</span>
@@ -11000,7 +11000,11 @@ pkill<span class="w"> </span>-KILL<span class="w"> </span>-u<span class="w"> </s
 <div class="admonition warning">
 <p class="admonition-title">Esto no es una configuración de producción</p>
 <p>Sin TLS, sin autenticación en Elasticsearch y con un secreto en claro en el compose. Para producción: TLS terminado en un reverse proxy, secreto desde el gestor de secretos y <strong>backups verificados</strong> de Cassandra. Un TheHive que se pierde se lleva por delante el historial completo de incidentes.</p>
-<p><em>Las tres etiquetas de imagen (<code>strangebee/thehive:5.3</code>, <code>cassandra:4.1</code>, <code>elasticsearch:8.14.3</code>) se comprobaron el 2026-09-03 contra los registros y existen. Trata el compose como punto de partida.</em></p>
+<p><em>Versiones elegidas el 2027-01-01 según la <a href="https://docs.strangebee.com/thehive/installation/software-requirements/">matriz de TheHive</a> (5.8 admite Cassandra 4.0-4.1 y Elasticsearch 7.11-9.5) y su <a href="https://docs.strangebee.com/thehive/installation/release-and-maintenance-policy/">calendario de mantenimiento</a> (la rama 5.8, como mínimo hasta el 14/09/2027). Ese día arrancó este compose en un equipo arm64, con menos memoria para las JVM. Si añades Cortex 4, necesita su propio Elasticsearch 8.x.</em></p>
+</div>
+<div class="admonition danger">
+<p class="admonition-title">Si ya tienes desplegada la versión anterior de este compose</p>
+<p>Montaba el volumen en <code>/opt/thp/thehive/data</code>, pero TheHive guarda los adjuntos en <code>/data/files</code>, dentro del contenedor. <strong>Antes de recrearlo</strong>, cópialos con <code>docker compose cp thehive:/data/files ./adjuntos-copia</code> y devuélvelos después. Además, Elasticsearch no salta de 8.14 a 9.x: pasa primero por 8.19, y sigue la <a href="https://docs.strangebee.com/thehive/installation/upgrade-from-5.x/">guía de actualización desde 5.x</a> con copia de seguridad hecha.</p>
 </div>
 <h3 id="el-modelo-casos-tareas-observables">El modelo: casos, tareas, observables<a class="headerlink" href="#el-modelo-casos-tareas-observables" title="Permanent link">&para;</a></h3>
 <ul>
@@ -11232,7 +11236,11 @@ find<span class="w"> </span>/etc/cron*<span class="w"> </span>/var/spool/cron<sp
 last<span class="w"> </span>-F<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-40
 
 <span class="c1"># 6. Alcance: ¿desde este host llegaron a otros?</span>
-grep<span class="w"> </span>-h<span class="w"> </span><span class="s1">'Accepted'</span><span class="w"> </span>/var/log/auth.log*<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print $9, $11}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-u
+<span class="c1"># La prueba está en los destinos: ejecuta esto EN CADA servidor al que pudiera llegar</span>
+journalctl<span class="w"> </span>-t<span class="w"> </span>sshd<span class="w"> </span>-t<span class="w"> </span>sshd-session<span class="w"> </span>--since<span class="w"> </span><span class="s2">"-30 days"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s1">'Accepted .* from &lt;ip_de_este_host&gt; '</span>
+<span class="c1"># Y en este host, pistas de conexiones salientes (el atacante puede haberlas borrado)</span>
+ss<span class="w"> </span>-tnp<span class="w"> </span>state<span class="w"> </span>established<span class="w"> </span><span class="s1">'( dport = :22 )'</span>
+grep<span class="w"> </span>-HnE<span class="w"> </span><span class="s1">'\b(ssh|scp|sftp|rsync)\b'</span><span class="w"> </span>/root/.*_history<span class="w"> </span>/home/*/.*_history
 </code></pre></div>
 <p><strong>Severidad</strong>: SEV2 mínimo. SEV1 si el acceso fue con privilegios de root o si hay evidencia de movimiento lateral.
 <strong>Prevención</strong>: SSH solo con clave y a través de bastión, MFA, <code>AllowUsers</code> explícito, y las medidas de <a href="../hardening_linux/">Hardening Linux</a>.</p>

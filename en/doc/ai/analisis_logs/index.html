@@ -11132,13 +11132,14 @@
 <h2 id="use-case-4-complete-troubleshooting-pipeline">🔄 Use Case 4: Complete Troubleshooting Pipeline<a class="headerlink" href="#use-case-4-complete-troubleshooting-pipeline" title="Permanent link">&para;</a></h2>
 <h3 id="automated-incident-response-system">Automated Incident Response System<a class="headerlink" href="#automated-incident-response-system" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">shlex</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span>
 
 <span class="k">class</span><span class="w"> </span><span class="nc">Severity</span><span class="p">(</span><span class="n">Enum</span><span class="p">):</span>
     <span class="n">CRITICAL</span> <span class="o">=</span> <span class="s2">"critical"</span>
@@ -11157,45 +11158,56 @@
     <span class="n">resolution</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">status</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"open"</span>
 
+<span class="c1"># Closed list: fixed commands, with fixed services and targets.</span>
+<span class="c1"># Replace them with yours; the model cannot add parameters or actions.</span>
+<span class="n">ACTIONS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"restart_api"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"systemctl"</span><span class="p">,</span> <span class="s2">"restart"</span><span class="p">,</span> <span class="s2">"my-api.service"</span><span class="p">],</span>
+    <span class="s2">"restart_worker"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"docker"</span><span class="p">,</span> <span class="s2">"restart"</span><span class="p">,</span> <span class="s2">"my-worker"</span><span class="p">],</span>
+    <span class="s2">"rollout_web"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"kubectl"</span><span class="p">,</span> <span class="s2">"rollout"</span><span class="p">,</span> <span class="s2">"restart"</span><span class="p">,</span> <span class="s2">"deployment/web"</span><span class="p">,</span> <span class="s2">"-n"</span><span class="p">,</span> <span class="s2">"production"</span><span class="p">],</span>
+<span class="p">}</span>
+
 <span class="k">class</span><span class="w"> </span><span class="nc">AutomatedTroubleshooter</span><span class="p">:</span>
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"gemma3:12b"</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"gemma3:12b"</span><span class="p">,</span> <span class="n">state_file</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"troubleshooter.offset"</span><span class="p">,</span>
+                 <span class="n">cooldown</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3600</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">model</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">ollama_url</span> <span class="o">=</span> <span class="s2">"http://localhost:11434/api/generate"</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">incidents</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">state_file</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">state_file</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">cooldown</span> <span class="o">=</span> <span class="n">cooldown</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">proposed</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">monitor_and_respond</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">log_source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">check_interval</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">60</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Monitors logs continuously and responds automatically.</span>
+<span class="sd">        Monitors the log, analyzes only new lines and proposes actions.</span>
 
 <span class="sd">        Args:</span>
-<span class="sd">            log_source: Path to the log file or command to obtain the logs</span>
+<span class="sd">            log_source: Path to the log file</span>
 <span class="sd">            check_interval: Check interval in seconds</span>
 <span class="sd">        """</span>
-
-        <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"🔍 Starting monitoring of </span><span class="si">{</span><span class="n">log_source</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
 
         <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="c1"># 1. Get recent logs</span>
-                <span class="n">logs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_recent_logs</span><span class="p">(</span><span class="n">log_source</span><span class="p">)</span>
+                <span class="c1"># 1. Get only what was written since the last pass</span>
+                <span class="n">logs</span><span class="p">,</span> <span class="n">offset</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_new_logs</span><span class="p">(</span><span class="n">log_source</span><span class="p">)</span>
 
                 <span class="c1"># 2. Analyze with the LLM</span>
-                <span class="n">anomalies</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">detect_anomalies</span><span class="p">(</span><span class="n">logs</span><span class="p">)</span>
+                <span class="n">anomalies</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">detect_anomalies</span><span class="p">(</span><span class="n">logs</span><span class="p">)</span> <span class="k">if</span> <span class="n">logs</span> <span class="k">else</span> <span class="p">[]</span>
 
                 <span class="c1"># 3. If there are anomalies, create an incident</span>
-                <span class="k">if</span> <span class="n">anomalies</span><span class="p">:</span>
-                    <span class="k">for</span> <span class="n">anomaly</span> <span class="ow">in</span> <span class="n">anomalies</span><span class="p">:</span>
-                        <span class="n">incident</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">create_incident</span><span class="p">(</span><span class="n">anomaly</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">anomaly</span> <span class="ow">in</span> <span class="n">anomalies</span><span class="p">:</span>
+                    <span class="n">incident</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">create_incident</span><span class="p">(</span><span class="n">anomaly</span><span class="p">)</span>
 
-                        <span class="c1"># 4. Intentar auto-remediation</span>
-                        <span class="k">if</span> <span class="n">incident</span><span class="o">.</span><span class="n">severity</span> <span class="ow">in</span> <span class="p">[</span><span class="n">Severity</span><span class="o">.</span><span class="n">MEDIUM</span><span class="p">,</span> <span class="n">Severity</span><span class="o">.</span><span class="n">LOW</span><span class="p">]:</span>
-                            <span class="bp">self</span><span class="o">.</span><span class="n">attempt_auto_fix</span><span class="p">(</span><span class="n">incident</span><span class="p">)</span>
-                        <span class="k">else</span><span class="p">:</span>
-                            <span class="c1"># 5. Escalate to humans</span>
-                            <span class="bp">self</span><span class="o">.</span><span class="n">escalate_incident</span><span class="p">(</span><span class="n">incident</span><span class="p">)</span>
+                    <span class="c1"># 4. Propose a fix and ask for approval</span>
+                    <span class="k">if</span> <span class="n">incident</span><span class="o">.</span><span class="n">severity</span> <span class="ow">in</span> <span class="p">[</span><span class="n">Severity</span><span class="o">.</span><span class="n">MEDIUM</span><span class="p">,</span> <span class="n">Severity</span><span class="o">.</span><span class="n">LOW</span><span class="p">]:</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">propose_fix</span><span class="p">(</span><span class="n">incident</span><span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="c1"># 5. Escalate to humans</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">escalate_incident</span><span class="p">(</span><span class="n">incident</span><span class="p">)</span>
 
+                <span class="c1"># Save the position only if everything above went well</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">state_file</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">offset</span><span class="p">))</span>
                 <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">check_interval</span><span class="p">)</span>
 
             <span class="k">except</span> <span class="ne">KeyboardInterrupt</span><span class="p">:</span>
@@ -11205,10 +11217,18 @@
                 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"⚠️  Monitoring error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
                 <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">check_interval</span><span class="p">)</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_recent_logs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">log_source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">lines</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">200</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Reads the last lines of a log file."""</span>
-        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">log_source</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s2">"replace"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-            <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">readlines</span><span class="p">()[</span><span class="o">-</span><span class="n">lines</span><span class="p">:])</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_new_logs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">log_source</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Returns what was appended to the log since the saved position, and the new position."""</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">offset</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">state_file</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">FileNotFoundError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+            <span class="n">offset</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">log_source</span><span class="p">,</span> <span class="s2">"rb"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">offset</span> <span class="o">&gt;</span> <span class="n">f</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">):</span>  <span class="c1"># the log was rotated</span>
+                <span class="n">offset</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">f</span><span class="o">.</span><span class="n">seek</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+            <span class="k">return</span> <span class="n">data</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">errors</span><span class="o">=</span><span class="s2">"replace"</span><span class="p">),</span> <span class="n">f</span><span class="o">.</span><span class="n">tell</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">detect_anomalies</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">logs</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""Detects anomalies in logs using the LLM."""</span>
@@ -11216,7 +11236,7 @@
         <span class="n">prompt</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""</span>
 <span class="s2">Analyze these logs and detect ONLY real anomalies (errors, critical warnings, abnormal behavior):</span>
 
-<span class="si">{</span><span class="n">logs</span><span class="p">[</span><span class="o">-</span><span class="mi">3000</span><span class="p">:]</span><span class="si">}</span><span class="s2">  # Últimos 3000 chars</span>
+<span class="si">{</span><span class="n">logs</span><span class="p">[</span><span class="o">-</span><span class="mi">3000</span><span class="p">:]</span><span class="si">}</span>
 
 <span class="s2">For each anomaly found, respond in JSON:</span>
 <span class="se">{{</span>
@@ -11264,28 +11284,20 @@
 
         <span class="k">return</span> <span class="n">incident</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">attempt_auto_fix</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">incident</span><span class="p">:</span> <span class="n">Incident</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Attempts to remediate the incident automatically."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">propose_fix</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">incident</span><span class="p">:</span> <span class="n">Incident</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The model picks from a closed list; runs only if a person approves."""</span>
 
         <span class="n">prompt</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"""</span>
-<span class="s2">Given this incident, suggest specific commands to auto-remediate it:</span>
+<span class="s2">Given this incident, choose at most one action from the list.</span>
 
 <span class="s2">**Incident:** </span><span class="si">{</span><span class="n">incident</span><span class="o">.</span><span class="n">title</span><span class="si">}</span>
 <span class="s2">**Description:** </span><span class="si">{</span><span class="n">incident</span><span class="o">.</span><span class="n">description</span><span class="si">}</span>
 <span class="s2">**Affected services:** </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">incident</span><span class="o">.</span><span class="n">affected_services</span><span class="p">)</span><span class="si">}</span>
 
-<span class="s2">If auto-remediation is possible, respond:</span>
-<span class="se">{{</span>
-<span class="s2">  "can_auto_fix": true,</span>
-<span class="s2">  "commands": ["comando1", "comando2"],</span>
-<span class="s2">  "explanation": "what the commands do"</span>
-<span class="se">}}</span>
+<span class="s2">Allowed actions: </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">ACTIONS</span><span class="p">)</span><span class="si">}</span>
 
-<span class="s2">If it requires human intervention:</span>
-<span class="se">{{</span>
-<span class="s2">  "can_auto_fix": false,</span>
-<span class="s2">  "reason": "why it cannot be auto-fixed"</span>
-<span class="se">}}</span>
+<span class="s2">Respond in JSON. If none applies, use null for "action":</span>
+<span class="se">{{</span><span class="s2">"action": "action_name", "explanation": "why"</span><span class="se">}}</span>
 <span class="s2">"""</span>
 
         <span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">ollama_url</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span>
@@ -11296,58 +11308,38 @@
             <span class="s2">"options"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"temperature"</span><span class="p">:</span> <span class="mf">0.2</span><span class="p">},</span>
         <span class="p">})</span>
 
-        <span class="n">fix_plan</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"response"</span><span class="p">])</span>
+        <span class="n">plan</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"response"</span><span class="p">])</span>
+        <span class="n">action</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"action"</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">fix_plan</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"can_auto_fix"</span><span class="p">):</span>
-            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"🔧 Intentando auto-remediar </span><span class="si">{</span><span class="n">incident</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
-            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Plan: </span><span class="si">{</span><span class="n">fix_plan</span><span class="p">[</span><span class="s1">'explanation'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-
-            <span class="c1"># Run commands (with safety validation)</span>
-            <span class="n">ok</span> <span class="o">=</span> <span class="kc">True</span>
-            <span class="k">for</span> <span class="n">cmd</span> <span class="ow">in</span> <span class="n">fix_plan</span><span class="p">[</span><span class="s2">"commands"</span><span class="p">]:</span>
-                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_safe_command</span><span class="p">(</span><span class="n">cmd</span><span class="p">):</span>
-                    <span class="c1"># No shell: a command from the LLM is never interpreted as a script</span>
-                    <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">shlex</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">cmd</span><span class="p">),</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-                    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   ✓ Executed: </span><span class="si">{</span><span class="n">cmd</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"     Result: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stdout</span><span class="p">[:</span><span class="mi">200</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                    <span class="n">ok</span> <span class="o">=</span> <span class="n">ok</span> <span class="ow">and</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">==</span> <span class="mi">0</span>
-                <span class="k">else</span><span class="p">:</span>
-                    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   ✗ Command rejected for safety: </span><span class="si">{</span><span class="n">cmd</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-                    <span class="n">ok</span> <span class="o">=</span> <span class="kc">False</span>
-
-            <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
-                <span class="n">incident</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="s2">"resolved"</span>
-                <span class="n">incident</span><span class="o">.</span><span class="n">resolution</span> <span class="o">=</span> <span class="n">fix_plan</span><span class="p">[</span><span class="s2">"explanation"</span><span class="p">]</span>
-            <span class="k">return</span> <span class="n">ok</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"⚠️  No se puede auto-remediar: </span><span class="si">{</span><span class="n">fix_plan</span><span class="p">[</span><span class="s1">'reason'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="c1"># The model can only name an action: the command comes from ACTIONS, never from its answer</span>
+        <span class="k">if</span> <span class="n">action</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">ACTIONS</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"⚠️  </span><span class="si">{</span><span class="n">incident</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">: no action in the list, needs a person"</span><span class="p">)</span>
             <span class="k">return</span> <span class="kc">False</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="nf">is_safe_command</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cmd</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Validates that a command is safe to run."""</span>
+        <span class="c1"># Do not propose the same action again on every pass</span>
+        <span class="k">if</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">proposed</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">action</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">cooldown</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"⏳ </span><span class="si">{</span><span class="n">action</span><span class="si">}</span><span class="s2">: already proposed recently"</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">proposed</span><span class="p">[</span><span class="n">action</span><span class="p">]</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
 
-        <span class="c1"># Allowlist of permitted commands</span>
-        <span class="n">safe_prefixes</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="s2">"kubectl scale"</span><span class="p">,</span>
-            <span class="s2">"kubectl rollout restart"</span><span class="p">,</span>
-            <span class="s2">"systemctl restart"</span><span class="p">,</span>
-            <span class="s2">"docker restart"</span><span class="p">,</span>
-            <span class="s2">"pm2 restart"</span>
-        <span class="p">]</span>
+        <span class="n">command</span> <span class="o">=</span> <span class="n">ACTIONS</span><span class="p">[</span><span class="n">action</span><span class="p">]</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"🔧 Proposal for </span><span class="si">{</span><span class="n">incident</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="s1">' '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">command</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Reason: </span><span class="si">{</span><span class="n">plan</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'explanation'</span><span class="p">,</span><span class="w"> </span><span class="s1">''</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
-        <span class="n">dangerous_keywords</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"rm -rf"</span><span class="p">,</span> <span class="s2">"dd if"</span><span class="p">,</span> <span class="s2">"&gt; /dev"</span><span class="p">,</span> <span class="s2">"mkfs"</span><span class="p">]</span>
-
-        <span class="c1"># Reject shell metacharacters: they are used to chain commands</span>
-        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">c</span> <span class="ow">in</span> <span class="n">cmd</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="s2">";&amp;|`$&lt;&gt;</span><span class="se">\n</span><span class="s2">"</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">approved</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="s2">"   Run it? [y/N] "</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"y"</span>
+        <span class="k">except</span> <span class="ne">EOFError</span><span class="p">:</span>  <span class="c1"># without a terminal nobody can approve</span>
+            <span class="n">approved</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">approved</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"   Not run"</span><span class="p">)</span>
             <span class="k">return</span> <span class="kc">False</span>
 
-        <span class="c1"># Check the allowlist</span>
-        <span class="n">is_safe</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">cmd</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">prefix</span><span class="p">)</span> <span class="k">for</span> <span class="n">prefix</span> <span class="ow">in</span> <span class="n">safe_prefixes</span><span class="p">)</span>
-
-        <span class="c1"># Check the denylist</span>
-        <span class="n">has_dangerous</span> <span class="o">=</span> <span class="nb">any</span><span class="p">(</span><span class="n">keyword</span> <span class="ow">in</span> <span class="n">cmd</span> <span class="k">for</span> <span class="n">keyword</span> <span class="ow">in</span> <span class="n">dangerous_keywords</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="n">is_safe</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">has_dangerous</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">command</span><span class="p">,</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"   Exit code: </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">returncode</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">stdout</span><span class="p">[:</span><span class="mi">200</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">incident</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="s2">"resolved"</span>
+            <span class="n">incident</span><span class="o">.</span><span class="n">resolution</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"explanation"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">returncode</span> <span class="o">==</span> <span class="mi">0</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">escalate_incident</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">incident</span><span class="p">:</span> <span class="n">Incident</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Escalates the incident to the human team."""</span>
@@ -11472,7 +11464,7 @@
 <h2 id="security-considerations">⚠️ Security Considerations<a class="headerlink" href="#security-considerations" title="Permanent link">&para;</a></h2>
 <div class="admonition danger">
 <p class="admonition-title">Do not run in production whatever the model suggests</p>
-<p>Logs contain text that anyone can write (a URL, a <em>User-Agent</em>), so they can try to give the model orders (<em>prompt injection</em>). The prefix filter in <code>is_safe_command</code> is not enough: <code>kubectl scale --replicas=0</code> passes it. Treat it as an example and have a person approve every command.</p>
+<p>Logs contain text anyone can write (a URL, a <em>User-Agent</em>), so they can try to give the model orders (<em>prompt injection</em>). That is why the example runs nothing the model writes: it only picks an action from <code>ACTIONS</code>, a person approves it, and the same action is not proposed again for an hour. A prefix allowlist would not be enough: <code>kubectl scale --replicas=0</code> starts with an "allowed" command.</p>
 </div>
 <h3 id="command-validation">Command Validation<a class="headerlink" href="#command-validation" title="Permanent link">&para;</a></h3>
 <ul>

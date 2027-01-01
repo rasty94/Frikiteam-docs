@@ -7542,10 +7542,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-model-caching-and-warm-up" class="md-nav__link">
+  <a href="#1-model-caching" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. Model Caching and Warm-up
+        1. Model Caching
       
     </span>
   </a>
@@ -11010,11 +11010,15 @@ helm<span class="w"> </span>install<span class="w"> </span>gpu-operator<span cla
 <span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm-system</span>
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">ingressClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span>
+<span class="w">  </span><span class="nt">tls</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">hosts</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm.yourdomain.com</span>
+<span class="w">    </span><span class="nt">secretName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm-tls</span><span class="w">   </span><span class="c1"># without TLS, the key travels in the clear</span>
 <span class="w">  </span><span class="nt">rules</span><span class="p">:</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm.yourdomain.com</span>
 <span class="w">    </span><span class="nt">http</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">paths</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/v1</span><span class="w">          </span><span class="c1"># never / : see the warning</span>
 <span class="w">        </span><span class="nt">pathType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Prefix</span>
 <span class="w">        </span><span class="nt">backend</span><span class="p">:</span>
 <span class="w">          </span><span class="nt">service</span><span class="p">:</span>
@@ -11022,9 +11026,36 @@ helm<span class="w"> </span>install<span class="w"> </span>gpu-operator<span cla
 <span class="w">            </span><span class="nt">port</span><span class="p">:</span>
 <span class="w">              </span><span class="nt">number</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
 </code></pre></div>
+<div class="admonition danger">
+<p class="admonition-title">Do not publish the root path</p>
+<p><code>VLLM_API_KEY</code> <a href="https://docs.vllm.ai/en/stable/usage/security/">only protects <code>/v1</code>, <code>/v2</code>, <code>/inference</code> and <code>/cohere</code></a>. With <code>path: /</code>, <code>/invocations</code> would be open, and it gives the same inference without a key. More in the <a href="../vllm/">vLLM production notes</a>.</p>
+</div>
 <h2 id="auto-scaling-with-hpa">📊 Auto-Scaling with HPA<a class="headerlink" href="#auto-scaling-with-hpa" title="Permanent link">&para;</a></h2>
 <h3 id="metrics-configuration">Metrics Configuration<a class="headerlink" href="#metrics-configuration" title="Permanent link">&para;</a></h3>
-<p>vLLM metrics do not reach the HPA through metrics-server, which only provides CPU and memory. You need Prometheus scraping <code>/metrics</code> and <a href="https://github.com/kubernetes-sigs/prometheus-adapter">prometheus-adapter</a> publishing them on the custom metrics API, under these same names.</p>
+<p>vLLM metrics do not reach the HPA through metrics-server, which only provides CPU and memory. You need Prometheus scraping <code>/metrics</code> (the <code>ServiceMonitor</code> in <a href="#monitoring-and-observability">Monitoring and Observability</a>) and <a href="https://github.com/kubernetes-sigs/prometheus-adapter">prometheus-adapter</a> publishing them in the custom metrics API. vLLM names them <code>vllm:...</code>; this rule publishes them as <code>vllm_...</code>, which is the name the HPAs use:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># prometheus-adapter-values.yaml (chart prometheus-community/prometheus-adapter)</span>
+<span class="nt">prometheus</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://prometheus-operated.monitoring.svc</span><span class="w">  </span><span class="c1"># set it to your Prometheus Service</span>
+<span class="w">  </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">9090</span>
+<span class="nt">rules</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">custom</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">seriesQuery</span><span class="p">:</span><span class="w"> </span><span class="s">'{__name__=~"^vllm:(num_requests_waiting|kv_cache_usage_perc)$",namespace!="",pod!=""}'</span>
+<span class="w">    </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">overrides</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">resource</span><span class="p">:</span><span class="w"> </span><span class="s">"namespace"</span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">pod</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">resource</span><span class="p">:</span><span class="w"> </span><span class="s">"pod"</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">matches</span><span class="p">:</span><span class="w"> </span><span class="s">"^vllm:(.*)$"</span>
+<span class="w">      </span><span class="nt">as</span><span class="p">:</span><span class="w"> </span><span class="s">"vllm_${1}"</span>
+<span class="w">    </span><span class="nt">metricsQuery</span><span class="p">:</span><span class="w"> </span><span class="s">'sum(&lt;&lt;.Series&gt;&gt;{&lt;&lt;.LabelMatchers&gt;&gt;})</span><span class="nv"> </span><span class="s">by</span><span class="nv"> </span><span class="s">(&lt;&lt;.GroupBy&gt;&gt;)'</span><span class="w">  </span><span class="c1"># with one engine per pod, the sum is its value</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>prometheus-community<span class="w"> </span>https://prometheus-community.github.io/helm-charts
+helm<span class="w"> </span>upgrade<span class="w"> </span>--install<span class="w"> </span>prometheus-adapter<span class="w"> </span>prometheus-community/prometheus-adapter<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-n<span class="w"> </span>monitoring<span class="w"> </span>-f<span class="w"> </span>prometheus-adapter-values.yaml
+
+<span class="c1"># Check that the metrics show up</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>--raw<span class="w"> </span>/apis/custom.metrics.k8s.io/v1beta1<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-o<span class="w"> </span><span class="s1">'pods/vllm_[a-z_]*'</span>
+</code></pre></div>
 <h3 id="hpa-for-vllm">HPA for vLLM<a class="headerlink" href="#hpa-for-vllm" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># vllm-hpa.yaml</span>
 <span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autoscaling/v2</span>
@@ -11045,7 +11076,7 @@ helm<span class="w"> </span>install<span class="w"> </span>gpu-operator<span cla
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Pods</span>
 <span class="w">    </span><span class="nt">pods</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">metric</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm:num_requests_waiting</span>
+<span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm_num_requests_waiting</span>
 <span class="w">      </span><span class="nt">target</span><span class="p">:</span>
 <span class="w">        </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AverageValue</span>
 <span class="w">        </span><span class="nt">averageValue</span><span class="p">:</span><span class="w"> </span><span class="s">"5"</span>
@@ -11054,7 +11085,7 @@ helm<span class="w"> </span>install<span class="w"> </span>gpu-operator<span cla
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Pods</span>
 <span class="w">    </span><span class="nt">pods</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">metric</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm:kv_cache_usage_perc</span>
+<span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm_kv_cache_usage_perc</span>
 <span class="w">      </span><span class="nt">target</span><span class="p">:</span>
 <span class="w">        </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AverageValue</span>
 <span class="w">        </span><span class="nt">averageValue</span><span class="p">:</span><span class="w"> </span><span class="s">"900m"</span><span class="w">   </span><span class="c1"># 0.9 = 90%</span>
@@ -11072,44 +11103,44 @@ helm<span class="w"> </span>install<span class="w"> </span>gpu-operator<span cla
 <p>The two metrics that do correlate with real saturation are queue length (<code>vllm:num_requests_waiting</code>) and KV cache occupancy, which is what actually caps concurrency. Both need <a href="https://github.com/kubernetes-sigs/prometheus-adapter">prometheus-adapter</a> to be exposed to the HPA. Details on both in <a href="../monitoreo_llms/">LLM Monitoring</a>.</p>
 </div>
 <h2 id="advanced-optimizations">🔧 Advanced Optimizations<a class="headerlink" href="#advanced-optimizations" title="Permanent link">&para;</a></h2>
-<h3 id="1-model-caching-and-warm-up">1. Model Caching and Warm-up<a class="headerlink" href="#1-model-caching-and-warm-up" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="c1"># vllm-deployment-optimized.yaml</span>
-<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
-<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deployment</span>
+<h3 id="1-model-caching">1. Model Caching<a class="headerlink" href="#1-model-caching" title="Permanent link">&para;</a></h3>
+<p>Without a volume, every new pod downloads the weights again. A persistent volume mounted as <code>HF_HOME</code> means they are downloaded once; add it to the Deployment above with a patch, without changing the image:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># vllm-model-cache.yaml</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PersistentVolumeClaim</span>
 <span class="nt">metadata</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm-deployment-optimized</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm-model-cache</span>
 <span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm-system</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">accessModes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"ReadWriteMany"</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># RWX so that replicas on different nodes can share it (CephFS, NFS...)</span>
+<span class="w">  </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20Gi</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># vllm-cache-patch.yaml</span>
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">template</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">initContainers</span><span class="p">:</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-cache</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm/vllm-openai:v0.36.0</span>
-<span class="w">        </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"/bin/sh"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"-c"</span><span class="p p-Indicator">]</span>
-<span class="w">        </span><span class="nt">args</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hf download Qwen/Qwen3-0.6B</span>
-<span class="w">        </span><span class="nt">env</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HF_HOME</span>
-<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/tmp/models</span>
-<span class="w">        </span><span class="nt">volumeMounts</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-cache</span>
-<span class="w">          </span><span class="nt">mountPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/tmp/models</span>
 <span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm/vllm-openai:latest</span>
 <span class="w">        </span><span class="nt">env</span><span class="p">:</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HF_HOME</span>
-<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/tmp/models</span>
+<span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/models</span>
 <span class="w">        </span><span class="nt">volumeMounts</span><span class="p">:</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-cache</span>
-<span class="w">          </span><span class="nt">mountPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/tmp/models</span>
+<span class="w">          </span><span class="nt">mountPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/models</span>
 <span class="w">      </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">model-cache</span>
-<span class="w">        </span><span class="nt">emptyDir</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
+<span class="w">        </span><span class="nt">persistentVolumeClaim</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">claimName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vllm-model-cache</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>vllm-model-cache.yaml
+kubectl<span class="w"> </span>patch<span class="w"> </span>deployment<span class="w"> </span>vllm-deployment<span class="w"> </span>-n<span class="w"> </span>vllm-system<span class="w"> </span>--patch-file<span class="w"> </span>vllm-cache-patch.yaml
 </code></pre></div>
 <h3 id="2-multi-model-deployment">2. Multi-Model Deployment<a class="headerlink" href="#2-multi-model-deployment" title="Permanent link">&para;</a></h3>
 <p>One <code>vllm serve</code> serves a single base model and does not read a model list from a ConfigMap. For several, create one Deployment and Service per model and route requests in front with a gateway such as <a href="../litellm/">LiteLLM</a>.</p>
 <h3 id="3-gpu-memory-optimization">3. GPU Memory Optimization<a class="headerlink" href="#3-gpu-memory-optimization" title="Permanent link">&para;</a></h3>
+<!-- sin-validar: partial Deployment on purpose: shows only the part that changes -->
 <div class="highlight"><pre><span></span><code><span class="c1"># vllm-gpu-optimized.yaml</span>
 <span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deployment</span>
@@ -11183,6 +11214,7 @@ helm<span class="w"> </span>install<span class="w"> </span>gpu-operator<span cla
 <h2 id="update-strategies">🔄 Update Strategies<a class="headerlink" href="#update-strategies" title="Permanent link">&para;</a></h2>
 <h3 id="rolling-updates">Rolling Updates<a class="headerlink" href="#rolling-updates" title="Permanent link">&para;</a></h3>
 <p>With <code>maxSurge: 1</code> the new pod asks for its own GPU: with none free, it stays <code>Pending</code>.</p>
+<!-- sin-validar: partial Deployment on purpose: shows only the part that changes -->
 <div class="highlight"><pre><span></span><code><span class="c1"># vllm-deployment-rolling.yaml</span>
 <span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deployment</span>
@@ -11279,6 +11311,7 @@ kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="
 </code></pre></div>
 <h2 id="cost-optimization">📊 Cost Optimization<a class="headerlink" href="#cost-optimization" title="Permanent link">&para;</a></h2>
 <h3 id="spot-and-preemptible-instances">Spot and Preemptible Instances<a class="headerlink" href="#spot-and-preemptible-instances" title="Permanent link">&para;</a></h3>
+<!-- sin-validar: partial Deployment on purpose: shows only the part that changes -->
 <div class="highlight"><pre><span></span><code><span class="c1"># spot-deployment.yaml</span>
 <span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deployment</span>

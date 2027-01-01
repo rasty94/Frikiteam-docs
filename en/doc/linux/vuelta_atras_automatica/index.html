@@ -10510,6 +10510,7 @@
 <div class="admonition note">
 <p class="admonition-title">Where it was tested</p>
 <p>Everything here was tested on 13 December 2026 on a VPS running <strong>Ubuntu 26.04.1</strong> (systemd 259, nftables 1.1.6) and on another running <strong>Rocky Linux 10.3</strong> (systemd 257, firewalld 2.4.3, nftables 1.1.5, SELinux in <code>Enforcing</code>). Both machines were instances from <a href="https://airetech.es/cloud/publica/computacion/">SOAX</a>, the cloud provider I trust. The IPs in the examples are documentation addresses (<code>203.0.113.10</code> the server, <code>198.51.100.7</code> your home).</p>
+<p>On 1 January 2027 I changed the save and restore scripts so that a failure while saving the rules cannot leave the server without a firewall. The new version has been tested in a container (nftables 1.1.3, with a simulated <code>systemctl</code>), not on those two VPS. The timings below come from the previous version.</p>
 </div>
 <h2 id="table-of-contents">📋 Table of Contents<a class="headerlink" href="#table-of-contents" title="Permanent link">&para;</a></h2>
 <ul>
@@ -10543,9 +10544,12 @@
 <h2 id="the-minimal-version">The minimal version<a class="headerlink" href="#the-minimal-version" title="Permanent link">&para;</a></h2>
 <p>If the only thing you are going to touch is the nftables ruleset, this is enough:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Before the change: snapshot of the good state and rollback timer</span>
-sudo<span class="w"> </span>nft<span class="w"> </span>list<span class="w"> </span>ruleset<span class="w"> </span>&gt;<span class="w"> </span>/root/ruleset-bueno.nft
+sudo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{ echo "flush ruleset"; nft list ruleset; } &gt; /root/ruleset-bueno.nft.tmp &amp;&amp;</span>
+<span class="s1">  nft -c -f /root/ruleset-bueno.nft.tmp &amp;&amp;</span>
+<span class="s1">  mv /root/ruleset-bueno.nft.tmp /root/ruleset-bueno.nft'</span><span class="w"> </span><span class="o">&amp;&amp;</span>
 sudo<span class="w"> </span>systemd-run<span class="w"> </span>--unit<span class="o">=</span>vuelta-atras<span class="w"> </span>--on-active<span class="o">=</span>5min<span class="w"> </span>--timer-property<span class="o">=</span><span class="nv">AccuracySec</span><span class="o">=</span>1s<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'nft flush ruleset; nft -f /root/ruleset-bueno.nft'</span>
+<span class="w">  </span>nft<span class="w"> </span>-f<span class="w"> </span>/root/ruleset-bueno.nft
+<span class="c1"># No "Running timer as unit" line means no safety net: change nothing</span>
 
 <span class="c1"># ...risky change, and test from ANOTHER terminal...</span>
 
@@ -10557,7 +10561,9 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"
 <li><strong><code>--unit=vuelta-atras</code></strong>: a fixed name, so you can cancel it without looking for it. systemd creates <code>vuelta-atras.timer</code> and <code>vuelta-atras.service</code>.</li>
 <li><strong><code>--on-active=5min</code></strong>: it counts from the moment you arm it. Five minutes are enough to test calmly from another terminal without the wait, if you are locked out, feeling endless.</li>
 <li><strong><code>--timer-property=AccuracySec=1s</code></strong>: so it fires on time and not up to a minute later. I explain it in the next section.</li>
-<li><strong><code>nft flush ruleset</code> before <code>nft -f</code></strong>: what <code>nft list ruleset</code> writes does not start by clearing the rules, so loading it on top of the bad ones would add to them instead of replacing them.</li>
+<li><strong><code>flush ruleset</code> inside the file</strong>: what <code>nft list ruleset</code> writes does not start by clearing the rules, so loading it on top of the bad ones would add to them. With the flush inside the file, <code>nft -f</code> does everything in a single transaction: if loading fails, the current rules stay, never an empty firewall.</li>
+<li><strong><code>sudo sh -c</code> and <code>&amp;&amp;</code></strong>: in <code>sudo nft list ruleset &gt; /root/...</code>, your user does the redirection, not root, and it fails. Here root writes the snapshot, and the timer is only armed if it was saved and <code>nft -c</code> accepts it.</li>
+<li><strong>Without firewalld</strong>: this version is for rules managed with <code>nft</code>. With firewalld, use the Rocky Linux scripts below.</li>
 </ul>
 <p>To see whether it is still armed and how long it has left, <code>systemctl list-timers vuelta-atras.timer</code>.</p>
 <h2 id="the-test-rules-that-forget-ssh">The test: rules that forget SSH<a class="headerlink" href="#the-test-rules-that-forget-ssh" title="Permanent link">&para;</a></h2>
@@ -10574,7 +10580,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"
 sudo<span class="w"> </span>install<span class="w"> </span>-m<span class="w"> </span><span class="m">755</span><span class="w"> </span>guardar-estado<span class="w"> </span>restaurar-estado<span class="w"> </span>/usr/local/sbin/
 </code></pre></div>
 <p>And every change follows the same cycle:</p>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>/usr/local/sbin/guardar-estado
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>/usr/local/sbin/guardar-estado<span class="w"> </span><span class="o">&amp;&amp;</span>
 sudo<span class="w"> </span>systemd-run<span class="w"> </span>--unit<span class="o">=</span>vuelta-atras<span class="w"> </span>--on-active<span class="o">=</span>5min<span class="w"> </span>--timer-property<span class="o">=</span><span class="nv">AccuracySec</span><span class="o">=</span>1s<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>/usr/local/sbin/restaurar-estado
 
@@ -10590,13 +10596,18 @@ sudo<span class="w"> </span>/usr/local/sbin/guardar-estado<span class="w">     <
 <span class="c1"># Save the current state (SSH and nftables) as the "last good state".</span>
 <span class="nb">set</span><span class="w"> </span>-eu
 <span class="nv">B</span><span class="o">=</span>/root/estado-bueno
-tar<span class="w"> </span>-C<span class="w"> </span>/etc/ssh/sshd_config.d<span class="w"> </span>-cf<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/sshd.d.tar"</span><span class="w"> </span>.
-nft<span class="w"> </span>list<span class="w"> </span>ruleset<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/ruleset.nft"</span>
+tar<span class="w"> </span>-C<span class="w"> </span>/etc/ssh/sshd_config.d<span class="w"> </span>-cf<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/sshd.d.tar.tmp"</span><span class="w"> </span>.
+<span class="o">{</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'flush ruleset'</span><span class="p">;</span><span class="w"> </span>nft<span class="w"> </span>list<span class="w"> </span>ruleset<span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/ruleset.nft.tmp"</span>
+nft<span class="w"> </span>-c<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/ruleset.nft.tmp"</span>
+<span class="c1"># Only now is the previous snapshot overwritten</span>
+mv<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/sshd.d.tar.tmp"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/sshd.d.tar"</span>
+mv<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/ruleset.nft.tmp"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/ruleset.nft"</span>
 <span class="k">for</span><span class="w"> </span>s<span class="w"> </span><span class="k">in</span><span class="w"> </span>knockd<span class="w"> </span>fwknop-server<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>systemctl<span class="w"> </span>is-active<span class="w"> </span>-q<span class="w"> </span><span class="s2">"</span><span class="nv">$s</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$s</span><span class="s2">"</span><span class="w"> </span><span class="p">;</span><span class="w"> </span><span class="k">done</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/services"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span>
 logger<span class="w"> </span>-t<span class="w"> </span>vuelta-atras<span class="w"> </span><span class="s2">"foto guardada"</span>
 </code></pre></div>
 <ul>
 <li><strong><code>set -eu</code></strong>: if something fails while saving, the script stops and does not pass off a snapshot that was never taken as good.</li>
+<li><strong><code>.tmp</code> and <code>mv</code> at the end</strong>: if saving fails halfway, the previous snapshot stays intact. That is why the cycle chains <code>guardar-estado &amp;&amp;</code>: without a new snapshot, nothing is armed and nothing gets changed.</li>
 <li><strong>The SSH drop-ins</strong>: <code>/etc/ssh/sshd_config.d</code> holds the port file. The whole directory is saved.</li>
 <li><strong><code>nft list ruleset</code></strong>: the rules loaded at that moment, not <code>/etc/nftables.conf</code>. What protects you is what is live.</li>
 <li><strong>The services</strong>: which daemons were active. Here they are the port knocking ones; change the list to yours.</li>
@@ -10608,11 +10619,12 @@ logger<span class="w"> </span>-t<span class="w"> </span>vuelta-atras<span class=
 <span class="nv">B</span><span class="o">=</span>/root/estado-bueno
 logger<span class="w"> </span>-t<span class="w"> </span>vuelta-atras<span class="w"> </span><span class="s2">"restaurando el último estado bueno"</span>
 <span class="c1"># 1. Firewall: first, so you are not locked out even if the rest fails.</span>
-nft<span class="w"> </span>flush<span class="w"> </span>ruleset
 nft<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/ruleset.nft"</span>
 <span class="c1"># 2. SSH: the drop-ins from back then, and the socket regenerated with its port.</span>
-find<span class="w"> </span>/etc/ssh/sshd_config.d<span class="w"> </span>-mindepth<span class="w"> </span><span class="m">1</span><span class="w"> </span>-delete
-tar<span class="w"> </span>-C<span class="w"> </span>/etc/ssh/sshd_config.d<span class="w"> </span>-xf<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/sshd.d.tar"</span>
+<span class="k">if</span><span class="w"> </span>tar<span class="w"> </span>-tf<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/sshd.d.tar"</span><span class="w"> </span>&gt;/dev/null<span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">  </span>find<span class="w"> </span>/etc/ssh/sshd_config.d<span class="w"> </span>-mindepth<span class="w"> </span><span class="m">1</span><span class="w"> </span>-delete
+<span class="w">  </span>tar<span class="w"> </span>-C<span class="w"> </span>/etc/ssh/sshd_config.d<span class="w"> </span>-xf<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/sshd.d.tar"</span>
+<span class="k">fi</span>
 systemctl<span class="w"> </span>daemon-reload
 systemctl<span class="w"> </span>restart<span class="w"> </span>ssh.socket
 <span class="c1"># 3. Knocking daemons: only those that were active.</span>
@@ -10636,8 +10648,10 @@ logger<span class="w"> </span>-t<span class="w"> </span>vuelta-atras<span class=
 <span class="c1"># Save the current state (SSH, firewall, services) as the "last good state".</span>
 <span class="nb">set</span><span class="w"> </span>-eu
 <span class="nv">B</span><span class="o">=</span>/root/estado-bueno
-tar<span class="w"> </span>-C<span class="w"> </span>/etc<span class="w"> </span>-cf<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/etc.tar"</span><span class="w"> </span>ssh/sshd_config.d<span class="w"> </span>firewalld<span class="w"> </span>sysconfig/nftables.conf<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span>tar<span class="w"> </span>-C<span class="w"> </span>/etc<span class="w"> </span>-cf<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/etc.tar"</span><span class="w"> </span>ssh/sshd_config.d
-nft<span class="w"> </span>list<span class="w"> </span>ruleset<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/ruleset.nft"</span>
+tar<span class="w"> </span>-C<span class="w"> </span>/etc<span class="w"> </span>-cf<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/etc.tar.tmp"</span><span class="w"> </span>ssh/sshd_config.d<span class="w"> </span>firewalld<span class="w"> </span>sysconfig/nftables.conf<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span>tar<span class="w"> </span>-C<span class="w"> </span>/etc<span class="w"> </span>-cf<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/etc.tar.tmp"</span><span class="w"> </span>ssh/sshd_config.d
+<span class="o">{</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s1">'flush ruleset'</span><span class="p">;</span><span class="w"> </span>nft<span class="w"> </span>list<span class="w"> </span>ruleset<span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/ruleset.nft.tmp"</span>
+mv<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/etc.tar.tmp"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/etc.tar"</span>
+mv<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/ruleset.nft.tmp"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/ruleset.nft"</span>
 :<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/services"</span>
 <span class="k">for</span><span class="w"> </span>s<span class="w"> </span><span class="k">in</span><span class="w"> </span>firewalld<span class="w"> </span>nftables<span class="w"> </span>knockd<span class="w"> </span>fwknopd<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>systemctl<span class="w"> </span>is-active<span class="w"> </span>-q<span class="w"> </span><span class="s2">"</span><span class="nv">$s</span><span class="s2">"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$s</span><span class="s2">"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/services"</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
 logger<span class="w"> </span>-t<span class="w"> </span>vuelta-atras<span class="w"> </span><span class="s2">"foto guardada"</span>
@@ -10653,11 +10667,12 @@ logger<span class="w"> </span>-t<span class="w"> </span>vuelta-atras<span class=
 <span class="nv">B</span><span class="o">=</span>/root/estado-bueno
 logger<span class="w"> </span>-t<span class="w"> </span>vuelta-atras<span class="w"> </span><span class="s2">"restaurando el último estado bueno"</span>
 <span class="c1"># 1. Firewall first: the rules snapshot, loaded by hand, so it does not depend on any service starting.</span>
-nft<span class="w"> </span>flush<span class="w"> </span>ruleset
-nft<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/ruleset.nft"</span>
+nft<span class="w"> </span>-f<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/ruleset.nft"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>grep<span class="w"> </span>-qx<span class="w"> </span>firewalld<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/services"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>nft<span class="w"> </span>flush<span class="w"> </span>ruleset<span class="p">;</span><span class="w"> </span><span class="o">}</span>
 <span class="c1"># 2. Files: SSH, firewalld and nftables as they were.</span>
-rm<span class="w"> </span>-rf<span class="w"> </span>/etc/ssh/sshd_config.d/*<span class="w"> </span>/etc/firewalld
-tar<span class="w"> </span>-C<span class="w"> </span>/etc<span class="w"> </span>-xf<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/etc.tar"</span>
+<span class="k">if</span><span class="w"> </span>tar<span class="w"> </span>-tf<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/etc.tar"</span><span class="w"> </span>&gt;/dev/null<span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">  </span>rm<span class="w"> </span>-rf<span class="w"> </span>/etc/ssh/sshd_config.d/*<span class="w"> </span>/etc/firewalld
+<span class="w">  </span>tar<span class="w"> </span>-C<span class="w"> </span>/etc<span class="w"> </span>-xf<span class="w"> </span><span class="s2">"</span><span class="nv">$B</span><span class="s2">/etc.tar"</span>
+<span class="k">fi</span>
 restorecon<span class="w"> </span>-R<span class="w"> </span>/etc/ssh/sshd_config.d<span class="w"> </span>/etc/firewalld<span class="w"> </span><span class="m">2</span>&gt;/dev/null
 systemctl<span class="w"> </span>restart<span class="w"> </span>sshd
 <span class="c1"># 3. Services: those that were active, and nothing else. firewalld/nftables reload their own configuration.</span>
@@ -10668,6 +10683,7 @@ logger<span class="w"> </span>-t<span class="w"> </span>vuelta-atras<span class=
 </code></pre></div>
 <ul>
 <li><strong>Firewall first, by hand</strong>, for the same reason as on Ubuntu. Here it also acts as a bridge: when firewalld restarts in step 3, it rewrites its rules from the files already restored.</li>
+<li><strong><code>|| { ... flush ruleset; }</code></strong>: the firewalld table may refuse to be loaded by hand. Only then, and only if firewalld was active in the snapshot, are the rules flushed: step 3 rebuilds them by restarting it.</li>
 <li><strong><code>rm -rf /etc/firewalld</code></strong> before extracting: if the snapshot was taken without firewalld, the directory does not come back; if it was taken with it, it comes back exactly as it was, with nothing left over from the change.</li>
 <li><strong><code>restorecon</code></strong>: the files <code>tar</code> creates do not necessarily carry the context the SELinux policy expects. <code>restorecon -R</code> gives it back so that <code>sshd</code> and firewalld can read them in <code>Enforcing</code>. The <code>2&gt;/dev/null</code> is for when <code>/etc/firewalld</code> does not exist.</li>
 <li><strong><code>systemctl restart sshd</code></strong>: there is no socket or generator here.</li>

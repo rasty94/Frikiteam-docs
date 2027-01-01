@@ -11013,9 +11013,9 @@ curl<span class="w"> </span>-s<span class="w"> </span>-H<span class="w"> </span>
 <h3 id="split-horizon">Split-horizon<a class="headerlink" href="#split-horizon" title="Permanent link">&para;</a></h3>
 <p><em>Split-horizon</em> es responder de forma distinta a una misma pregunta según quién la haga: desde dentro <code>app.ejemplo.org</code> es <code>192.168.10.20</code>; desde fuera, la IP pública. Hay dos formas de hacerlo sin complicarte:</p>
 <p><strong>1. En el resolutor (la más simple).</strong> Unbound sirve datos locales que prevalecen sobre el DNS público:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">server</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">local-zone</span><span class="p">:</span><span class="w"> </span><span class="s">"app.ejemplo.org."</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">transparent</span>
-<span class="w">    </span><span class="nt">local-data</span><span class="p">:</span><span class="w"> </span><span class="s">"app.ejemplo.org.</span><span class="nv"> </span><span class="s">300</span><span class="nv"> </span><span class="s">IN</span><span class="nv"> </span><span class="s">A</span><span class="nv"> </span><span class="s">192.168.10.20"</span>
+<div class="highlight"><pre><span></span><code>server:
+    local-zone: "app.ejemplo.org." transparent
+    local-data: "app.ejemplo.org. 300 IN A 192.168.10.20"
 </code></pre></div>
 <p><code>transparent</code> significa que los nombres de esa zona <strong>sin</strong> <code>local-data</code> se resuelven con normalidad por el camino habitual; con otros tipos (<code>static</code>) un nombre no definido daría <code>NXDOMAIN</code>.</p>
 <p><strong>2. En el autoritativo con <code>view</code> de BIND.</strong> Dos versiones de la misma zona según el cliente:</p>

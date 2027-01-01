@@ -10802,7 +10802,7 @@ sudo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span>
 <p><strong>Configurar frontend HTTPS</strong>:
    <div class="highlight"><pre><span></span><code><span class="na">frontend https-in</span>
 <span class="w">  </span><span class="na">bind *</span><span class="o">:</span><span class="s">443 ssl crt /etc/haproxy/certs/tu-dominio.pem alpn h2,http/1.1</span>
-<span class="w">  </span><span class="na">http-response set-header Strict-Transport-Security "max-age</span><span class="o">=</span><span class="s">31536000</span><span class="c1">; includeSubDomains; preload"</span>
+<span class="w">  </span><span class="na">http-response set-header Strict-Transport-Security "max-age</span><span class="o">=</span><span class="s">31536000</span><span class="c1">; includeSubDomains"</span>
 <span class="w">  </span><span class="na">redirect scheme https code 301 if !{ ssl_fc }</span>
 <span class="w">  </span><span class="na">default_backend app</span>
 </code></pre></div></p>
@@ -10871,7 +10871,7 @@ sudo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span>
 <h3 id="cabeceras-x-forwarded-y-seguridad">Cabeceras X-Forwarded-* y Seguridad<a class="headerlink" href="#cabeceras-x-forwarded-y-seguridad" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="na">frontend https-in</span>
 <span class="w">  </span><span class="na">bind *</span><span class="o">:</span><span class="s">443 ssl crt /etc/haproxy/certs/tu-dominio.pem alpn h2,http/1.1</span>
-<span class="w">  </span><span class="na">http-response set-header Strict-Transport-Security "max-age</span><span class="o">=</span><span class="s">31536000</span><span class="c1">; includeSubDomains; preload"</span>
+<span class="w">  </span><span class="na">http-response set-header Strict-Transport-Security "max-age</span><span class="o">=</span><span class="s">31536000</span><span class="c1">; includeSubDomains"</span>
 <span class="w">  </span><span class="na">http-response set-header X-Content-Type-Options "nosniff"</span>
 <span class="w">  </span><span class="na">http-response set-header X-Frame-Options "SAMEORIGIN"</span>
 <span class="w">  </span><span class="na">http-response set-header Referrer-Policy "no-referrer-when-downgrade"</span>
@@ -10880,10 +10880,11 @@ sudo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span>
 
 <span class="na">backend app</span>
 <span class="w">  </span><span class="na">http-request set-header X-Forwarded-Proto https if { ssl_fc }</span>
-<span class="w">  </span><span class="na">http-request add-header X-Forwarded-Proto http if !{ ssl_fc }</span>
+<span class="w">  </span><span class="na">http-request set-header X-Forwarded-Proto http if !{ ssl_fc }</span>
 <span class="w">  </span><span class="na">http-request set-header X-Forwarded-For %[src]</span>
 <span class="w">  </span><span class="na">http-request set-header X-Forwarded-Host %[req.hdr(Host)]</span>
 </code></pre></div>
+<p>No añadas <code>preload</code> a HSTS sin pensarlo: una vez en la lista de precarga de los navegadores, quitarlo tarda meses y es difícil de revertir.</p>
 <h3 id="rate-limiting">Rate Limiting<a class="headerlink" href="#rate-limiting" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="na">frontend https-in</span>
 <span class="w">  </span><span class="na">stick-table type ip size 1m expire 10m store gpc0,http_req_rate(10s)</span>

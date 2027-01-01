@@ -11075,7 +11075,8 @@ sudo<span class="w"> </span>chown<span class="w"> </span>-R<span class="w"> </sp
 <span class="na">rbd_store_chunk_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">4</span>
 <span class="na">rados_connect_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">-1</span>
 <span class="na">rbd_user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">cinder</span>
-<span class="na">rbd_secret_uuid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">{{ cinder_rbd_secret_uuid }}</span><span class="w">  </span><span class="c1"># Kolla generates this automatically</span>
+<span class="c1"># Kolla generates this automatically</span>
+<span class="na">rbd_secret_uuid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">{{ cinder_rbd_secret_uuid }}</span>
 </code></pre></div>
 <h3 id="24-configure-glance-with-the-ceph-backend">2.4 Configure Glance with the Ceph Backend<a class="headerlink" href="#24-configure-glance-with-the-ceph-backend" title="Permanent link">&para;</a></h3>
 <p>Create <code>/etc/kolla/config/glance/glance-api.conf</code>:</p>
@@ -11281,14 +11282,15 @@ openstack<span class="w"> </span>volume<span class="w"> </span>migrate<span clas
 <h3 id="4-backups">4. Backups<a class="headerlink" href="#4-backups" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Enable Cinder backups to Ceph</span>
 <span class="c1"># In /etc/kolla/config/cinder/cinder-backup.conf</span>
-<span class="o">[</span>DEFAULT<span class="o">]</span>
-<span class="nv">backup_driver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>cinder.backup.drivers.ceph.CephBackupDriver
-<span class="nv">backup_ceph_conf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>/etc/ceph/ceph.conf
-<span class="nv">backup_ceph_user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>cinder-backup
-<span class="nv">backup_ceph_chunk_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">134217728</span><span class="w">  </span><span class="c1"># 128 MB</span>
-<span class="nv">backup_ceph_pool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>backups
-<span class="nv">backup_ceph_stripe_unit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
-<span class="nv">backup_ceph_stripe_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">0</span>
+<span class="k">[DEFAULT]</span>
+<span class="na">backup_driver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">cinder.backup.drivers.ceph.CephBackupDriver</span>
+<span class="na">backup_ceph_conf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">/etc/ceph/ceph.conf</span>
+<span class="na">backup_ceph_user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">cinder-backup</span>
+<span class="c1"># 128 MB</span>
+<span class="na">backup_ceph_chunk_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">134217728</span>
+<span class="na">backup_ceph_pool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">backups</span>
+<span class="na">backup_ceph_stripe_unit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0</span>
+<span class="na">backup_ceph_stripe_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">0</span>
 </code></pre></div>
 <h3 id="5-monitoring">5. Monitoring<a class="headerlink" href="#5-monitoring" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Prometheus exporters</span>

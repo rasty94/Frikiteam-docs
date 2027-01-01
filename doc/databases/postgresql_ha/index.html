@@ -10765,8 +10765,8 @@
 <span class="w">    </span><span class="c1"># Replicacion sincrona gestionada por Patroni: mantiene</span>
 <span class="w">    </span><span class="c1"># synchronous_standby_names al dia y degrada solo si no queda candidato.</span>
 <span class="w">    </span><span class="nt">synchronous_mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="w">    </span><span class="c1"># Si es true, Patroni NUNCA promociona un nodo que no estuviera sincrono.</span>
-<span class="w">    </span><span class="c1"># Cero perdida de datos a cambio de poder quedarte sin cluster.</span>
+<span class="w">    </span><span class="c1"># Si es true, el primario no pasa a asincrono al quedarse sin replica sincrona:</span>
+<span class="w">    </span><span class="c1"># bloquea las escrituras hasta que vuelva una.</span>
 <span class="w">    </span><span class="nt">synchronous_mode_strict</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 <span class="w">    </span><span class="nt">postgresql</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">use_pg_rewind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w">       </span><span class="c1"># reincorpora el ex-primario sin clonar entero</span>
@@ -10891,8 +10891,7 @@ patronictl<span class="w"> </span>-c<span class="w"> </span>/etc/patroni/patroni
 <span class="w">      </span><span class="nt">number</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
 <span class="w">      </span><span class="nt">dataDurability</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">required</span>
 <span class="w">    </span><span class="nt">parameters</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">max_slot_wal_keep_size</span><span class="p">:</span><span class="w"> </span><span class="s">"64GB"</span>
-<span class="w">      </span><span class="nt">wal_log_hints</span><span class="p">:</span><span class="w"> </span><span class="s">"on"</span>
+<span class="w">      </span><span class="nt">max_slot_wal_keep_size</span><span class="p">:</span><span class="w"> </span><span class="s">"64GB"</span><span class="w">   </span><span class="c1"># wal_log_hints lo fija el operador: si lo pones, rechaza el Cluster</span>
 <span class="w">  </span><span class="c1"># Replicacion sincrona: el COMMIT espera a 1 replica.</span>
 <span class="w">  </span><span class="nt">storage</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100Gi</span>
@@ -11067,7 +11066,8 @@ ls<span class="w"> </span>-1<span class="w"> </span>/var/lib/postgresql/16/main/
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span><span class="nb">kill</span><span class="w"> </span>-9<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>sudo<span class="w"> </span>head<span class="w"> </span>-n1<span class="w"> </span>/var/lib/postgresql/16/main/postmaster.pid<span class="k">)</span><span class="s2">"</span>
 </code></pre></div>
 <p><strong>3. Matar Patroni con Postgres vivo.</strong> El escenario del watchdog. Si el nodo no se reinicia solo, tu protección contra split-brain no funciona y acabas de descubrirlo en un laboratorio en vez de en producción.</p>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>systemctl<span class="w"> </span><span class="nb">kill</span><span class="w"> </span>-s<span class="w"> </span>SIGKILL<span class="w"> </span>patroni
+<div class="highlight"><pre><span></span><code><span class="c1"># Sin --kill-whom=main la señal llega también a PostgreSQL (en systemd anterior a 252, --kill-who)</span>
+sudo<span class="w"> </span>systemctl<span class="w"> </span><span class="nb">kill</span><span class="w"> </span>--kill-whom<span class="o">=</span>main<span class="w"> </span>-s<span class="w"> </span>SIGKILL<span class="w"> </span>patroni
 </code></pre></div>
 <p><strong>4. Apagado brusco del nodo primario.</strong> El failover de verdad. Corta la alimentación de la VM, no un <code>shutdown</code> ordenado.</p>
 <p><strong>5. Partición de red.</strong> El más revelador y el que casi nadie hace: aísla al primario del DCS y del resto de nodos, pero déjalo vivo y alcanzable desde algún cliente.</p>

@@ -10842,8 +10842,8 @@ tail<span class="w"> </span>-n<span class="w"> </span><span class="m">100</span>
 </code></pre></div>
 <h3 id="error-the-request-you-have-made-requires-authentication">Error: "The request you have made requires authentication"<a class="headerlink" href="#error-the-request-you-have-made-requires-authentication" title="Permanent link">&para;</a></h3>
 <p><strong>Symptom</strong>:
-<div class="highlight"><pre><span></span><code>$<span class="w"> </span>openstack<span class="w"> </span>server<span class="w"> </span>list
-The<span class="w"> </span>request<span class="w"> </span>you<span class="w"> </span>have<span class="w"> </span>made<span class="w"> </span>requires<span class="w"> </span>authentication.<span class="w"> </span><span class="o">(</span>HTTP<span class="w"> </span><span class="m">401</span><span class="o">)</span>
+<div class="highlight"><pre><span></span><code>$ openstack server list
+The request you have made requires authentication. (HTTP 401)
 </code></pre></div></p>
 <p><strong>Diagnosis</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Check credentials</span>
@@ -10929,21 +10929,22 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 
 <span class="c1"># Temporarily disable filters (debugging only)</span>
 <span class="c1"># Edit /etc/kolla/config/nova/nova-scheduler.conf:</span>
-<span class="o">[</span>filter_scheduler<span class="o">]</span>
-<span class="nv">enabled_filters</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>AvailabilityZoneFilter,ComputeFilter
-
-<span class="c1"># Reconfigure</span>
-kolla-ansible<span class="w"> </span>reconfigure<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>--tags<span class="w"> </span>nova
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="k">[filter_scheduler]</span>
+<span class="na">enabled_filters</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">AvailabilityZoneFilter,ComputeFilter</span>
 </code></pre></div></p>
 </li>
 </ol>
+<div class="highlight"><pre><span></span><code><span class="c1"># Reconfigure</span>
+kolla-ansible<span class="w"> </span>reconfigure<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>--tags<span class="w"> </span>nova
+</code></pre></div>
 <h3 id="error-instance-stuck-in-error-state">Error: Instance stuck in ERROR state<a class="headerlink" href="#error-instance-stuck-in-error-state" title="Permanent link">&para;</a></h3>
 <p><strong>Symptom</strong>:
-<div class="highlight"><pre><span></span><code>$<span class="w"> </span>openstack<span class="w"> </span>server<span class="w"> </span>list
+<div class="highlight"><pre><span></span><code>$ openstack server list
 +--------------------------------------+------+--------+------------------+
-<span class="p">|</span><span class="w"> </span>ID<span class="w">                                   </span><span class="p">|</span><span class="w"> </span>Name<span class="w"> </span><span class="p">|</span><span class="w"> </span>Status<span class="w"> </span><span class="p">|</span><span class="w"> </span>Networks<span class="w">         </span><span class="p">|</span>
+| ID                                   | Name | Status | Networks         |
 +--------------------------------------+------+--------+------------------+
-<span class="p">|</span><span class="w"> </span><span class="m">123</span>...<span class="w">                               </span><span class="p">|</span><span class="w"> </span>vm1<span class="w">  </span><span class="p">|</span><span class="w"> </span>ERROR<span class="w">  </span><span class="p">|</span><span class="w"> </span>N/A<span class="w"> </span><span class="o">(</span>Network...<span class="o">)</span><span class="w"> </span><span class="p">|</span>
+| 123...                               | vm1  | ERROR  | N/A (Network...) |
 +--------------------------------------+------+--------+------------------+
 </code></pre></div></p>
 <p><strong>Diagnosis</strong>:</p>
@@ -10958,23 +10959,22 @@ openstack<span class="w"> </span>server<span class="w"> </span>show<span class="
 </code></pre></div>
 <p><strong>Solutions by error</strong>:</p>
 <ol>
-<li>
-<p><strong>"Insufficient memory"</strong>:
+<li><strong>"Insufficient memory"</strong>:
 <div class="highlight"><pre><span></span><code><span class="c1"># Adjust overcommit in /etc/kolla/config/nova/nova-compute.conf</span>
-<span class="o">[</span>DEFAULT<span class="o">]</span>
-<span class="nv">ram_allocation_ratio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">2</span>.0<span class="w">  </span><span class="c1"># Allow 2x overcommit</span>
-<span class="nv">cpu_allocation_ratio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">4</span>.0
-
-kolla-ansible<span class="w"> </span>reconfigure<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>--tags<span class="w"> </span>nova
-</code></pre></div></p>
-</li>
-<li>
-<p><strong>"Volume attachment failed"</strong>:
+<span class="k">[DEFAULT]</span>
+<span class="c1"># Allow 2x overcommit</span>
+<span class="na">ram_allocation_ratio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">2.0</span>
+<span class="na">cpu_allocation_ratio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">4.0</span>
+</code></pre></div></li>
+</ol>
+<div class="highlight"><pre><span></span><code>kolla-ansible<span class="w"> </span>reconfigure<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>--tags<span class="w"> </span>nova
+</code></pre></div>
+<ol>
+<li><strong>"Volume attachment failed"</strong>:
 <div class="highlight"><pre><span></span><code><span class="c1"># Check cinder</span>
 openstack<span class="w"> </span>volume<span class="w"> </span>list
 tail<span class="w"> </span>-n<span class="w"> </span><span class="m">100</span><span class="w"> </span>/var/log/kolla/cinder/cinder-volume.log
-</code></pre></div></p>
-</li>
+</code></pre></div></li>
 </ol>
 <h3 id="issue-vnc-console-not-working">Issue: VNC console not working<a class="headerlink" href="#issue-vnc-console-not-working" title="Permanent link">&para;</a></h3>
 <p><strong>Symptom</strong>:
@@ -10993,10 +10993,10 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 <p><strong>Solutions</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Make sure novncproxy_base_url is reachable</span>
 <span class="c1"># In /etc/kolla/config/nova.conf (Kolla override merged into nova.conf):</span>
-<span class="o">[</span>vnc<span class="o">]</span>
-<span class="nv">novncproxy_base_url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span>http://192.168.100.100:6080/vnc_auto.html
-
-<span class="c1"># Reconfigure</span>
+<span class="k">[vnc]</span>
+<span class="na">novncproxy_base_url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">http://192.168.100.100:6080/vnc_auto.html</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># Reconfigure</span>
 kolla-ansible<span class="w"> </span>reconfigure<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>--tags<span class="w"> </span>nova
 
 <span class="c1"># Check the firewall</span>
@@ -11102,8 +11102,8 @@ openstack<span class="w"> </span>router<span class="w"> </span><span class="nb">
 <h2 id="cinder-issues-volumes">💾 Cinder Issues (Volumes)<a class="headerlink" href="#cinder-issues-volumes" title="Permanent link">&para;</a></h2>
 <h3 id="error-volume-backend-unavailable">Error: "Volume backend unavailable"<a class="headerlink" href="#error-volume-backend-unavailable" title="Permanent link">&para;</a></h3>
 <p><strong>Symptom</strong>:
-<div class="highlight"><pre><span></span><code>$<span class="w"> </span>openstack<span class="w"> </span>volume<span class="w"> </span>create<span class="w"> </span>--size<span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="nb">test</span>
-Volume<span class="w"> </span>backend<span class="w"> </span>unavailable<span class="w"> </span><span class="o">(</span>HTTP<span class="w"> </span><span class="m">500</span><span class="o">)</span>
+<div class="highlight"><pre><span></span><code>$ openstack volume create --size 10 test
+Volume backend unavailable (HTTP 500)
 </code></pre></div></p>
 <p><strong>Diagnosis</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Review Cinder services</span>
@@ -11302,14 +11302,14 @@ openstack<span class="w"> </span>image<span class="w"> </span>list<span class="w
 </code></pre></div>
 <h2 id="important-logs">📊 Important Logs<a class="headerlink" href="#important-logs" title="Permanent link">&para;</a></h2>
 <h3 id="log-locations">Log Locations<a class="headerlink" href="#log-locations" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="c1"># Kolla logs (on each node)</span>
+<div class="highlight"><pre><span></span><code># Kolla logs (on each node)
 /var/log/kolla/&lt;servicio&gt;/
 
-<span class="c1"># Container logs</span>
-docker<span class="w"> </span>logs<span class="w"> </span>&lt;contenedor&gt;
+# Container logs
+docker logs &lt;contenedor&gt;
 
-<span class="c1"># System logs</span>
-journalctl<span class="w"> </span>-u<span class="w"> </span>docker
+# System logs
+journalctl -u docker
 /var/log/syslog
 /var/log/messages
 </code></pre></div>

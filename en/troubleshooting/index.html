@@ -10518,7 +10518,7 @@
 </tr>
 <tr>
 <td><code>quality</code></td>
-<td><code>validate_mermaid.sh</code>, <code>mkdocs build</code>, <code>validate_links.sh site</code></td>
+<td><code>validate_mermaid.sh</code></td>
 <td>No, it just goes red</td>
 </tr>
 </tbody>
@@ -10591,11 +10591,7 @@ Aborted with 1 warnings in strict mode!
 <div class="highlight"><pre><span></span><code><span class="c1"># See the anchor INFO lines too: they show up in the normal output, without --strict</span>
 mkdocs<span class="w"> </span>build<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s2">"contains a link"</span>
 </code></pre></div>
-<p>External links are covered by the <code>quality</code> job, which runs <code>linkchecker</code> over the already built site:</p>
-<div class="highlight"><pre><span></span><code>mkdocs<span class="w"> </span>build
-./validate_links.sh<span class="w"> </span>site
-</code></pre></div>
-<p>The configuration lives in <code>.linkcheckerrc</code> and is deliberately permissive: it ignores the <code>401</code>, <code>403</code> and <code>404</code> codes, limits recursion to three levels and does not check anchors. When the job fails it uploads <code>linkchecker_output.txt</code> as the <code>linkchecker-results</code> artifact. And since the job is not in the deploy's <code>needs</code>, a dead external link publishes anyway: you have to watch the red by hand.</p>
+<p>The CI does not check external links: a dead external link publishes anyway. They are reviewed by hand when each page is updated.</p>
 <h2 id="the-bilingual-tree">The bilingual tree<a class="headerlink" href="#the-bilingual-tree" title="Permanent link">&para;</a></h2>
 <p>Every page under <code>docs/doc/</code> has its twin at the same path under <code>docs/en/doc/</code>. The <code>mkdocs-static-i18n</code> plugin is configured with <code>docs_structure: folder</code>, so the <code>en/</code> folder is not a page of the site but the complete English tree.</p>
 <p>The validator is <code>scripts/check_sync.py</code>, and it has exactly one rule: it compares the <code>updated</code> frontmatter field of the Spanish twin against the English one.</p>

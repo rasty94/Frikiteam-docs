@@ -10913,7 +10913,7 @@ sudo<span class="w"> </span>tee<span class="w"> </span>/etc/postgresql/17/main/p
 </code></pre></div>
 <h3 id="monitoreo-de-rendimiento">Monitoreo de rendimiento<a class="headerlink" href="#monitoreo-de-rendimiento" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># IOPS del RBD</span>
-rbd<span class="w"> </span>perf<span class="w"> </span>image<span class="w"> </span>iostat<span class="w"> </span>pg_data/postgres_data
+rbd<span class="w"> </span>perf<span class="w"> </span>image<span class="w"> </span>iostat<span class="w"> </span>pg_data<span class="w">   </span><span class="c1"># recibe el pool y desglosa por imagen</span>
 
 <span class="c1"># Latencia de Ceph</span>
 ceph<span class="w"> </span>osd<span class="w"> </span>perf
@@ -10963,7 +10963,7 @@ tail<span class="w"> </span>-f<span class="w"> </span>/var/log/postgresql/postgr
 <h3 id="problemas-comunes">Problemas comunes<a class="headerlink" href="#problemas-comunes" title="Permanent link">&para;</a></h3>
 <h4 id="rendimiento-lento">Rendimiento lento<a class="headerlink" href="#rendimiento-lento" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="c1"># Verificar latencia RBD</span>
-rbd<span class="w"> </span>perf<span class="w"> </span>image<span class="w"> </span>iostat<span class="w"> </span>pg_data/postgres_data<span class="w"> </span>--period<span class="w"> </span><span class="m">10</span>
+rbd<span class="w"> </span>perf<span class="w"> </span>image<span class="w"> </span>iostat<span class="w"> </span>pg_data<span class="w"> </span>--sort-by<span class="w"> </span>write-latency<span class="w"> </span>--iterations<span class="w"> </span><span class="m">10</span>
 
 <span class="c1"># Ajustar parámetros PostgreSQL</span>
 <span class="c1"># Aumentar shared_buffers si hay memoria disponible</span>

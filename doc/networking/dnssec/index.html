@@ -11021,12 +11021,12 @@ dig<span class="w"> </span>example.com<span class="w"> </span>A<span class="w"> 
 <div class="highlight"><pre><span></span><code>7P5G3N8A1E8B4C2D6F9H0J5K.example.com. NSEC3 1 0 0 - L8R4M6N2P0Q5S7T9V1W3X5Y7Z
 </code></pre></div>
 <h3 id="configuracion-nsec3">Configuración NSEC3<a class="headerlink" href="#configuracion-nsec3" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="c1"># En BIND se activa dentro de una dnssec-policy propia</span>
-<span class="c1"># (sin sal y sin iteraciones, como pide el RFC 9276)</span>
-dnssec-policy<span class="w"> </span><span class="s2">"con-nsec3"</span><span class="w"> </span><span class="o">{</span>
-<span class="w">    </span>keys<span class="w"> </span><span class="o">{</span><span class="w"> </span>csk<span class="w"> </span>lifetime<span class="w"> </span>unlimited<span class="w"> </span>algorithm<span class="w"> </span>ecdsap256sha256<span class="p">;</span><span class="w"> </span><span class="o">}</span><span class="p">;</span>
-<span class="w">    </span>nsec3param<span class="w"> </span>iterations<span class="w"> </span><span class="m">0</span><span class="w"> </span>optout<span class="w"> </span>no<span class="w"> </span>salt-length<span class="w"> </span><span class="m">0</span><span class="p">;</span>
-<span class="o">}</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code># En BIND se activa dentro de una dnssec-policy propia
+# (sin sal y sin iteraciones, como pide el RFC 9276)
+dnssec-policy "con-nsec3" {
+    keys { csk lifetime unlimited algorithm ecdsap256sha256; };
+    nsec3param iterations 0 optout no salt-length 0;
+};
 </code></pre></div>
 <p>Si no necesitas evitar la enumeración de la zona, <a href="https://www.rfc-editor.org/rfc/rfc9276">quédate con NSEC</a>.</p>
 <h2 id="rotacion-de-claves">Rotación de Claves<a class="headerlink" href="#rotacion-de-claves" title="Permanent link">&para;</a></h2>

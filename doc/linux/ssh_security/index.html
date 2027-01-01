@@ -10595,7 +10595,7 @@ PubkeyAuthentication<span class="w"> </span>yes
 PasswordAuthentication<span class="w"> </span>no
 KbdInteractiveAuthentication<span class="w"> </span>no
 PermitEmptyPasswords<span class="w"> </span>no
-AllowUsers<span class="w"> </span>antonio<span class="w"> </span>deploy
+AllowUsers<span class="w"> </span>antonio<span class="w"> </span>deploy<span class="w"> </span>backup@10.0.10.0/24
 MaxAuthTries<span class="w"> </span><span class="m">3</span>
 LoginGraceTime<span class="w"> </span><span class="m">30</span>
 X11Forwarding<span class="w"> </span>no
@@ -10618,8 +10618,10 @@ X11Forwarding<span class="w"> </span>no
 <p><strong>Cambiar el puerto por defecto</strong> (usar uno distinto al 22) evita escaneos masivos. Es seguridad por oscuridad: reduce ruido en los logs pero no frena a un atacante dirigido, así que nunca sustituye a lo anterior. Si lo haces, actualiza también el firewall, el <code>port</code> de fail2ban y tu <code>~/.ssh/config</code>.</p>
 <h2 id="restringir-por-usuario-con-match">Restringir por usuario con Match<a class="headerlink" href="#restringir-por-usuario-con-match" title="Permanent link">&para;</a></h2>
 <p>El bloque <code>Match</code> aplica directivas solo a ciertos usuarios, grupos o direcciones, y va <strong>siempre al final</strong> del fichero porque todo lo que sigue pertenece a su condición hasta el siguiente <code>Match</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Un usuario de backups solo puede entrar desde la VLAN de gestión</span>
-Match<span class="w"> </span>User<span class="w"> </span>backup<span class="w"> </span>Address<span class="w"> </span><span class="m">10</span>.0.10.0/24
+<div class="highlight"><pre><span></span><code><span class="c1"># Restricciones del usuario de backups. El origen (la VLAN de gestión) no va aquí:</span>
+<span class="c1"># lo limita 'AllowUsers backup@10.0.10.0/24'. Con 'Match ... Address', desde otra</span>
+<span class="c1"># red no se aplicaría el bloque y entraría con shell completa</span>
+Match<span class="w"> </span>User<span class="w"> </span>backup
 <span class="w">    </span>PasswordAuthentication<span class="w"> </span>no
 <span class="w">    </span>AllowTcpForwarding<span class="w"> </span>no
 <span class="w">    </span>X11Forwarding<span class="w"> </span>no

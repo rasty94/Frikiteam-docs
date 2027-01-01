@@ -10719,6 +10719,16 @@ sudo<span class="w"> </span>iptables<span class="w"> </span>-P<span class="w"> <
 sudo<span class="w"> </span>iptables<span class="w"> </span>-P<span class="w"> </span>FORWARD<span class="w"> </span>DROP
 sudo<span class="w"> </span>iptables<span class="w"> </span>-P<span class="w"> </span>OUTPUT<span class="w"> </span>ACCEPT
 
+<span class="c1"># IPv6 va aparte: sin estas reglas, todo queda abierto por IPv6</span>
+sudo<span class="w"> </span>ip6tables<span class="w"> </span>-A<span class="w"> </span>INPUT<span class="w"> </span>-i<span class="w"> </span>lo<span class="w"> </span>-j<span class="w"> </span>ACCEPT
+sudo<span class="w"> </span>ip6tables<span class="w"> </span>-A<span class="w"> </span>INPUT<span class="w"> </span>-m<span class="w"> </span>conntrack<span class="w"> </span>--ctstate<span class="w"> </span>ESTABLISHED,RELATED<span class="w"> </span>-j<span class="w"> </span>ACCEPT
+sudo<span class="w"> </span>ip6tables<span class="w"> </span>-A<span class="w"> </span>INPUT<span class="w"> </span>-p<span class="w"> </span>ipv6-icmp<span class="w"> </span>-j<span class="w"> </span>ACCEPT<span class="w">   </span><span class="c1"># sin ICMPv6, IPv6 deja de funcionar</span>
+sudo<span class="w"> </span>ip6tables<span class="w"> </span>-A<span class="w"> </span>INPUT<span class="w"> </span>-p<span class="w"> </span>udp<span class="w"> </span>-s<span class="w"> </span>fe80::/10<span class="w"> </span>--dport<span class="w"> </span><span class="m">546</span><span class="w"> </span>-j<span class="w"> </span>ACCEPT<span class="w">   </span><span class="c1"># DHCPv6</span>
+sudo<span class="w"> </span>ip6tables<span class="w"> </span>-A<span class="w"> </span>INPUT<span class="w"> </span>-p<span class="w"> </span>tcp<span class="w"> </span>--dport<span class="w"> </span><span class="m">22</span><span class="w"> </span>-j<span class="w"> </span>ACCEPT
+sudo<span class="w"> </span>ip6tables<span class="w"> </span>-P<span class="w"> </span>INPUT<span class="w"> </span>DROP
+sudo<span class="w"> </span>ip6tables<span class="w"> </span>-P<span class="w"> </span>FORWARD<span class="w"> </span>DROP
+sudo<span class="w"> </span>ip6tables<span class="w"> </span>-P<span class="w"> </span>OUTPUT<span class="w"> </span>ACCEPT
+
 <span class="c1"># Guardar reglas</span>
 sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>iptables-persistent
 sudo<span class="w"> </span>netfilter-persistent<span class="w"> </span>save
@@ -10765,8 +10775,8 @@ sudo<span class="w"> </span>suricata<span class="w"> </span>-c<span class="w"> <
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">custom.rules</span>
 </code></pre></div>
 <h4 id="reglas-personalizadas">Reglas Personalizadas<a class="headerlink" href="#reglas-personalizadas" title="Permanent link">&para;</a></h4>
-<div class="highlight"><pre><span></span><code><span class="c1"># Archivo custom.rules</span>
-alert<span class="w"> </span>tcp<span class="w"> </span>any<span class="w"> </span>any<span class="w"> </span>-&gt;<span class="w"> </span><span class="nv">$HOME_NET</span><span class="w"> </span><span class="m">22</span><span class="w"> </span><span class="o">(</span>msg:<span class="s2">"SSH connection attempt"</span><span class="p">;</span><span class="w"> </span>sid:1000001<span class="p">;</span><span class="w"> </span>rev:1<span class="p">;</span><span class="o">)</span>
+<div class="highlight"><pre><span></span><code># Archivo custom.rules
+alert tcp any any -&gt; $HOME_NET 22 (msg:"SSH connection attempt"; sid:1000001; rev:1;)
 </code></pre></div>
 <h4 id="modos-de-operacion">Modos de Operación<a class="headerlink" href="#modos-de-operacion" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="c1"># Modo IDS (solo detección)</span>

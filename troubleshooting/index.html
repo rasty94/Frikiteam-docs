@@ -10518,7 +10518,7 @@
 </tr>
 <tr>
 <td><code>quality</code></td>
-<td><code>validate_mermaid.sh</code>, <code>mkdocs build</code>, <code>validate_links.sh site</code></td>
+<td><code>validate_mermaid.sh</code></td>
 <td>No, avisa en rojo y ya</td>
 </tr>
 </tbody>
@@ -10591,11 +10591,7 @@ Aborted with 1 warnings in strict mode!
 <div class="highlight"><pre><span></span><code><span class="c1"># Ver también los INFO de anclas: aparecen en la salida normal, sin --strict</span>
 mkdocs<span class="w"> </span>build<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s2">"contains a link"</span>
 </code></pre></div>
-<p>Para los enlaces externos está el job <code>quality</code>, que ejecuta <code>linkchecker</code> sobre el sitio ya construido:</p>
-<div class="highlight"><pre><span></span><code>mkdocs<span class="w"> </span>build
-./validate_links.sh<span class="w"> </span>site
-</code></pre></div>
-<p>La configuración vive en <code>.linkcheckerrc</code> y es deliberadamente permisiva: ignora los códigos <code>401</code>, <code>403</code> y <code>404</code>, limita la recursión a tres niveles y no comprueba anclas. Cuando el job falla, sube <code>linkchecker_output.txt</code> como artefacto <code>linkchecker-results</code>. Y como el job no está en el <code>needs</code> del deploy, un enlace externo muerto se publica igual: hay que mirar el rojo a mano.</p>
+<p>Los enlaces externos no los comprueba la CI: un enlace externo muerto se publica igual. Se revisan a mano al actualizar cada página.</p>
 <h2 id="el-arbol-bilingue">El árbol bilingüe<a class="headerlink" href="#el-arbol-bilingue" title="Permanent link">&para;</a></h2>
 <p>Cada página de <code>docs/doc/</code> tiene su gemela en la misma ruta bajo <code>docs/en/doc/</code>. El plugin <code>mkdocs-static-i18n</code> está configurado con <code>docs_structure: folder</code>, así que la carpeta <code>en/</code> no es una página del sitio sino el árbol completo en inglés.</p>
 <p>El validador es <code>scripts/check_sync.py</code>, y su regla es una sola: compara el campo <code>updated</code> del frontmatter de la gemela española con el de la inglesa.</p>

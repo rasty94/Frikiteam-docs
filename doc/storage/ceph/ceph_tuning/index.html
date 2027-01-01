@@ -10623,7 +10623,7 @@ ceph<span class="w"> </span>config<span class="w"> </span>dump
 <ul>
 <li><strong>Features de la imagen</strong>: <code>exclusive-lock</code>, <code>object-map</code>, <code>fast-diff</code> y <code>deep-flatten</code> aceleran snapshots, clones y diferencias. Actívalas en imágenes de producción y comprueba la compatibilidad con el kernel o la librería del cliente.</li>
 <li><strong>Caché de RBD</strong> (librbd): en bases de datos suele convenir <code>rbd_cache</code> activo con escritura segura (<code>rbd_cache_writethrough_until_flush</code>); ajusta tamaños con medidas, no por intuición.</li>
-<li><strong>QEMU/libvirt</strong>: <code>cache=none</code>, <code>io=native</code> y <code>discard=on</code>, con <code>virtio-scsi</code> y varias colas. Alinea las particiones del guest a 4K.</li>
+<li><strong>QEMU/libvirt</strong>: <code>cache=writeback</code> y <code>discard=on</code>, con <code>virtio-scsi</code> y varias colas. Alinea las particiones del guest a 4K. El modo de caché de QEMU <a href="https://docs.ceph.com/en/latest/rbd/qemu-rbd/#qemu-cache-options">manda sobre <code>ceph.conf</code></a>: con <code>cache=none</code>, <code>rbd_cache</code> queda desactivado aunque lo actives.</li>
 <li><strong>Sistema de ficheros del guest</strong>: <code>ext4</code> o <code>xfs</code> con <code>noatime</code>; no desactives las barreras.</li>
 <li><strong>Devolver espacio</strong>: <code>discard</code> en el guest y <code>fstrim</code> periódico permiten que Ceph libere los bloques; sin ellos, el espacio de imágenes finas solo crece.</li>
 </ul>

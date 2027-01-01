@@ -11202,21 +11202,21 @@ ausearch<span class="w"> </span>-k<span class="w"> </span>root-exec<span class="
 <p class="admonition-title">auditd local no es evidencia suficiente por sí solo</p>
 <p>Quien tenga root puede parar el demonio o borrar <code>/var/log/audit/</code>. <code>-e 2</code> protege las reglas, no los ficheros ya escritos. La evidencia sólida exige que los eventos <strong>salgan de la máquina en tiempo real</strong>.</p>
 </div>
-<div class="highlight"><pre><span></span><code><span class="c1"># /etc/rsyslog.d/60-audit-forward.conf</span>
-<span class="c1"># Reenvío a colector remoto con TLS y cola en disco (no perder eventos si cae)</span>
-module<span class="o">(</span><span class="nv">load</span><span class="o">=</span><span class="s2">"imfile"</span><span class="o">)</span>
-input<span class="o">(</span><span class="nv">type</span><span class="o">=</span><span class="s2">"imfile"</span><span class="w"> </span><span class="nv">File</span><span class="o">=</span><span class="s2">"/var/log/audit/audit.log"</span>
-<span class="w">      </span><span class="nv">Tag</span><span class="o">=</span><span class="s2">"auditd"</span><span class="w"> </span><span class="nv">Severity</span><span class="o">=</span><span class="s2">"info"</span><span class="w"> </span><span class="nv">Facility</span><span class="o">=</span><span class="s2">"local6"</span><span class="o">)</span>
+<div class="highlight"><pre><span></span><code># /etc/rsyslog.d/60-audit-forward.conf
+# Reenvío a colector remoto con TLS y cola en disco (no perder eventos si cae)
+module(load="imfile")
+input(type="imfile" File="/var/log/audit/audit.log"
+      Tag="auditd" Severity="info" Facility="local6")
 
-global<span class="o">(</span><span class="nv">DefaultNetstreamDriver</span><span class="o">=</span><span class="s2">"gtls"</span>
-<span class="w">       </span><span class="nv">DefaultNetstreamDriverCAFile</span><span class="o">=</span><span class="s2">"/etc/ssl/certs/collector-ca.pem"</span><span class="o">)</span>
+global(DefaultNetstreamDriver="gtls"
+       DefaultNetstreamDriverCAFile="/etc/ssl/certs/collector-ca.pem")
 
-action<span class="o">(</span><span class="nv">type</span><span class="o">=</span><span class="s2">"omfwd"</span><span class="w"> </span><span class="nv">Target</span><span class="o">=</span><span class="s2">"logs.internal"</span><span class="w"> </span><span class="nv">Port</span><span class="o">=</span><span class="s2">"6514"</span><span class="w"> </span><span class="nv">Protocol</span><span class="o">=</span><span class="s2">"tcp"</span>
-<span class="w">       </span><span class="nv">StreamDriverMode</span><span class="o">=</span><span class="s2">"1"</span><span class="w"> </span><span class="nv">StreamDriverAuthMode</span><span class="o">=</span><span class="s2">"x509/name"</span>
-<span class="w">       </span><span class="nv">StreamDriverPermittedPeers</span><span class="o">=</span><span class="s2">"logs.internal"</span>
-<span class="w">       </span>queue.type<span class="o">=</span><span class="s2">"LinkedList"</span><span class="w"> </span>queue.filename<span class="o">=</span><span class="s2">"fwd-audit"</span>
-<span class="w">       </span>queue.maxdiskspace<span class="o">=</span><span class="s2">"1g"</span><span class="w"> </span>queue.saveOnShutdown<span class="o">=</span><span class="s2">"on"</span>
-<span class="w">       </span>action.resumeRetryCount<span class="o">=</span><span class="s2">"-1"</span><span class="o">)</span>
+action(type="omfwd" Target="logs.internal" Port="6514" Protocol="tcp"
+       StreamDriverMode="1" StreamDriverAuthMode="x509/name"
+       StreamDriverPermittedPeers="logs.internal"
+       queue.type="LinkedList" queue.filename="fwd-audit"
+       queue.maxdiskspace="1g" queue.saveOnShutdown="on"
+       action.resumeRetryCount="-1")
 </code></pre></div>
 <p>El colector debe vivir en una cuenta o red donde los administradores de los hosts <strong>no</strong> tengan permiso de borrado. Esa separación es el control real; el resto es configuración.</p>
 <h2 id="retencion-de-logs-dos-relojes-que-no-marcan-lo-mismo">Retención de logs: dos relojes que no marcan lo mismo<a class="headerlink" href="#retencion-de-logs-dos-relojes-que-no-marcan-lo-mismo" title="Permanent link">&para;</a></h2>
