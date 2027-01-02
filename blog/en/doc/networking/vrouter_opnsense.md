@@ -28,7 +28,7 @@ With virtual NICs, offloading checksum calculation to the card often gives you h
 
 ## Segmenting
 
-For VLANs, give the LAN interface of the machine a port on a VLAN-aware Proxmox bridge with no fixed tag, so they all get through. Then create them in OPNsense, under Interfaces → Other Types → VLAN.
+For VLANs, give the LAN interface of the machine a port on a VLAN-aware Proxmox bridge with no fixed tag, so they all get through. Then create them in OPNsense, under Interfaces → Devices → VLAN.
 
 Start with servers, users and guests, and write rules by port and destination. An `any any` rule between segments turns your VLANs into decoration. Aliases help the rules make sense six months later.
 

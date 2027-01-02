@@ -2,7 +2,7 @@
 title: IPv6 Addressing
 tags: ['networking']
 description: Estructura de direcciones IPv6, tipos (Link-Local, Global Unicast, Multicast) y reglas de abreviación.
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 8 min
 category: Redes
@@ -115,7 +115,7 @@ En IPv6, los 64 bits menos significativos identifican la interfaz. Se pueden gen
 def eui64_from_mac(mac):
     # Ejemplo: 00:1B:44:11:3A:B7
     mac_parts = mac.split(':')
-    # Insertar ffff
+    # Insertar fffe
     eui64 = mac_parts[:3] + ['ff', 'fe'] + mac_parts[3:]
     # Invertir bit 7 del primer byte
     first_byte = int(eui64[0], 16)

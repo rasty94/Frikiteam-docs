@@ -3,7 +3,7 @@ title: "Systemd: Service Management"
 description: "Units, timers, drop-ins, sandboxing and journalctl in systemd: how to run, monitor and harden your own services on a Linux server or homelab."
 keywords: "systemd, systemctl, journalctl, unit, timer, drop-in, sandboxing, systemd-analyze, service, homelab"
 tags: ['linux', 'systemd']
-updated: 2026-10-11
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 20 min
 category: Linux
@@ -51,7 +51,7 @@ Units live in three places, from lowest to highest priority:
 | Path | Managed by | Purpose |
 |------|------------|---------|
 | `/usr/lib/systemd/system/` | The distro package | System units; not edited by hand |
-| `/run/systemd/system/` | Systemd, at runtime | Transient units, gone after a reboot |
+| `/run/systemd/system/` | Systemd, at runtime | Runtime units, gone after a reboot (those from `systemd-run` go in `/run/systemd/transient/`) |
 | `/etc/systemd/system/` | You | Your own units and *overrides* of packaged ones |
 
 Systemd reads the files at boot or on `daemon-reload`, not every time you query the status. Editing a unit without reloading changes nothing: `systemctl status` warns that the unit has changed on disk.
@@ -139,7 +139,7 @@ Requires=postgresql.service
 
 `network.target` only indicates that the network stack is configured, not that there is connectivity. If your service needs to resolve DNS or reach an NFS share at boot, use `network-online.target` with `Wants=`. It requires the service that waits for the network (NetworkManager or systemd-networkd) to have its "wait-online" enabled; check this on your distribution.
 
-With `Requires=`, if the dependency stops or fails, your service stops too. If you prefer it to survive restarts of the other unit, use `Wants=`.
+With `Requires=` and `After=`, if the dependency fails to start, your service does not start either. And if you stop or restart it with `systemctl`, your service stops or restarts with it; if it dies on its own, not necessarily: that is what `BindsTo=` is for. If you prefer it to survive restarts of the other unit, use `Wants=`.
 
 ## Restart policy
 

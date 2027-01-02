@@ -3,7 +3,7 @@ title: "Proxmox as code with OpenTofu"
 description: "Managing Proxmox VE VMs with OpenTofu and the bpg/proxmox provider: least-privilege API token, cloning cloud-init templates, several VMs with for_each, remote state, drift and importing existing VMs."
 keywords: "proxmox, opentofu, terraform, bpg/proxmox, cloud-init, api token, pveum, for_each, import, drift, infrastructure as code"
 tags: ['proxmox', 'terraform', 'automation', 'virtualization']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 30 min
 category: Virtualization
@@ -310,6 +310,7 @@ tofu plan -out=tfplan      # review what is created, changed or destroyed
 tofu apply tfplan          # apply exactly that plan
 
 # A single VM (for emergencies, not as a routine)
+# -replace destroys the VM and creates it again: whatever is on its disks is lost
 tofu apply -replace='proxmox_virtual_environment_vm.vm["web02"]'
 
 # See what would be deleted before deleting it

@@ -1,7 +1,7 @@
 ---
 title: "DNS propio en casa: un resolutor, una zona y ningún /etc/hosts a mano"
 description: "Cómo montar el DNS de tu red con Unbound y BIND, por qué conviene separarlos y los fallos que dejan a todos sin resolver."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 Mueves un servicio a otra IP y media casa sigue apuntando a la vieja. El portátil tiene una línea en `/etc/hosts` que ya ni recordabas, el router guarda otra, y el NAS va por libre. O el DNS de tu operador se cae un rato y parece que no hay internet, aunque la línea funcione.
@@ -28,6 +28,8 @@ server:
     access-control: 127.0.0.0/8 allow
     access-control: 192.168.10.0/24 allow
     private-address: 192.168.0.0/16
+    private-address: 10.0.0.0/8
+    private-address: 172.16.0.0/12
     private-domain: "lab.ejemplo.org"
     # solo si ejemplo.org está firmado con DNSSEC y tu zona interna no
     domain-insecure: "lab.ejemplo.org"

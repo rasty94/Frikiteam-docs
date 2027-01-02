@@ -3,7 +3,7 @@ title: "Ceph Troubleshooting: Common Issues and Solutions"
 tags: ['storage', 'ceph']
 description: "Comprehensive guide to diagnose and fix common Ceph problems. OSDs down, PG issues, slow operations, and cluster health recovery."
 keywords: Ceph, troubleshooting, debugging, OSD down, PG stuck, slow ops, cluster health, recovery, ceph health
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 31 min
 category: Storage
@@ -67,7 +67,7 @@ ceph df
 # Find out what is taking up space
 for pool in $(ceph osd pool ls); do
   echo "Pool: $pool"
-  rbd du $pool 2>/dev/null || rados df -p $pool
+  rbd du -p $pool 2>/dev/null || rados df -p $pool
 done
 ```
 
@@ -127,7 +127,10 @@ systemctl restart ceph-osd@5
 journalctl -u ceph-osd@5 --since "10 minutes ago"
 
 # Try a repair
+# Check the store: requires the OSD stopped (with cephadm, inside 'cephadm shell --name osd.5')
+systemctl stop ceph-osd@5
 ceph-objectstore-tool --data-path /var/lib/ceph/osd/ceph-5 --op fsck
+systemctl start ceph-osd@5
 ```
 
 #### Failed disk:
@@ -138,6 +141,9 @@ ceph osd out 5
 
 # Wait until it is safe to destroy (the data has its replicas again)
 while ! ceph osd safe-to-destroy osd.5; do sleep 60; done
+
+# purge requires the OSD down: stop its daemon (with cephadm: ceph orch daemon stop osd.5)
+systemctl stop ceph-osd@5
 
 # Remove the OSD from the cluster
 ceph osd purge 5 --yes-i-really-mean-it
@@ -162,7 +168,7 @@ ceph tell osd.* version  # See which ones respond
 ip addr show
 ip link show
 
-# Restart networking if needed
+# Restart networking if needed (it drops the node network: do it from the console, not over SSH)
 systemctl restart networking
 ```
 
@@ -230,7 +236,7 @@ ceph tell 'osd.*' injectargs '--osd-recovery-max-active 4'
 
 # Restore the default values afterwards
 ceph tell 'osd.*' injectargs '--osd-max-backfills 1'
-ceph tell 'osd.*' injectargs '--osd-recovery-max-active 3'
+ceph tell 'osd.*' injectargs '--osd-recovery-max-active 0'   # 0 = the default: 3 on HDD, 10 on SSD
 ```
 
 !!! warning "Version dependent: mClock"
@@ -474,6 +480,8 @@ ceph mon stat
 
 # If you have lost the majority, recover manually:
 # On the surviving MON, with its daemon stopped (extract-monmap requires it):
+# Before touching anything, copy the monitor store
+cp -a /var/lib/ceph/mon/ceph-<mon-id> /root/mon-<mon-id>.bak
 ceph-mon -i <mon-id> --extract-monmap /tmp/monmap
 monmaptool --print /tmp/monmap
 
@@ -482,6 +490,8 @@ monmaptool --rm <mon-id-down> /tmp/monmap
 
 # Inject the monmap
 ceph-mon -i <mon-id> --inject-monmap /tmp/monmap
+# If you ran it as root (package install), give the store back to the ceph user
+chown -R ceph:ceph /var/lib/ceph/mon/ceph-<mon-id>
 
 # Restart
 systemctl restart ceph-mon@<mon-id>
@@ -533,6 +543,7 @@ rados bench -p $POOL 30 seq
 rados bench -p $POOL 30 rand
 
 # Cleanup
+# Fails if mon_allow_pool_delete is false (see above) and the pool stays
 ceph osd pool delete $POOL $POOL --yes-i-really-really-mean-it
 ```
 
@@ -564,6 +575,7 @@ ceph tell mon.* injectargs '--debug-mon 20'
 
 # Restore
 ceph tell osd.5 injectargs '--debug-osd 1'
+ceph tell mon.* injectargs '--debug-mon 1'
 ```
 
 ## 📚 Emergency Commands
@@ -596,7 +608,7 @@ ceph tell 'osd.*' injectargs '--osd-max-backfills 10'
 ceph tell 'osd.*' injectargs '--osd-recovery-sleep-hdd 0'
 
 # Restore the defaults
-ceph tell 'osd.*' injectargs '--osd-recovery-max-active 3'
+ceph tell 'osd.*' injectargs '--osd-recovery-max-active 0'   # 0 = the default: 3 on HDD, 10 on SSD
 ceph tell 'osd.*' injectargs '--osd-max-backfills 1'
 ceph tell 'osd.*' injectargs '--osd-recovery-sleep-hdd 0.1'
 ```

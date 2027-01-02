@@ -2,7 +2,7 @@
 title: Protocolos ICMP/ARP/NDP
 tags: ['networking', 'troubleshooting']
 description: Diferencias clave entre IPv4 (ARP) e IPv6 (NDP) y tipos de mensajes ICMP para diagnóstico.
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 11 min
 category: Redes
@@ -217,7 +217,10 @@ Prevención de conflictos de direcciones:
 #### Configuración Segura
 ```bash
 # Deshabilitar ICMP redirects (si no necesario)
+# En un host sin reenvío basta con que uno de los dos (all o la interfaz) esté a 1
 sysctl -w net.ipv4.conf.all.accept_redirects=0
+sysctl -w net.ipv4.conf.default.accept_redirects=0
+sysctl -w net.ipv4.conf.eth0.accept_redirects=0
 
 # Rate limiting ICMP
 iptables -A INPUT -p icmp --icmp-type echo-request -m limit --limit 1/s -j ACCEPT

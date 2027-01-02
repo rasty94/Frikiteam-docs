@@ -3,7 +3,7 @@ title: "Vulnerability Scanning"
 description: "Scanning Docker images, containers and dependencies for vulnerabilities with Trivy, Clair and Snyk in CI/CD pipelines."
 tags: ['cybersecurity', 'vulnerability-scanning']
 
-updated: 2026-12-26
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Cybersecurity
@@ -73,6 +73,8 @@ jobs:
         with:
           scan-type: 'fs'
           scan-ref: '.'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'   # without exit-code the step passes even when it finds vulnerabilities
 ```
 
 ### Clair
@@ -126,18 +128,21 @@ snyk monitor
 
 echo "Scanning for vulnerabilities..."
 
+failed=0
+
 # Trivy on images
 for image in $(docker images --format "{{.Repository}}:{{.Tag}}" | grep -v '<none>'); do
   echo "Scanning $image"
-  trivy image "$image" --exit-code 1 --no-progress
+  trivy image "$image" --exit-code 1 --no-progress || failed=1
 done
 
 # Snyk on dependencies
 if [ -f "package.json" ]; then
-  snyk test --severity-threshold=high
+  snyk test --severity-threshold=high || failed=1
 fi
 
 echo "Scan completed"
+exit "$failed"
 ```
 
 ## References

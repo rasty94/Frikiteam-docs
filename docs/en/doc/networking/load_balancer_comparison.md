@@ -3,7 +3,7 @@ title: "Advanced Load Balancing: HAProxy vs NGINX vs Traefik"
 description: "Practical comparison of HAProxy, NGINX and Traefik: architecture, use cases and when to pick each load balancer."
 tags: ['networking', 'high-availability', 'performance']
 category: Networking
-updated: 2026-12-26
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: intermediate
 status: published
@@ -74,6 +74,7 @@ graph TD
 ```haproxy
 global
     maxconn 100000
+    stats socket /var/run/haproxy.sock mode 600
     tune.ssl.default-dh-param 2048
     ssl-default-bind-options ssl-min-ver TLSv1.2
     ssl-default-bind-ciphersuites TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384
@@ -207,8 +208,8 @@ http {
         # Health check endpoint
         location /health {
             access_log off;
+            default_type text/plain;
             return 200 "healthy\n";
-            add_header Content-Type text/plain;
         }
     }
 }
@@ -270,6 +271,7 @@ services:
       - "traefik.http.routers.webapp.entrypoints=websecure"
       - "traefik.http.routers.webapp.tls.certresolver=letsencrypt"
       - "traefik.http.services.webapp.loadbalancer.server.port=80"
+      - "traefik.http.middlewares.rate-limit.ratelimit.average=50"
       - "traefik.http.middlewares.rate-limit.ratelimit.burst=100"
       - "traefik.http.routers.webapp.middlewares=rate-limit@docker"
 
@@ -281,7 +283,7 @@ services:
       - "traefik.http.routers.api.entrypoints=websecure"
       - "traefik.http.routers.api.tls.certresolver=letsencrypt"
       - "traefik.http.services.api.loadbalancer.server.port=8080"
-      - "traefik.http.middlewares.api-auth.basicauth.users=test:$$apr1$$H6uskkkW$$IgX/RqlwG2"
+      - "traefik.http.middlewares.api-auth.basicauth.users=test:$$apr1$$H6uskkkW$$IgXLP6ewTrSuBkTrqE8wj/"
       - "traefik.http.routers.api.middlewares=api-auth@docker"
 ```
 
@@ -404,6 +406,7 @@ curl http://localhost/nginx_status
 command:
   - "--api.dashboard=true"
   - "--metrics.prometheus=true"
+  - "--entrypoints.metrics.address=:8082"
   - "--metrics.prometheus.entrypoint=metrics"
 ```
 
@@ -412,7 +415,7 @@ command:
 curl http://localhost:8080/api/http/routers
 
 # Prometheus metrics
-curl http://localhost:8080/metrics
+curl http://localhost:8082/metrics
 ```
 
 ## 🎯 Conclusion

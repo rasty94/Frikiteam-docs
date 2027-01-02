@@ -69,7 +69,7 @@ If the first step works and this one fails, suspect the catalog, the network or 
 A `401` on one call out of three, with several controllers, points to the Fernet keys. They encrypt the tokens and have to be identical on every node:
 
 ```bash
-sudo md5sum /etc/keystone/fernet-keys/*
+sudo sh -c 'md5sum /etc/keystone/fernet-keys/*'
 ```
 
 Compare the output from each node. The safe way to [rotate them](https://docs.openstack.org/keystone/latest/admin/fernet-token-faq.html) is to do it on a single one and copy the repository to the others. If your deployment tool manages them, let it.

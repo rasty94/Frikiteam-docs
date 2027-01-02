@@ -3,7 +3,7 @@ title: "OpenStack Keystone — Identity, catalog and tokens"
 description: "The OpenStack identity service in depth: domains, projects, roles and assignments, service catalog and endpoints, Fernet tokens and key rotation, authenticating from the CLI, RBAC policies, federation and high availability."
 keywords: "openstack, keystone, identity, fernet, tokens, rbac, policy.yaml, catalog, endpoint, domain, project, role, federation, clouds.yaml, openrc"
 tags: ['identity', 'openstack']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 26 min
 category: Identity Management
@@ -198,7 +198,7 @@ Rotating promotes the staged key to primary, demotes the primary to secondary, a
     **Letting the nodes' keys drift apart.** After a single rotation the other nodes can still decrypt new tokens, because they already held that key as *staged*. If each node rotates on its own, or one falls two rotations behind, it no longer can. The symptom is worse than an outage: **intermittent** failures, depending on which node handles each request. If you see `401` on one call out of three, compare the key repositories before looking at anything else.
 
 ```bash
-sudo md5sum /etc/keystone/fernet-keys/*      # must match on every node
+sudo sh -c 'md5sum /etc/keystone/fernet-keys/*'      # must match on every node
 ```
 
 !!! warning "Credential keys are a separate repository and don't rotate the same way"

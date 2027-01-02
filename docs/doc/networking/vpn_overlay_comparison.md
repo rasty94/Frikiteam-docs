@@ -2,7 +2,7 @@
 title: "Comparación VPN Overlay: Tailscale vs NetBird vs ZeroTier"
 description: "Comparativa práctica entre Tailscale, NetBird y ZeroTier: arquitectura, autohospedaje, políticas de acceso y cuándo elegir cada red mesh."
 tags: ['networking', 'vpn', 'wireguard', 'zero-trust']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 9 min
 category: Redes
@@ -79,10 +79,15 @@ tailscale status
 **Configuración para equipo remoto:**
 ```bash
 # Habilitar MagicDNS
-tailscale up --accept-dns
+sudo tailscale up --accept-dns
+```
 
-# Configurar ACLs (policy.json)
+La política de acceso se edita en el panel (Access controls) y sustituye a la que haya; los grupos y las etiquetas que use tienen que estar definidos:
+
+```json
 {
+  "groups": {"group:developers": ["ana@example.com"]},
+  "tagOwners": {"tag:production": ["autogroup:admin"]},
   "acls": [
     {
       "action": "accept",
@@ -127,9 +132,13 @@ Los tres cifran el tráfico de extremo a extremo y los tres arrancan permitiendo
 # Ver estado detallado
 tailscale status --json
 
-# Reset configuración
-tailscale down
-tailscale up --reset
+# Reiniciar la conexión en una sola orden. Un `tailscale down` suelto, si has
+# entrado por Tailscale, corta la sesión antes de llegar al `up`
+sudo systemctl restart tailscaled
+
+# Volver a las opciones por defecto (desde consola o LAN): deja de anunciar
+# rutas y exit node
+sudo tailscale up --reset
 
 # Diagnóstico de red (UDP, NAT, DERP)
 tailscale netcheck
@@ -141,8 +150,7 @@ tailscale netcheck
 sudo journalctl -u netbird
 
 # Reset conexión
-netbird down
-netbird up
+sudo systemctl restart netbird
 
 # Ver peers
 netbird status

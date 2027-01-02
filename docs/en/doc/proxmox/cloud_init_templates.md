@@ -3,7 +3,7 @@ title: "Cloud-init templates in Proxmox — VMs ready in seconds"
 description: "Building a Proxmox VE VM template from the Debian 13 cloud image: cloudinit drive, user, SSH keys and IP with qm set, linked and full clones, cicustom snippets, disk resize, qemu-guest-agent and the jump to OpenTofu."
 keywords: "proxmox, cloud-init, template, qm, debian 13, trixie, cicustom, snippets, qemu-guest-agent, linked clone, opentofu"
 tags: ['proxmox', 'virtualization', 'automation']
-updated: 2026-11-25
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 23 min
 category: Virtualization
@@ -247,7 +247,7 @@ The `systemctl start` is there because, according to the Proxmox wiki, the servi
 If you need a whole user-data of your own, do not write it from scratch: start from the generated one.
 
 ```bash
-qm cloudinit dump 9000 user > /var/lib/vz/snippets/user-web.yaml
+qm cloudinit dump 123 user > /var/lib/vz/snippets/user-web.yaml
 # edit it and add what you need
 qm set 123 --cicustom "user=local:snippets/user-web.yaml,vendor=local:snippets/vendor-qga.yaml"
 ```

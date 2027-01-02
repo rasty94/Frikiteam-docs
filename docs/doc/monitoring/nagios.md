@@ -3,7 +3,7 @@ title: "Nagios Core: monitorización clásica con plugins"
 description: "Instalar Nagios Core 4 en Debian 13 y asegurarlo, definir hosts y servicios en ficheros, usar los Monitoring Plugins, vigilar máquinas remotas con NRPE y escribir un plugin propio."
 keywords: "nagios, nagios core, nagios4, monitoring plugins, nrpe, check_curl, check_disk, plugins, alertas, debian"
 tags: ['monitoring', 'linux', 'networking']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 13 min
 category: Monitoreo
@@ -144,13 +144,13 @@ define service {
 
 define command {
     command_name        check_https_cert
-    command_line        $USER1$/check_curl -H $ARG1$ -S --sni -C $ARG2$
+    command_line        $USER1$/check_curl -H $ARG1$ -S --sni -C $ARG2$ --continue-after-certificate
 }
 ```
 
 - `$USER1$` es la ruta de los plugins, definida en `/etc/nagios4/resource.cfg`.
 - `$ARG1$`, `$ARG2$`… son los valores separados por `!` en `check_command`.
-- El ejemplo comprueba que la web responde por HTTPS y avisa si el certificado caduca en menos de 14 días.
+- El ejemplo comprueba que la web responde por HTTPS y avisa si el certificado caduca en menos de 14 días. Sin `--continue-after-certificate`, con `-C` solo se mira el certificado y un error 500 sale como OK.
 
 Antes de recargar, **valida siempre**:
 

@@ -2,7 +2,7 @@
 title: DNSSEC
 tags: ['networking', 'cybersecurity', 'encryption']
 description: DNS Security Extensions to authenticate DNS data, avoid cache poisoning, and prove non-existence.
-updated: 2027-01-01
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
@@ -135,17 +135,21 @@ www.example.com. NSEC mail.example.com. A RRSIG NSEC
 
 ### KSK Rotation
 1. Generate new KSK.
-2. Create and publish the new DS.
-3. Wait for DS propagation.
-4. Remove old KSK.
+2. Add it to the zone, sign the DNSKEY set and wait for its TTL.
+3. Create the new DS.
+4. Replace the DS in the parent zone.
+5. Wait for the old DS TTL to expire.
+6. Remove old KSK.
 
 ## Monitoring and Troubleshooting
 
 ### Diagnostic Commands
 ```bash
-dnssec-verify example.com.signed
+# BIND stores the signed zone in raw format; -z because the default policy uses a single key
+sudo rndc sync example.com
+dnssec-verify -z -I raw -o example.com /var/lib/bind/db.example.com.signed
 dig @127.0.0.1 example.com A +dnssec
-drill -D example.com
+delv example.com
 ```
 
 ### Simple Health Script

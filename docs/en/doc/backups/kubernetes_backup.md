@@ -3,7 +3,7 @@ title: "Kubernetes Backup: Velero and etcd Snapshots"
 description: "Protect a self-hosted Kubernetes cluster: what to copy and what to skip with GitOps, etcd snapshots (kubeadm and k3s), Velero with MinIO, volumes via CSI snapshot or File System Backup, consistency hooks and restore testing."
 keywords: "kubernetes, backup, velero, etcd, etcdctl, k3s, minio, csi, snapshot, kopia, restic, gitops, restore"
 tags: ['kubernetes', 'backups', 'storage']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 32 min
 category: Backups
@@ -314,6 +314,15 @@ Beware of what isn't namespaced: an Ingress with the same host or a LoadBalancer
 **Another cluster.** This is the test that actually validates the disaster. On a clean cluster (a VM with k3s is enough), install Velero pointing at the **same bucket** but with the BSL read-only, so the test cannot delete or modify real backups:
 
 ```bash
+# Install without a default location: a read/write one on the same bucket
+# would let the test cluster delete expired backups
+velero install \
+  --plugins velero/velero-plugin-for-aws:<version> \
+  --secret-file ./credentials-velero \
+  --no-default-backup-location \
+  --use-volume-snapshots=false \
+  --use-node-agent
+
 velero backup-location create production-ro \
   --provider aws \
   --bucket velero-backups \

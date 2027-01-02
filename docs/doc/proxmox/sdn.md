@@ -3,7 +3,7 @@ title: "Proxmox — Redes definidas por software (SDN)"
 description: "Zonas simple, VLAN, QinQ, VXLAN y EVPN en Proxmox VE: VNets y subredes, el ciclo de aplicar la configuración, IPAM, requisitos de MTU en overlays, cortafuegos y diagnóstico de conectividad entre nodos."
 keywords: "proxmox, sdn, vxlan, evpn, vlan, qinq, vnet, ipam, mtu, overlay, frr, bgp, redes definidas por software"
 tags: ['proxmox', 'networking', 'virtualization']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 25 min
 category: Virtualización
@@ -233,7 +233,7 @@ El cortafuegos de Proxmox actúa sobre la interfaz de la VM, y le da igual si el
 El cortafuegos ve el flujo UDP exterior, no las tramas que van dentro. Filtrar tráfico entre dos VMs del mismo segmento se hace en la interfaz de la VM, nunca a nivel de nodo.
 
 !!! danger "Los tres interruptores"
-    El cortafuegos se habilita en **Datacenter**, en el **nodo** y en la **VM**, y los tres tienen que estar activos. Con el de Datacenter apagado no se aplica nada, por muchas reglas que tengas escritas en la VM. Es el motivo más frecuente de "las reglas no hacen nada", y también de dejarse un segmento abierto creyendo que está cerrado.
+    Para filtrar el tráfico de una VM hacen falta tres cosas: el cortafuegos activo en **Datacenter**, activo en la **VM** (*Firewall → Options*) y la casilla `firewall=1` en su **tarjeta de red**. Si falta cualquiera, las reglas de la VM no se aplican; es el motivo más frecuente de "las reglas no hacen nada", y también de dejarse un segmento abierto creyendo que está cerrado. El interruptor del **nodo** solo gobierna las reglas del propio host.
 
 El aislamiento entre VNets de una misma zona es de capa 2: lo dan la etiqueta o el VNI, no las reglas. Pero en cuanto enrutas entre ellas —con EVPN o con un router externo— ese aislamiento desaparece y hace falta política explícita. Los *IPSets* y los grupos de seguridad a nivel de Datacenter evitan repetir la misma regla en veinte máquinas; ver [seguridad en Proxmox](proxmox_base.md#seguridad).
 
@@ -309,7 +309,7 @@ Si `tcpdump` muestra paquetes saliendo pero el destino no ve nada, el problema e
 | Nadie responde en la IP de la puerta de enlace | Zona VLAN/VXLAN: el gateway vive fuera | Configurarlo en el router, o usar EVPN |
 | EVPN sin rutas entre VNets | Sesiones BGP caídas | `vtysh -c 'show bgp l2vpn evpn summary'` |
 | Las VNets pierden la salida exterior | Único exit node apagado | Declarar al menos dos nodos de salida |
-| Las reglas de cortafuegos no se aplican | Falta el interruptor de Datacenter o de nodo | Habilitarlo en los tres niveles |
+| Las reglas de cortafuegos no se aplican | Falta activar Datacenter, la VM o `firewall=1` en su tarjeta | Activar los tres |
 
 ## Buenas prácticas
 

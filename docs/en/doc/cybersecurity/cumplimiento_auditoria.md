@@ -3,7 +3,7 @@ title: "Compliance and Auditing in DevOps: GDPR, ISO 27001 and OpenSCAP"
 description: "How to prove compliance with technical evidence instead of documents. GDPR and ISO 27001 translated into infrastructure controls, OpenSCAP scanning, automated remediation and compliance as code."
 keywords: "gdpr, iso 27001, openscap, oscap, scap security guide, compliance as code, auditd, cis-cat, lynis, evidencia auditoria"
 tags: ['cybersecurity', 'compliance', 'logs', 'devsecops']
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 45 min
 category: Cybersecurity
@@ -409,7 +409,8 @@ on:
     - cron: '0 3 1 * *'    # 1st of each month, 03:00 UTC
   workflow_dispatch:
 
-permissions: { contents: read, id-token: write }   # OIDC, no static keys
+# id-token is for OIDC: before uploading, add aws-actions/configure-aws-credentials with your role
+permissions: { contents: read, id-token: write }
 
 jobs:
   openscap:
@@ -523,7 +524,7 @@ auditctl -s          # 'enabled 2' confirms immutable mode
 LC_TIME=en_US.UTF-8 ausearch -k data-access -ts 07/01/2026 -te 07/31/2026 -i
 
 # Who ran things as root, with the ORIGINAL user (auid), not the effective one
-ausearch -k root-exec -ts today -i | grep -oP 'AUID="\K[^"]+' | sort | uniq -c | sort -rn
+ausearch -k root-exec -ts today -i | grep -oP '\bauid=\K\S+' | sort | uniq -c | sort -rn
 
 # Monthly summary for the file
 LC_TIME=en_US.UTF-8 aureport --start 07/01/2026 --end 07/31/2026 --summary -i \

@@ -3,7 +3,7 @@ title: "DNS propio: resolutor y servidor autoritativo"
 description: "Montar el DNS de una red propia: resolutor Unbound, zona interna autoritativa con BIND o PowerDNS, split-horizon, integración con DHCP, Proxmox y Kubernetes, alta disponibilidad y diagnóstico."
 keywords: "dns, unbound, bind, bind9, powerdns, resolutor, autoritativo, split-horizon, home.arpa, tsig, axfr, dig"
 tags: ['networking', 'linux']
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 37 min
 category: Redes
@@ -93,6 +93,7 @@ server:
     # que apunten a IPs privadas, salvo para los dominios internos.
     private-address: 192.168.0.0/16
     private-address: 10.0.0.0/8
+    private-address: 172.16.0.0/12
     private-domain: "lab.ejemplo.org"
 ```
 

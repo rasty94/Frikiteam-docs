@@ -3,7 +3,7 @@ title: "iperf3: actually measuring your home network"
 description: "iperf3 on a home network: TCP and UDP, reverse and bidirectional tests, parallel streams, Wi-Fi and CPU limits, how to read the output, testing over a VPN and not leaving the server open."
 keywords: "iperf3, bandwidth, throughput, wifi, udp, jitter, retransmissions, cpu, vpn, home network"
 tags: ['networking', 'performance', 'benchmarks']
-updated: 2026-12-27
+updated: 2027-01-02
 difficulty: beginner
 estimated_time: 15 min
 category: Networking
@@ -209,6 +209,8 @@ If the server has to stay running, also limit who can reach it (firewall) and ho
 ```bash
 iperf3 -s -B 192.168.1.10 --server-max-duration 60 --server-bitrate-limit 1G
 ```
+
+`--server-max-duration` only exists since iperf3 3.20: older versions will not start the server with that option, so drop it.
 
 iperf3 also supports username and password authentication, if built with OpenSSL. The server needs an RSA key without a passphrase and a users file; the client, the public key:
 

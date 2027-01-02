@@ -3,7 +3,7 @@ title: "Observability: Centralized Logging with Wazuh"
 description: "Log collection with Wazuh: agent-manager-indexer architecture, localfile and supported log formats, decoders and custom rules, alert levels, FIM, rootcheck, agent groups and retention."
 keywords: "wazuh, logs, siem, ossec.conf, localfile, decoders, rules, wazuh-logtest, fim, syscheck, rootcheck, agent.conf, retention"
 tags: ['monitoring', 'siem', 'logs', 'cybersecurity']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 27 min
 category: Monitoring
@@ -218,7 +218,7 @@ Why it gets noisy when untuned, in order of impact:
 1. **`realtime` on directories that change by themselves.** A cache or a log directory generates events continuously. `realtime` is for what should never change without you knowing: `/etc/ssh`, binaries, the web root.
 2. **`check_all="yes"` includes mtime.** A file whose content did not change but whose timestamp did — which any package manager does — generates an alert. If only content matters, restrict the checks to hash and size.
 3. **Undeclared maintenance windows.** An `apt upgrade` with no planned exception produces hundreds of legitimate changes indistinguishable from an intrusion.
-4. **The inotify limit gives no visible error.** If you exceed it, FIM stops watching in real time **silently**; check `sysctl fs.inotify.max_user_watches` if a `realtime` directory stops reporting.
+4. **The inotify limit only shows up in the agent log.** If you exceed it, FIM stops watching in real time the directories that do not fit and writes error 6700 to `ossec.log`; check `sysctl fs.inotify.max_user_watches` if a `realtime` directory stops reporting.
 
 Selection criterion: watch what an attacker would modify to persist — SSH keys, systemd units, cron, binaries, web server configuration — and nothing else. See [Linux Hardening](../cybersecurity/hardening_linux.md).
 

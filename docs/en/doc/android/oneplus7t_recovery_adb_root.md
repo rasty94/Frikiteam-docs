@@ -297,13 +297,14 @@ This is the case that justifies all of it. On this model, LineageOS 24.0 mounts 
 
 `fastboot -w` formats as f2fs, and with that format the system does not mount `/data`. From the recovery shell:
 
+!!! danger "It erases everything on the phone"
+    These two commands destroy the whole of `/data`, without asking. And afterwards do not create anything inside before the first boot: creating `/data/misc` by hand clashes with file-based encryption and the boot fails with `set_policy_failed:/data/misc`.
+
 ```bash
 mke2fs -t ext4 -F -b 4096 /dev/block/by-name/metadata
 mke2fs -t ext4 -F -b 4096 -O encrypt,quota,verity /dev/block/bootdevice/by-name/userdata
 ```
 
-!!! danger "It erases everything on the phone"
-    These two commands destroy the whole of `/data`, without asking. And afterwards do not create anything inside before the first boot: creating `/data/misc` by hand clashes with file-based encryption and the boot fails with `set_policy_failed:/data/misc`.
 
 ### Installing a zip
 

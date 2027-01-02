@@ -3,7 +3,7 @@ title: "Resolución de problemas en OpenStack: fallos frecuentes y soluciones"
 tags: ['openstack', 'troubleshooting']
 description: "Guía práctica de diagnóstico en OpenStack: cómo investigar y resolver problemas habituales en Nova, Neutron, Cinder, Glance y Keystone."
 keywords: OpenStack, troubleshooting, debugging, errors, Nova, Neutron, Cinder, Glance, Keystone, logs, diagnostics
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 38 min
 category: Cloud Computing
@@ -87,7 +87,7 @@ netstat -tulpn | grep 5000
 
 ```bash
 # 1. Reiniciar Keystone
-docker restart keystone
+docker restart keystone_api keystone_httpd
 
 # 2. Si no existe el contenedor
 kolla-ansible deploy -i /etc/kolla/multinode --tags keystone
@@ -130,7 +130,7 @@ grep keystone_admin_password /etc/kolla/passwords.yml
 
 # 3. Último recurso: restablecer la contraseña de admin.
 # Ojo: bootstrap CAMBIA la contraseña. Usa la de keystone_admin_password en passwords.yml
-docker exec -it keystone keystone-manage bootstrap --bootstrap-password '<keystone_admin_password>'
+docker exec -it keystone_api keystone-manage bootstrap --bootstrap-password '<keystone_admin_password>'
 ```
 
 ### Error: "EndpointNotFound: publicURL endpoint not found"
@@ -484,7 +484,8 @@ sudo lvs
 # Verificar espacio
 sudo vgs cinder-volumes
 
-# Extender VG si es necesario
+# Extender VG si es necesario. /dev/sdb debe ser un disco vacío: compruébalo con lsblk -f
+lsblk -f /dev/sdb
 sudo vgextend cinder-volumes /dev/sdb
 ```
 
@@ -581,7 +582,6 @@ md5sum /tmp/test-from-ceph.img
 
 ```bash
 # Re-upload de imagen
-openstack image delete <image-id>
 openstack image create \
   --file /path/to/image.qcow2 \
   --disk-format qcow2 \
@@ -590,6 +590,9 @@ openstack image create \
   --property hw_disk_bus=scsi \
   --property hw_scsi_model=virtio-scsi \
   new-image-name
+
+# Borra la vieja solo cuando la nueva esté en estado active
+openstack image delete <image-id>
 ```
 
 ## 🔥 Problemas de Heat (Orchestration)
@@ -621,7 +624,11 @@ openstack stack template show <stack-name> > /tmp/template.yaml
 # Validar sintaxis
 openstack orchestration template validate -t /tmp/template.yaml
 
-# Recrear stack
+# Primero, actualizar el stack con la plantilla corregida
+openstack stack update -t /tmp/template-fixed.yaml <stack-name>
+
+# Recrearlo destruye TODOS sus recursos, volúmenes y datos incluidos
+# Saca copia antes: openstack stack resource list <stack-name>
 openstack stack delete <stack-name>
 openstack stack create -t /tmp/template-fixed.yaml new-stack
 ```

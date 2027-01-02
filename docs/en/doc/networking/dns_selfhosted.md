@@ -3,7 +3,7 @@ title: "Self-hosted DNS: resolver and authoritative server"
 description: "Building the DNS of your own network: Unbound resolver, internal authoritative zone with BIND or PowerDNS, split-horizon, integration with DHCP, Proxmox and Kubernetes, high availability and diagnostics."
 keywords: "dns, unbound, bind, bind9, powerdns, resolver, authoritative, split-horizon, home.arpa, tsig, axfr, dig"
 tags: ['networking', 'linux']
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 37 min
 category: Networking
@@ -93,6 +93,7 @@ server:
     # que apunten a IPs privadas, salvo para los dominios internos.
     private-address: 192.168.0.0/16
     private-address: 10.0.0.0/8
+    private-address: 172.16.0.0/12
     private-domain: "lab.ejemplo.org"
 ```
 

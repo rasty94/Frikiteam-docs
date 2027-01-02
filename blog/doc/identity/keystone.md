@@ -69,7 +69,7 @@ Si el primer paso funciona y este falla, sospecha del catálogo, de la red o del
 Un `401` en una de cada tres llamadas, con varios controladores, apunta a las claves Fernet. Son las que cifran los tokens y tienen que estar iguales en todos los nodos:
 
 ```bash
-sudo md5sum /etc/keystone/fernet-keys/*
+sudo sh -c 'md5sum /etc/keystone/fernet-keys/*'
 ```
 
 Compara la salida de cada nodo. La forma segura de [rotarlas](https://docs.openstack.org/keystone/latest/admin/fernet-token-faq.html) es hacerlo en uno solo y copiar el repositorio a los demás. Si es tu despliegue el que las gestiona, deja que lo haga él.

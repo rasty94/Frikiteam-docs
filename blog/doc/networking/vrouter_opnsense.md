@@ -28,7 +28,7 @@ Con tarjetas virtuales, delegar el cálculo de checksums en la tarjeta suele dar
 
 ## Segmentar
 
-Para las VLANs, dale a la interfaz LAN de la máquina un puerto en un bridge VLAN-aware de Proxmox sin etiqueta fija, de modo que lleguen todas. Luego las creas en OPNsense, en Interfaces → Other Types → VLAN.
+Para las VLANs, dale a la interfaz LAN de la máquina un puerto en un bridge VLAN-aware de Proxmox sin etiqueta fija, de modo que lleguen todas. Luego las creas en OPNsense, en Interfaces → Devices → VLAN.
 
 Empieza con servidores, usuarios e invitados, y escribe reglas por puerto y destino. Una regla `any any` entre segmentos deja las VLANs de adorno. Los alias ayudan a que las reglas se entiendan seis meses después.
 

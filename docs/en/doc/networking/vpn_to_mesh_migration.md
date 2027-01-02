@@ -7,7 +7,7 @@ time: "60 minutes"
 category: Networking
 state: stable
 prerequisites: [linux-basics, networking-fundamentals]
-updated: 2026-12-26
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 status: published
 estimated_time: 22 min
@@ -198,7 +198,7 @@ ping_test "legacy-vpn-server" "OK"
 ping_test "mesh-node-1" "OK"
 performance_test "mesh-node-1"
 app_test "SSH" "ssh -o ConnectTimeout=5 user@legacy-server 'echo OK'"
-app_test "Database" "mysql -h legacy-db -u test -p test -e 'SELECT 1'"
+app_test "Database" "mysql -h legacy-db -u test -ptest -e 'SELECT 1'"
 ```
 
 #### Security Validation
@@ -292,9 +292,9 @@ groups:
 # Check peer status
 sudo wg show
 
-# Restart interface
-sudo wg-quick down wg0
-sudo wg-quick up wg0
+# Restart the interface in a single command: if you came in through the tunnel,
+# a lone `wg-quick down` drops the session before you reach the `up`
+sudo systemctl restart wg-quick@wg0
 
 # Verify MTU
 ping -M do -s 1392 <peer_ip>  # For a tunnel with MTU 1420

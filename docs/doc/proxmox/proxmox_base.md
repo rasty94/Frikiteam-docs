@@ -3,7 +3,7 @@ title: "Proxmox VE Complete Guide: Enterprise Virtualization Platform"
 tags: ['proxmox', 'virtualization', 'containers', 'backups']
 description: "Comprehensive guide to Proxmox Virtual Environment. Learn KVM virtualization, LXC containers, clustering, storage, networking, backup, and management tools for enterprise-grade virtualization."
 keywords: Proxmox VE, virtualization, KVM, QEMU, LXC containers, clustering, high availability, backup, storage, networking, enterprise, open source, Debian, virtual machines, containers
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: beginner
 estimated_time: 28 min
 category: Virtualización
@@ -381,6 +381,7 @@ ha-manager add ct:200
 # Antes de activarlo, asegura que tu red de gestión llega a los puertos 8006 y 22
 
 # Activar el filtrado en la interfaz de una VM (las reglas van en 100.fw)
+# Además, 100.fw necesita en [OPTIONS] enable: 1 (VM -> Firewall -> Options)
 qm set 100 --net0 virtio,bridge=vmbr0,firewall=1
 ```
 

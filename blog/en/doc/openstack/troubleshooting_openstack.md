@@ -1,7 +1,7 @@
 ---
 title: "\"No valid host was found\": where to look in OpenStack before restarting anything"
 description: "How to follow an instance in ERROR from the failure to the cause: the compute nodes, Placement, the scheduler filters and Kolla's logs."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 You ask for a machine, it takes a few seconds and shows up as `ERROR` with "No valid host was found". The message sounds like there is no room left. Sometimes that is it, but it also appears with half the cluster empty.

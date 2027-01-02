@@ -3,7 +3,7 @@ title: "React en producción — build, despliegue y operación"
 description: "Qué produce un build de React y cómo se sirve: fallback de rutas de cliente, variables de entorno en build y en runtime, imagen Docker multi-stage, cabeceras de caché y seguridad, pipeline de CI y control del tamaño del bundle."
 keywords: "react, spa, build produccion, nginx try_files, traefik, docker multi-stage, cache-control, csp, bundle size, ci/cd, despliegue"
 tags: ['programming', 'docker', 'ci-cd', 'performance']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 20 min
 category: Desarrollo
@@ -141,7 +141,7 @@ Si necesitas un artefacto único para todos los entornos, la configuración se i
 
 ```sh
 # docker-entrypoint.d/10-config.sh — la imagen oficial de nginx
-# ejecuta los scripts de ese directorio antes de arrancar
+# ejecuta los scripts de ese directorio antes de arrancar, solo si son ejecutables (chmod +x)
 set -eu
 cat > /usr/share/nginx/html/config.js <<EOF
 window.APP_CONFIG = { apiUrl: "${API_URL}", env: "${APP_ENV}" };

@@ -3,7 +3,7 @@ title: "Integración de OpenStack y Ceph: guía de almacenamiento"
 tags: ['openstack', 'ceph', 'storage']
 description: "Cómo integrar Ceph como backend de almacenamiento en OpenStack: configuración de Glance, Cinder y Nova con pools RBD y buenas prácticas."
 keywords: OpenStack, Ceph, RBD, integration, Glance, Cinder, Nova, storage backend, cephx, pools, images, volumes
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 33 min
 category: Cloud Computing
@@ -185,6 +185,8 @@ sudo mkdir -p /etc/kolla/config/nova
 
 # ceph.conf
 scp storage01:/etc/ceph/ceph.conf /tmp/ceph.conf
+# Kolla no admite los tabuladores iniciales que genera cephadm
+sed -i 's/^[[:space:]]*//' /tmp/ceph.conf
 sudo cp /tmp/ceph.conf /etc/kolla/config/glance/
 sudo cp /tmp/ceph.conf /etc/kolla/config/cinder/
 sudo cp /tmp/ceph.conf /etc/kolla/config/nova/
@@ -210,36 +212,27 @@ sudo chown -R kolla:kolla /etc/kolla/config/
 Editar `/etc/kolla/globals.yml`:
 
 ```yaml
-# Habilitar Ceph
+# Habilitar Cinder (la guía de despliegue lo deja desactivado)
+enable_cinder: "yes"
+enable_cinder_backup: "yes"
+
 # Backend Ceph para servicios
 glance_backend_ceph: "yes"
 glance_backend_file: "no"
 cinder_backend_ceph: "yes"
 nova_backend_ceph: "yes"
 
-# Configuración de Ceph
+# Usuarios y pools (son los valores por defecto)
 ceph_glance_user: "glance"
-ceph_glance_keyring: "ceph.client.glance.keyring"
 ceph_glance_pool_name: "images"
 
 ceph_cinder_user: "cinder"
-ceph_cinder_keyring: "ceph.client.cinder.keyring"
 ceph_cinder_pool_name: "volumes"
 ceph_cinder_backup_user: "cinder-backup"
 ceph_cinder_backup_pool_name: "backups"
 
 ceph_nova_user: "cinder"  # Nova usa mismo usuario que Cinder
-ceph_nova_keyring: "ceph.client.cinder.keyring"
 ceph_nova_pool_name: "vms"
-
-# FSID del clúster Ceph (obtener con: ceph -s)
-ceph_cluster_fsid: "a7f64266-0894-4f1e-a635-d0aeaca0e993"
-
-# Configuración de RBD
-ceph_rbd_cache: "true"
-ceph_rbd_cache_writethrough_until_flush: "true"
-ceph_rbd_cache_size: "67108864"  # 64 MB
-ceph_rbd_cache_max_dirty: "50331648"  # 48 MB
 ```
 
 ### 2.3 Configurar Cinder con Backend Ceph
@@ -272,14 +265,7 @@ Crear `/etc/kolla/config/glance/glance-api.conf`:
 [DEFAULT]
 # Necesario para clonar (copy-on-write) desde las imágenes
 show_image_direct_url = True
-
-[glance_store]
-stores = rbd
-default_store = rbd
-rbd_store_pool = images
-rbd_store_user = glance
-rbd_store_ceph_conf = /etc/ceph/ceph.conf
-rbd_store_chunk_size = 8
+# [glance_store] lo genera Kolla a partir de globals.yml
 ```
 
 ### 2.5 Configurar Nova para Usar Ceph
@@ -479,7 +465,7 @@ rbd ls images > /tmp/ceph_images.txt
 
 ```bash
 # Si tienes múltiples backends (e.g., LVM + Ceph)
-openstack volume migrate <volume-id> --host controller01@rbd-1
+openstack volume migrate <volume-id> --host controller01@rbd-1#rbd-1
 ```
 
 ## 🛡️ Mejores Prácticas
@@ -487,7 +473,8 @@ openstack volume migrate <volume-id> --host controller01@rbd-1
 ### 1. Configuración de Performance
 
 ```ini
-# En cinder-volume.conf y nova-compute.conf
+# Son opciones de librbd: van en ceph.conf (el de glance, cinder y nova), no en cinder.conf ni nova.conf
+[client]
 rbd_cache = true
 rbd_cache_writethrough_until_flush = true
 rbd_cache_max_dirty = 50331648  # 48 MB
@@ -535,11 +522,11 @@ backup_ceph_stripe_count = 0
 # Prometheus exporters
 # Activar en globals.yml:
 enable_prometheus_ceph_mgr_exporter: "yes"
+prometheus_ceph_mgr_exporter_endpoints:
+  - "10.0.40.30:9283"
 
-# Dashboard Grafana preconfigurado:
-# - Ceph Cluster Overview
-# - Ceph Pools
-# - Ceph OSDs
+# En un nodo de Ceph: ceph mgr module enable prometheus
+# Kolla no trae dashboards de Ceph para Grafana
 ```
 
 ## 🐛 Troubleshooting Común
@@ -548,7 +535,7 @@ enable_prometheus_ceph_mgr_exporter: "yes"
 
 ```bash
 # Verificar logs
-docker logs cinder_volume
+tail -n 100 /var/log/kolla/cinder/cinder-volume.log
 
 # Error común: "No secret with matching uuid"
 # Solución: Verificar que cinder_rbd_secret_uuid esté en libvirt
@@ -574,7 +561,7 @@ docker exec glance_api ceph -s --id glance
 
 ```bash
 # Verificar logs de Nova
-docker logs nova_compute
+tail -n 100 /var/log/kolla/nova/nova-compute.log
 
 # Error común: "Permission denied on RBD"
 # Verificar que el usuario cinder tenga permisos en pool vms
@@ -591,11 +578,11 @@ ceph auth get client.cinder
 ceph osd perf
 
 # Verificar PGs balanceados
-ceph pg dump pgs | awk '{print $1, $15}'
+ceph osd df
 
 # Ajustar cache de RBD
 # Ver configuración actual:
-docker exec nova_compute cat /etc/nova/nova.conf | grep rbd_cache
+docker exec nova_compute grep rbd_cache /etc/ceph/ceph.conf
 ```
 
 ## 📚 Referencias

@@ -3,7 +3,7 @@ title: "Backup Seguro: cifrado, inmutabilidad y testing de restauración"
 description: "La capa de seguridad que le falta a tu backup: modelo de amenaza frente a ransomware, cifrado en restic y borg, repositorios append-only e inmutables, y sobre todo cómo probar de verdad que la restauración funciona."
 keywords: "backup seguro, ransomware, restic, borg, append-only, s3 object lock, immutable backup, restore testing, rto, rpo, disaster recovery"
 tags: ['cybersecurity', 'backups']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 36 min
 category: Ciberseguridad
@@ -326,6 +326,8 @@ restic -r "$RESTIC_REPOSITORY" restore latest \
   --include /etc/nginx/nginx.conf
 
 # borg: extraer un patrón concreto sin desplegar el archive entero
+# borg extrae en el directorio actual: hazlo en uno vacío, no sobre el sistema
+mkdir -p /tmp/verify-borg && cd /tmp/verify-borg
 borg extract --strip-components 1 /ruta/al/repo::web01-2026-07-19 etc/nginx/nginx.conf
 ```
 

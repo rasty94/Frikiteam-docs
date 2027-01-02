@@ -3,7 +3,7 @@ title: "Authentication and Authorization"
 description: "Authentication and authorization in modern infrastructure: OAuth2, OIDC, JWT, RBAC and solid access control."
 tags: ['cybersecurity', 'identity']
 
-updated: 2027-01-01
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Cybersecurity
@@ -51,6 +51,11 @@ ldapadd -x -D cn=admin,dc=example,dc=com -W -f user.ldif
 
 user.ldif file:
 ```
+# The organizational unit must exist before the user
+dn: ou=users,dc=example,dc=com
+objectClass: organizationalUnit
+ou: users
+
 dn: uid=jdoe,ou=users,dc=example,dc=com
 objectClass: inetOrgPerson
 cn: John Doe

@@ -3,7 +3,7 @@ title: "Proxmox — Software-Defined Networking (SDN)"
 description: "Simple, VLAN, QinQ, VXLAN and EVPN zones in Proxmox VE: VNets and subnets, the apply cycle, IPAM, MTU requirements on overlays, firewalling and diagnosing connectivity between nodes."
 keywords: "proxmox, sdn, vxlan, evpn, vlan, qinq, vnet, ipam, mtu, overlay, frr, bgp, software-defined networking"
 tags: ['proxmox', 'networking', 'virtualization']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 25 min
 category: Virtualization
@@ -233,7 +233,7 @@ The Proxmox firewall acts on the VM interface, and it does not care whether the 
 The firewall sees the outer UDP flow, not the frames inside it. Filtering traffic between two VMs on the same segment is done on the VM interface, never at node level.
 
 !!! danger "The three switches"
-    The firewall is enabled at **Datacenter**, at **node** and at **VM** level, and all three have to be on. With the Datacenter one off nothing applies, no matter how many rules you wrote on the VM. It is the most frequent cause of "the rules do nothing", and also of leaving a segment open while believing it is closed.
+    Filtering a VM's traffic takes three things: the firewall enabled at **Datacenter**, enabled on the **VM** (*Firewall → Options*), and `firewall=1` on its **network device**. If any is missing, the VM rules do not apply; it is the most frequent cause of "the rules do nothing", and also of leaving a segment open while believing it is closed. The **node** switch only governs the rules for the host itself.
 
 Isolation between VNets in the same zone is a layer 2 property: it comes from the tag or the VNI, not from rules. But the moment you route between them — with EVPN or an external router — that isolation is gone and explicit policy is required. *IPSets* and security groups at Datacenter level avoid repeating the same rule on twenty machines; see [Proxmox security](proxmox_base.md#security).
 
@@ -309,7 +309,7 @@ If `tcpdump` shows packets leaving but the destination sees nothing, the problem
 | Nothing answers on the gateway IP | VLAN/VXLAN zone: the gateway lives elsewhere | Configure it on the router, or use EVPN |
 | EVPN with no routes between VNets | BGP sessions down | `vtysh -c 'show bgp l2vpn evpn summary'` |
 | VNets lose external egress | The single exit node is off | Declare at least two exit nodes |
-| Firewall rules are not applied | Datacenter or node switch is off | Enable it at all three levels |
+| Firewall rules not applied | Datacenter, VM, or `firewall=1` on its network device missing | Enable all three |
 
 ## Best practices
 

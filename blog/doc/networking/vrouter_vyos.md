@@ -59,9 +59,13 @@ set firewall ipv4 input filter rule 10 action 'accept'
 set firewall ipv4 input filter rule 10 inbound-interface name 'eth1'
 set firewall ipv4 input filter rule 10 protocol 'tcp'
 set firewall ipv4 input filter rule 10 destination port '22'
+set firewall ipv4 input filter rule 50 action 'accept'
+set firewall ipv4 input filter rule 50 source address 127.0.0.0/8
 compare
 commit-confirm 5
 ```
+
+La regla 50 acepta lo que el router se envía a sí mismo. Si también da DHCP o DNS a la LAN, añade una regla para cada uno.
 
 `commit-confirm 5` aplica los cambios y te da cinco minutos. Abre una segunda sesión SSH desde la LAN. Si entra, vuelve a la primera y escribe `confirm`, y después `save`.
 

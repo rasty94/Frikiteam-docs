@@ -3,7 +3,7 @@ title: "Applied Cryptography: primitives, hashing and key management"
 description: "Which cryptographic primitive to use for each problem: symmetric vs asymmetric vs hashing, password hashing with Argon2, authenticated encryption (AEAD), at-rest encryption with LUKS, key management and the mistakes that keep happening in production."
 keywords: "criptografia aplicada, argon2, bcrypt, aead, aes-gcm, chacha20, ed25519, luks, dm-crypt, gestion de claves, kdf, hashing de contraseñas, nonce, timing attack"
 tags: ['cybersecurity', 'encryption']
-updated: 2026-12-27
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 32 min
 category: Cybersecurity
@@ -133,7 +133,7 @@ There are two strategies, and it's worth understanding the trade-off of each.
 
 **Lazy migration**: you mark each row with the algorithm it uses, and on the next successful login you rehash with the new one. It's simple and risk-free, but inactive users keep the weak hash indefinitely. You need a cut-off date and a policy for accounts that never come back.
 
-**Wrapping**: you apply Argon2 **on top of the old hash**, without needing the password. You migrate 100% of the rows at once, in a single `UPDATE`, and from that moment nobody has weak hashes.
+**Wrapping**: you apply Argon2 **on top of the old hash**, without needing the password. You migrate 100% of the rows at once, in a single batch job, and from that moment nobody has weak hashes.
 
 ```python
 import hashlib

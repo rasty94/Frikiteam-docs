@@ -2,7 +2,7 @@
 title: CIDR Notation
 tags: ['networking']
 description: Detailed explanation of Classless Inter-Domain Routing notation and how to calculate IP ranges.
-updated: 2026-10-11
+updated: 2027-01-02
 last_reviewed: 2026-10-11
 difficulty: beginner
 category: Networking
@@ -35,7 +35,7 @@ A CIDR address is written as: `IP_address/prefix`
 ### Converting Prefix to Netmask
 The prefix indicates how many bits are for the network. Remaining bits are for hosts.
 
-**Formula:** Netmask = 2^(32-prefix) - 1 in corresponding octets
+**Formula:** Netmask = 2^32 - 2^(32-prefix); the wildcard (inverse) mask is 2^(32-prefix) - 1
 
 ### Common Prefix Table
 
@@ -46,7 +46,7 @@ The prefix indicates how many bits are for the network. Remaining bits are for h
 | /24 | 255.255.255.0 | 254 | LAN subnets |
 | /25 | 255.255.255.128 | 126 | Small subnets |
 | /26 | 255.255.255.192 | 62 | Very small subnets |
-| /27 | 255.255.255.224 | 30 | Point-to-point subnets |
+| /27 | 255.255.255.224 | 30 | Small segments |
 | /28 | 255.255.255.240 | 14 | Minimal subnets |
 | /29 | 255.255.255.248 | 6 | Router subnets |
 | /30 | 255.255.255.252 | 2 | Point-to-point links |
@@ -86,7 +86,7 @@ Hosts: 192.168.1.1 - 192.168.1.126
 ## Practical Tools
 
 ### Online Calculators
-- IP Calculator (ipleak.net)
+- IP Calculator (jodies.de/ipcalc)
 - Subnet Calculator (subnet-calculator.com)
 
 ### Linux Commands

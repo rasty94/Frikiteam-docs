@@ -3,7 +3,7 @@ title: "OpenStack Deployment with Kolla-Ansible: Complete Production Guide"
 tags: ['openstack', 'ansible', 'networking', 'virtualization']
 description: "Step-by-step guide to deploying OpenStack in production with Kolla-Ansible. Hardware requirements, network design, installation, and post-deployment verification."
 keywords: OpenStack, Kolla-Ansible, deployment, production, containers, Docker, infrastructure, cloud, installation guide
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 33 min
 category: Cloud Computing
@@ -182,7 +182,8 @@ network:
         - 10.0.30.10/24
 EOF
 
-sudo netplan apply
+# Asks for confirmation; if you lose access, it rolls back by itself after 120 s
+sudo netplan try
 ```
 
 ### 2. Configure the Deployment Node
@@ -200,7 +201,8 @@ sudo su - kolla
 # Generate an SSH key
 ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519
 
-# Copy the key to every node
+# Copy the key to every node. First, the kolla user (with a password and
+# passwordless sudo) must exist on each one
 for host in controller{01..03} compute{01..02} storage{01..03}; do
   ssh-copy-id -i ~/.ssh/id_ed25519.pub kolla@$host
 done
@@ -468,7 +470,7 @@ Password: (see /etc/kolla/passwords.yml, keystone_admin_password)
 
 ```bash
 # View the logs of a service
-docker logs nova_compute
+tail -n 100 /var/log/kolla/nova/nova-compute.log
 
 # Restart a service
 docker restart nova_compute
@@ -545,6 +547,8 @@ Copy the certificates:
 sudo mkdir -p /etc/kolla/certificates
 # A single PEM with certificate, intermediates and key
 cat fullchain.crt cert.key | sudo tee /etc/kolla/certificates/haproxy.pem >/dev/null
+# kolla-ansible reads it as your user, not as root
+sudo chown kolla:kolla /etc/kolla/certificates/haproxy.pem
 sudo chmod 600 /etc/kolla/certificates/haproxy.pem
 
 kolla-ansible reconfigure -i /etc/kolla/multinode
@@ -586,7 +590,7 @@ Password: (see /etc/kolla/passwords.yml, opensearch_dashboards_password)
 ---
 
 !!! tip "Running into trouble during the deployment?"
-    Check the logs with `docker logs <container>` and take a look at our [troubleshooting guide](troubleshooting_openstack.md).
+    Check the logs in `/var/log/kolla/<service>/` and take a look at our [troubleshooting guide](troubleshooting_openstack.md).
 
 !!! warning "High Availability"
     This guide covers basic HA. For advanced setups (Pacemaker, active-active), see the [official HA documentation](https://docs.openstack.org/ha-guide/).

@@ -73,7 +73,7 @@ Description=API FastAPI
 [Container]
 Image=localhost/miapi:1.0.0
 PublishPort=127.0.0.1:8000:8000
-HealthCmd=python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/livez', timeout=2)"
+HealthCmd=python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/livez', timeout=2)" || exit 1
 HealthInterval=30s
 HealthStartPeriod=10s
 Notify=healthy

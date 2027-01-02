@@ -3,7 +3,7 @@ title: "Respuesta a Incidentes: playbook práctico con TheHive y MISP"
 description: "Qué hacer cuando la alerta ya ha saltado. Ciclo NIST SP 800-61 aterrizado en infraestructura real: preservación de evidencia, contención en Kubernetes, gestión de casos con TheHive, threat intel con MISP y post-mortem sin culpa."
 keywords: "incident response, thehive, misp, cortex, nist 800-61, forensics, memory dump, chain of custody, post-mortem, kubernetes, ioc"
 tags: ['cybersecurity', 'incident-response', 'siem', 'forensics', 'kubernetes']
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 47 min
 category: Ciberseguridad
@@ -334,6 +334,8 @@ volumes: {cassandra-data: , es-data: , thehive-data: }
 !!! warning "Esto no es una configuración de producción"
     Sin TLS, sin autenticación en Elasticsearch y con un secreto en claro en el compose. Para producción: TLS terminado en un reverse proxy, secreto desde el gestor de secretos y **backups verificados** de Cassandra. Un TheHive que se pierde se lleva por delante el historial completo de incidentes.
 
+    Además, el usuario inicial `admin@thehive.local` trae una [contraseña por defecto pública](https://docs.strangebee.com/thehive/administration/perform-initial-setup-as-admin/) y el puerto 9000 queda publicado en todas las interfaces: cámbiala en el primer acceso.
+
     *Versiones elegidas el 2027-01-01 según la [matriz de TheHive](https://docs.strangebee.com/thehive/installation/software-requirements/) (5.8 admite Cassandra 4.0-4.1 y Elasticsearch 7.11-9.5) y su [calendario de mantenimiento](https://docs.strangebee.com/thehive/installation/release-and-maintenance-policy/) (la rama 5.8, como mínimo hasta el 14/09/2027). Ese día arrancó este compose en un equipo arm64, con menos memoria para las JVM. Si añades Cortex 4, necesita su propio Elasticsearch 8.x.*
 
 !!! danger "Si ya tienes desplegada la versión anterior de este compose"
@@ -445,7 +447,7 @@ curl -s -X POST http://misp/attributes/restSearch \
   -H "Authorization: TU_API_KEY_MISP" \
   -H "Content-Type: application/json" \
   -d '{"value":"203.0.113.44","type":"ip-dst","includeEventTags":true}' \
-  | jq '.response.Attribute[] | {event_id, category, comment, tags: [.Tag[].name]}'
+  | jq '.response.Attribute[] | {event_id, category, comment, tags: [.Tag[]?.name]}'
 ```
 
 ### Exportar los IoCs de tu incidente

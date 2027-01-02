@@ -4,7 +4,7 @@ tags: ['proxmox', 'virtualization', 'containers', 'backups']
 description: "Learn to install, configure and manage Proxmox Virtual Environment. Complete virtualization guide with KVM, LXC, clustering and high availability."
 keywords: "Proxmox VE, virtualization, KVM, LXC, clustering, high availability, Debian, open source"
 sync_date: "2025-11-15"
-updated: 2027-01-01
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: beginner
 category: Virtualization
@@ -378,6 +378,7 @@ ha-manager add ct:200
 # Before enabling it, make sure your management network reaches ports 8006 and 22
 
 # Enable filtering on a VM interface (rules go in 100.fw)
+# Also, 100.fw needs enable: 1 under [OPTIONS] (VM -> Firewall -> Options)
 qm set 100 --net0 virtio,bridge=vmbr0,firewall=1
 ```
 

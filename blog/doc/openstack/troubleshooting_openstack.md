@@ -1,7 +1,7 @@
 ---
 title: "«No valid host was found»: dónde mirar en OpenStack antes de reiniciar nada"
 description: "Cómo seguir una instancia en ERROR desde el fallo hasta la causa: el compute, Placement, los filtros del scheduler y los logs de Kolla."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 Pides una máquina, tarda unos segundos y aparece en `ERROR` con un «No valid host was found». El mensaje suena a que no queda sitio. A veces es eso, pero también sale con medio clúster vacío.

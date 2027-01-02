@@ -3,7 +3,7 @@ title: "Criptografía Aplicada: primitivas, hashing y gestión de claves"
 description: "Qué primitiva criptográfica usar para cada problema: simétrico vs asimétrico vs hashing, hashing de contraseñas con Argon2, cifrado autenticado (AEAD), cifrado at-rest con LUKS, gestión de claves y los errores que se repiten en producción."
 keywords: "criptografia aplicada, argon2, bcrypt, aead, aes-gcm, chacha20, ed25519, luks, dm-crypt, gestion de claves, kdf, hashing de contraseñas, nonce, timing attack"
 tags: ['cybersecurity', 'encryption']
-updated: 2026-12-27
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 32 min
 category: Ciberseguridad
@@ -133,7 +133,7 @@ Hay dos estrategias, y conviene entender el compromiso de cada una.
 
 **Migración perezosa (lazy)**: marcas cada fila con el algoritmo que usa, y en el siguiente login exitoso re-hasheas con el nuevo. Es simple y sin riesgo, pero los usuarios inactivos se quedan con el hash débil indefinidamente. Necesitas una fecha de corte y una política para las cuentas que nunca vuelven.
 
-**Envolver (wrapping)**: aplicas Argon2 **sobre el hash antiguo**, sin necesidad de la contraseña. Migras el 100% de las filas de golpe, en un solo `UPDATE`, y a partir de ese momento nadie tiene hashes débiles.
+**Envolver (wrapping)**: aplicas Argon2 **sobre el hash antiguo**, sin necesidad de la contraseña. Migras el 100% de las filas de golpe, en un solo proceso por lotes, y a partir de ese momento nadie tiene hashes débiles.
 
 ```python
 import hashlib

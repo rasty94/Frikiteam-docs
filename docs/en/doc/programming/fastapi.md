@@ -3,7 +3,7 @@ title: "FastAPI"
 description: "Packaging and deploying a FastAPI API: multi-stage Dockerfile, uvicorn/gunicorn workers, health endpoint for probes, reverse proxy, Quadlet and GitHub Actions CI."
 keywords: "fastapi, uvicorn, gunicorn, dockerfile, multi-stage, healthcheck, traefik, haproxy, quadlet, github actions"
 tags: ['programming', 'api']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 21 min
 category: Development
@@ -224,7 +224,7 @@ Wants=network-online.target
 Image=ghcr.io/ejemplo/miapi:1.0.0
 PublishPort=127.0.0.1:8000:8000
 EnvironmentFile=%h/.config/miapi/env
-HealthCmd=python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/livez', timeout=2)"
+HealthCmd=python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/livez', timeout=2)" || exit 1
 HealthInterval=30s
 HealthStartPeriod=10s
 Notify=healthy

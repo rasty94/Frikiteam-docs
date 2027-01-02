@@ -2,7 +2,7 @@
 title: CIDR Notation
 tags: ['networking']
 description: Explicación detallada de la notación Classless Inter-Domain Routing y cómo calcular rangos.
-updated: 2026-10-11
+updated: 2027-01-02
 difficulty: beginner
 estimated_time: 3 min
 category: Redes
@@ -37,7 +37,7 @@ Una dirección CIDR se escribe como: `dirección_IP/prefijo`
 ### Conversión de Prefijo a Máscara
 El prefijo indica cuántos bits son de red. Los bits restantes son de host.
 
-**Fórmula:** Máscara = 2^(32-prefijo) - 1 en los octetos correspondientes
+**Fórmula:** Máscara = 2^32 - 2^(32-prefijo); la máscara inversa (wildcard) es 2^(32-prefijo) - 1
 
 ### Tabla de Prefijos Comunes
 
@@ -48,7 +48,7 @@ El prefijo indica cuántos bits son de red. Los bits restantes son de host.
 | /24 | 255.255.255.0 | 254 | Subredes LAN |
 | /25 | 255.255.255.128 | 126 | Subredes pequeñas |
 | /26 | 255.255.255.192 | 62 | Subredes muy pequeñas |
-| /27 | 255.255.255.224 | 30 | Subredes punto a punto |
+| /27 | 255.255.255.224 | 30 | Segmentos pequeños |
 | /28 | 255.255.255.240 | 14 | Subredes mínimas |
 | /29 | 255.255.255.248 | 6 | Subredes para routers |
 | /30 | 255.255.255.252 | 2 | Enlaces punto a punto |
@@ -88,7 +88,7 @@ Hosts: 192.168.1.1 - 192.168.1.126
 ## Herramientas Prácticas
 
 ### Calculadoras Online
-- IP Calculator (ipleak.net)
+- IP Calculator (jodies.de/ipcalc)
 - Subnet Calculator (subnet-calculator.com)
 
 ### Comandos Linux

@@ -3,7 +3,7 @@ title: "fio — measuring IOPS, latency and bandwidth without fooling yourself"
 description: "How to measure storage with fio instead of dd: the anatomy of a job, the four canonical profiles, reading latency percentiles, mistakes that invalidate a test, and comparing NFS with iSCSI."
 keywords: "fio, iops, latency, p99, percentiles, benchmark, storage, nfs, iscsi, direct io, iodepth, numjobs, libaio"
 tags: ['storage', 'benchmarks', 'performance']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 18 min
 category: Storage
@@ -260,7 +260,8 @@ Extracting the essentials with `jq`:
 jq -r '.jobs[] | [.jobname,
                   .read.iops, .read.bw,
                   .write.iops, .write.bw,
-                  .read.clat_ns.percentile."99.000000"] | @tsv' \
+                  .read.clat_ns.percentile."99.000000",
+                  .write.clat_ns.percentile."99.000000"] | @tsv' \
   results/*.json
 ```
 

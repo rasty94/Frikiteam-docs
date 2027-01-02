@@ -3,7 +3,7 @@ title: "Despliegue de OpenStack con Kolla-Ansible: guía de producción"
 tags: ['openstack', 'ansible', 'networking', 'virtualization']
 description: "Guía paso a paso para desplegar OpenStack en producción con Kolla-Ansible: requisitos de hardware, diseño de red, instalación y verificación."
 keywords: OpenStack, Kolla-Ansible, deployment, production, containers, Docker, infrastructure, cloud, installation guide
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 33 min
 category: Cloud Computing
@@ -182,7 +182,8 @@ network:
         - 10.0.30.10/24
 EOF
 
-sudo netplan apply
+# Pide confirmación; si pierdes el acceso, vuelve atrás solo a los 120 s
+sudo netplan try
 ```
 
 ### 2. Configurar Nodo Deployment
@@ -200,7 +201,8 @@ sudo su - kolla
 # Generar clave SSH
 ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519
 
-# Copiar clave a todos los nodos
+# Copiar clave a todos los nodos. Antes, el usuario kolla (con contraseña y
+# sudo sin contraseña) tiene que existir en cada uno
 for host in controller{01..03} compute{01..02} storage{01..03}; do
   ssh-copy-id -i ~/.ssh/id_ed25519.pub kolla@$host
 done
@@ -468,7 +470,7 @@ Password: (ver /etc/kolla/passwords.yml, keystone_admin_password)
 
 ```bash
 # Ver logs de un servicio
-docker logs nova_compute
+tail -n 100 /var/log/kolla/nova/nova-compute.log
 
 # Reiniciar un servicio
 docker restart nova_compute
@@ -545,6 +547,8 @@ Copiar certificados:
 sudo mkdir -p /etc/kolla/certificates
 # Un solo PEM con certificado, intermedios y clave
 cat fullchain.crt cert.key | sudo tee /etc/kolla/certificates/haproxy.pem >/dev/null
+# kolla-ansible lo lee con tu usuario, no con root
+sudo chown kolla:kolla /etc/kolla/certificates/haproxy.pem
 sudo chmod 600 /etc/kolla/certificates/haproxy.pem
 
 kolla-ansible reconfigure -i /etc/kolla/multinode
@@ -586,7 +590,7 @@ Password: (ver /etc/kolla/passwords.yml, opensearch_dashboards_password)
 ---
 
 !!! tip "¿Problemas durante el despliegue?"
-    Revisa los logs con `docker logs <contenedor>` y consulta nuestra [guía de troubleshooting](troubleshooting_openstack.md).
+    Revisa los logs en `/var/log/kolla/<servicio>/` y consulta nuestra [guía de troubleshooting](troubleshooting_openstack.md).
 
 !!! warning "Alta Disponibilidad"
     Esta guía cubre HA básico. Para configuraciones avanzadas (Pacemaker, activo-activo), consulta la [documentación oficial de HA](https://docs.openstack.org/ha-guide/).

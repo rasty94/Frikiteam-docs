@@ -2,6 +2,13 @@
 
 Registro de tareas completadas y logs de progreso, archivados desde `TODO.md` para mantener ese archivo centrado en lo pendiente.
 
+## 02/01/2027 — Revisión de las 115 páginas que faltaban
+
+- Leídas en español las páginas que la auditoría no cubrió enteras; en inglés, los pasajes corregidos. Cada fallo, confirmado en la fuente oficial o ejecutándolo.
+- Graves: restauración de MariaDB y vuelta atrás en OpenStack (`day2`), backups de Longhorn que no copiaban nada, Velero de prueba sobre el bucket real, modo IPS de Suricata que anulaba el cortafuegos, casilla `firewall=1` en Proxmox, `tailscale down`/`wg-quick down` por el propio túnel, filtro de salida BGP, Prometheus en alta disponibilidad sin reglas, Plausible que no arrancaba, Quadlet de FastAPI y `check_curl` de Nagios.
+- Enlaces externos: 3.476 revisados, ninguno roto; una caída pasajera ya no pone la revisión en rojo.
+- Sin probar: nada se ha desplegado en un OpenStack, Ceph, Proxmox, VyOS, Cisco o Juniper reales.
+
 ## 02/01/2027 — Vuelta atrás automática: scripts corregidos
 
 - `vuelta_atras_automatica.md` y `port_knocking.md` (ES y EN): con el disco lleno se podía guardar una foto cortada como buena, un `tar` truncado vaciaba la configuración de SSH y de firewalld, y repetir el ciclo a mitad de un cambio guardaba el estado malo.

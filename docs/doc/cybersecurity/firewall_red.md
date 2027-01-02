@@ -2,7 +2,7 @@
 title: "Firewall y Seguridad de Red"
 description: "Configuración de firewalls en Linux (UFW, iptables, nftables) y detección de intrusiones con Suricata y Zeek en servidores y contenedores."
 tags: ['cybersecurity', 'firewall', 'networking', 'siem']
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 15 min
 category: Ciberseguridad
@@ -100,6 +100,7 @@ sudo ip6tables -P FORWARD DROP
 sudo ip6tables -P OUTPUT ACCEPT
 
 # Guardar reglas
+# (iptables-persistent desinstala UFW: usa uno u otro)
 sudo apt install iptables-persistent
 sudo netfilter-persistent save
 ```
@@ -173,9 +174,14 @@ alert tcp any any -> $HOME_NET 22 (msg:"SSH connection attempt"; sid:1000001; re
 suricata -c suricata.yaml -i eth0
 
 # Modo IPS (prevención): el tráfico pasa por NFQUEUE y solo se bloquea con reglas "drop".
-# --queue-bypass evita cortar la red si Suricata no está en marcha
-sudo iptables -I INPUT -j NFQUEUE --queue-bypass
-sudo iptables -I OUTPUT -j NFQUEUE --queue-bypass
+# Las reglas van en una tabla aparte que se evalúa DESPUÉS del cortafuegos.
+# No uses "iptables -I INPUT -j NFQUEUE": lo que acepta Suricata (o el bypass, si no está
+# en marcha) se salta el resto de la cadena, incluido el DROP por defecto
+sudo nft add table inet ips
+sudo nft add chain inet ips input { type filter hook input priority 10 \; }
+sudo nft add chain inet ips output { type filter hook output priority 10 \; }
+sudo nft add rule inet ips input queue num 0 bypass
+sudo nft add rule inet ips output queue num 0 bypass
 sudo suricata -c /etc/suricata/suricata.yaml -q 0
 ```
 

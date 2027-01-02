@@ -3,7 +3,7 @@ title: "Monitoring with Uptime Kuma"
 description: "Deploy and operate self-hosted Uptime Kuma: container, reverse proxy, monitor types, notifications, status pages, Prometheus integration and backups."
 keywords: "uptime kuma, monitoring, status pages, notifications, self-hosted, docker, reverse proxy, push monitor, backup"
 tags: ['monitoring', 'observability', 'docker', 'prometheus']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 14 min
 category: Monitoring
@@ -74,7 +74,7 @@ The port only listens on `127.0.0.1`: the reverse proxy publishes it. If you hav
 !!! warning "Version dependent"
     The `:2` tag follows the current branch. If you are coming from 1.x, do not just change the tag: back up the data directory, read the [migration guide](https://github.com/louislam/uptime-kuma/wiki/Migration-From-v1-To-v2) and do not interrupt the database migration on the first start; it can take hours.
 
-To monitor the host's Docker containers, the container needs access to the socket (`/var/run/docker.sock`), and that is equivalent to giving it control over the daemon. Use it only if you need it, read-only when possible, or prefer HTTP/TCP monitors that do not require the socket. To run it as a systemd service, see [Quadlets](../docker/quadlets.md).
+To monitor the host's Docker containers, the container needs access to the socket (`/var/run/docker.sock`), and that is equivalent to giving it control over the daemon. Use it only if you need it (mounting it `:ro` does not limit what can be requested from the API), or prefer HTTP/TCP monitors that do not require the socket. To run it as a systemd service, see [Quadlets](../docker/quadlets.md).
 
 ## Behind a reverse proxy
 

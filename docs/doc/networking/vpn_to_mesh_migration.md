@@ -7,7 +7,7 @@ estimated_time: 22 min
 category: Redes
 status: published
 prerequisites: [linux-basics, networking-fundamentals]
-updated: 2026-12-26
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 ---
 
@@ -196,7 +196,7 @@ ping_test "legacy-vpn-server" "OK"
 ping_test "mesh-node-1" "OK"
 performance_test "mesh-node-1"
 app_test "SSH" "ssh -o ConnectTimeout=5 user@legacy-server 'echo OK'"
-app_test "Database" "mysql -h legacy-db -u test -p test -e 'SELECT 1'"
+app_test "Database" "mysql -h legacy-db -u test -ptest -e 'SELECT 1'"
 ```
 
 #### Validación de Seguridad
@@ -290,9 +290,9 @@ groups:
 # Verificar estado de peers
 sudo wg show
 
-# Reiniciar interfaz
-sudo wg-quick down wg0
-sudo wg-quick up wg0
+# Reiniciar interfaz en una sola orden: si has entrado por el túnel,
+# un `wg-quick down` suelto corta la sesión antes de llegar al `up`
+sudo systemctl restart wg-quick@wg0
 
 # Verificar MTU
 ping -M do -s 1392 <peer_ip>  # Para un túnel con MTU 1420

@@ -2,7 +2,7 @@
 title: IPv6 Addressing
 tags: ['networking']
 description: IPv6 address structure, types (Link-Local, Global Unicast, Multicast), abbreviation rules, and migration patterns from IPv4.
-updated: 2026-12-26
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: advanced
 category: Networking

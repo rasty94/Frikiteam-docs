@@ -1,7 +1,7 @@
 ---
 title: "OpenStack is deployed: three operations to rehearse before you need them"
 description: "Back up the database, drain a compute node and upgrade with Kolla-Ansible without nasty surprises."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 The deployment finished, you launched an instance and it answered the ping. A few weeks later a node needs more memory, a patch comes out and someone asks whether there is a copy of the database. That is where the real work starts.

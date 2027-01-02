@@ -3,7 +3,7 @@ title: "Secure Backup: encryption, immutability and restore testing"
 description: "The security layer your backup is missing: threat model against ransomware, encryption in restic and borg, append-only and immutable repositories, and above all how to actually prove that restoring works."
 keywords: "backup seguro, ransomware, restic, borg, append-only, s3 object lock, immutable backup, restore testing, rto, rpo, disaster recovery"
 tags: ['cybersecurity', 'backups']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 36 min
 category: Cybersecurity
@@ -326,6 +326,8 @@ restic -r "$RESTIC_REPOSITORY" restore latest \
   --include /etc/nginx/nginx.conf
 
 # borg: extract a specific pattern without unpacking the whole archive
+# borg extracts into the current directory: use an empty one, not the live system
+mkdir -p /tmp/verify-borg && cd /tmp/verify-borg
 borg extract --strip-components 1 /path/to/repo::web01-2026-07-19 etc/nginx/nginx.conf
 ```
 

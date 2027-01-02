@@ -1,7 +1,7 @@
 ---
 title: "Conectar OpenStack a Ceph sin acabar copiando discos enteros"
 description: "Pools, usuarios cephx y los ficheros que espera Kolla-Ansible para usar un Ceph externo, con la comprobación que dice si las máquinas se clonan de verdad."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 Tienes OpenStack montado con Kolla-Ansible y un clúster Ceph aparte, y quieres que las imágenes, los volúmenes y los discos de las máquinas vivan en Ceph. La gracia de juntarlos es que una máquina nueva no copia la imagen: crea un clon que apunta a ella y solo guarda lo que cambie.
@@ -37,10 +37,11 @@ Fíjate en `profile rbd-read-only pool=images` del usuario `cinder`. Nova usará
 
 ## En Kolla: poner cada fichero donde lo busca
 
-Con un Ceph externo, Kolla no lo instala ni lo gestiona: solo necesita saber que existe y tener la configuración y las claves. En `globals.yml` bastan tres líneas, porque los nombres de usuario y de pool de arriba son los que trae por defecto:
+Con un Ceph externo, Kolla no lo instala ni lo gestiona: solo necesita saber que existe y tener la configuración y las claves. En `globals.yml` basta con poco, porque los nombres de usuario y de pool de arriba son los que trae por defecto:
 
 ```yaml
 # /etc/kolla/globals.yml
+enable_cinder: "yes"
 glance_backend_ceph: "yes"
 cinder_backend_ceph: "yes"
 nova_backend_ceph: "yes"

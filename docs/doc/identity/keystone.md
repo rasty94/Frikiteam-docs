@@ -3,7 +3,7 @@ title: "OpenStack Keystone — Identidad, catálogo y tokens"
 description: "El servicio de identidad de OpenStack en profundidad: dominios, proyectos, roles y asignaciones, catálogo de servicios y endpoints, tokens Fernet y rotación de claves, autenticación desde el CLI, políticas RBAC, federación y alta disponibilidad."
 keywords: "openstack, keystone, identidad, fernet, tokens, rbac, policy.yaml, catalog, endpoint, dominio, proyecto, rol, federación, clouds.yaml, openrc"
 tags: ['identity', 'openstack']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 26 min
 category: Gestión de Identidad
@@ -198,7 +198,7 @@ Rotar promociona la *staged* a primaria, degrada la primaria a secundaria y desc
     **Dejar que las claves de los nodos se separen.** Tras una sola rotación, los demás todavía descifran los tokens nuevos porque ya tenían esa clave como *staged*. Si cada nodo rota por su cuenta, o uno se queda dos rotaciones atrás, deja de poder hacerlo. El síntoma es peor que una caída: fallos **intermitentes**, según qué nodo atienda cada petición. Si ves `401` en una de cada tres llamadas, compara los repositorios de claves antes de mirar nada más.
 
 ```bash
-sudo md5sum /etc/keystone/fernet-keys/*      # debe coincidir en todos los nodos
+sudo sh -c 'md5sum /etc/keystone/fernet-keys/*'      # debe coincidir en todos los nodos
 ```
 
 !!! warning "Las claves de credenciales son otro repositorio y no se rotan igual"

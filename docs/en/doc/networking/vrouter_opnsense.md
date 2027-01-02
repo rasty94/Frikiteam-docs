@@ -3,7 +3,7 @@ title: "OPNsense (virtual router/firewall)"
 description: "Virtualized deployment, VirtIO tuning, VLAN segmentation, CARP high availability, and day-2 operations for OPNsense."
 tags: ['networking', 'cybersecurity', 'vrouter']
 category: Networking
-updated: 2026-12-26
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: intermediate
 status: published
@@ -48,7 +48,7 @@ Apply the settings and reboot the VM so all `vtnet` interfaces come up cleanly.
 1. **Assign interfaces** on the console (`vtnet0` = WAN, `vtnet1` = LAN) and set the LAN management IP.
 2. **Harden access**: change the `root` password, create a named admin user, keep the web GUI off WAN, and enable two-factor authentication (TOTP) under **System → Access → Servers**.
 3. **Configure WAN and LAN**: block private networks (RFC1918) and bogons on WAN (when WAN is public) and set up LAN DHCP/DNS (Unbound).
-4. **Segment with VLANs**: create VLANs under **Interfaces → Other Types → VLAN** on the LAN trunk and enforce explicit inter-VLAN rules (deny by default between segments).
+4. **Segment with VLANs**: create VLANs under **Interfaces → Devices → VLAN** on the LAN trunk and enforce explicit inter-VLAN rules (deny by default between segments).
 5. **Tighten firewall rules**: keep the *anti-lockout* rule on LAN; replace broad `any any` rules on server or IoT VLANs with explicit port and destination rules.
 
 ## High availability, backups, and upgrades

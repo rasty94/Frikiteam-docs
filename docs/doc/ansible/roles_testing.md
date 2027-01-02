@@ -3,7 +3,7 @@ title: "Ansible — Roles y testing con Molecule"
 description: "Estructura de un rol, los cuatro niveles de comprobación (sintaxis, lint, idempotencia y verificación funcional), ansible-lint sin ruido, escenarios y drivers de Molecule, el test de idempotencia explicado y la integración en CI."
 keywords: "ansible, molecule, testing, ansible-lint, idempotencia, testinfra, roles, assert, github actions, ci"
 tags: ['ansible', 'testing', 'automation', 'ci-cd']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 25 min
 category: DevOps
@@ -248,6 +248,8 @@ Un escenario por **combinación significativa**, no por variable: `default` con 
 
 ```yaml
 # molecule/default/molecule.yml — fragmento; ajústalo a tu driver y versión
+# Para que systemd arranque dentro (driver docker), cada plataforma necesita además:
+# command: "", privileged: true, cgroupns_mode: host y el volumen /sys/fs/cgroup:/sys/fs/cgroup:rw
 platforms:
   - { name: debian12, image: "geerlingguy/docker-debian12-ansible:latest", pre_build_image: true }
   - { name: rocky9, image: "geerlingguy/docker-rockylinux9-ansible:latest", pre_build_image: true }

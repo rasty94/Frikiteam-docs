@@ -3,7 +3,7 @@ title: "Falco: detección en tiempo de ejecución"
 description: "Falco en hosts Debian/Ubuntu y en Kubernetes: qué ve y qué no, instalación, reglas propias, ajuste del ruido, envío de alertas con Falcosidekick y averías frecuentes."
 keywords: "falco, runtime security, ebpf, modern_ebpf, syscalls, falcosidekick, helm, kubernetes, reglas falco"
 tags: ['cybersecurity', 'monitoring', 'linux', 'kubernetes', 'ebpf']
-updated: 2026-12-27
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 19 min
 category: Ciberseguridad
@@ -281,7 +281,7 @@ En Kubernetes:
 kubectl run falco-test --image=nginx
 kubectl wait --for=condition=Ready pod/falco-test
 kubectl exec falco-test -- sh -c 'echo test >> /etc/motd'
-kubectl logs -n falco -l app.kubernetes.io/name=falco -c falco --since=2m | grep "below /etc"
+kubectl logs -n falco -l app.kubernetes.io/name=falco -c falco --since=2m --tail=-1 | grep "below /etc"
 kubectl delete pod falco-test
 ```
 

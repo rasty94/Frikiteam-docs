@@ -3,7 +3,7 @@ title: "Systemd: Gestión de Servicios"
 description: "Units, timers, drop-ins, sandboxing y journalctl en systemd: cómo ejecutar, supervisar y endurecer servicios propios en un servidor o homelab Linux."
 keywords: "systemd, systemctl, journalctl, unit, timer, drop-in, sandboxing, systemd-analyze, servicio, homelab"
 tags: ['linux', 'systemd']
-updated: 2026-10-11
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 20 min
 category: Linux
@@ -51,7 +51,7 @@ Las units viven en tres sitios, de menor a mayor prioridad:
 | Ruta | Quién la gestiona | Para qué |
 |------|-------------------|----------|
 | `/usr/lib/systemd/system/` | El paquete de la distro | Units del sistema; no se editan a mano |
-| `/run/systemd/system/` | Systemd, en tiempo de ejecución | Units transitorias, desaparecen al reiniciar |
+| `/run/systemd/system/` | Systemd, en tiempo de ejecución | Units temporales, desaparecen al reiniciar (las de `systemd-run` van en `/run/systemd/transient/`) |
 | `/etc/systemd/system/` | Tú | Units propias y *overrides* de las del paquete |
 
 Systemd lee los ficheros al arrancar o en `daemon-reload`, no cada vez que consultas el estado. Editar una unit sin recargar no cambia nada: `systemctl status` avisa de que la unit ha cambiado en disco.
@@ -139,7 +139,7 @@ Requires=postgresql.service
 
 `network.target` solo indica que la pila de red está configurada, no que haya conectividad. Si tu servicio necesita resolver DNS o alcanzar un NFS al arrancar, usa `network-online.target` con `Wants=`. Requiere que el servicio que espera a la red (NetworkManager o systemd-networkd) tenga activado su "wait-online"; compruébalo en tu distribución.
 
-Con `Requires=`, si la dependencia se para o falla, tu servicio también se para. Si prefieres que sobreviva a reinicios de la otra unit, usa `Wants=`.
+Con `Requires=` y `After=`, si la dependencia no arranca, tu servicio tampoco. Y si la paras o la reinicias con `systemctl`, tu servicio se para o se reinicia con ella; si se cae por su cuenta, no siempre: para eso está `BindsTo=`. Si prefieres que sobreviva a reinicios de la otra unit, usa `Wants=`.
 
 ## Política de reinicio
 

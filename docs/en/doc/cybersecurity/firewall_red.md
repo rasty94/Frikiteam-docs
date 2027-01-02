@@ -3,7 +3,7 @@ title: "Firewall and Network Security"
 description: "Configuring Linux firewalls (UFW, iptables, nftables) and intrusion detection with Suricata and Zeek on servers and containers."
 tags: ['cybersecurity', 'firewall', 'networking', 'siem']
 
-updated: 2027-01-01
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Cybersecurity
@@ -99,6 +99,7 @@ sudo ip6tables -P FORWARD DROP
 sudo ip6tables -P OUTPUT ACCEPT
 
 # Save rules
+# (iptables-persistent removes UFW: use one or the other)
 sudo apt install iptables-persistent
 sudo netfilter-persistent save
 ```
@@ -172,9 +173,14 @@ alert tcp any any -> $HOME_NET 22 (msg:"SSH connection attempt"; sid:1000001; re
 suricata -c suricata.yaml -i eth0
 
 # IPS mode (prevention): traffic goes through NFQUEUE and only "drop" rules block.
-# --queue-bypass avoids cutting the network if Suricata is not running
-sudo iptables -I INPUT -j NFQUEUE --queue-bypass
-sudo iptables -I OUTPUT -j NFQUEUE --queue-bypass
+# The rules go in a separate table evaluated AFTER the firewall.
+# Do not use "iptables -I INPUT -j NFQUEUE": whatever Suricata accepts (or the bypass, when it
+# is not running) skips the rest of the chain, default DROP included
+sudo nft add table inet ips
+sudo nft add chain inet ips input { type filter hook input priority 10 \; }
+sudo nft add chain inet ips output { type filter hook output priority 10 \; }
+sudo nft add rule inet ips input queue num 0 bypass
+sudo nft add rule inet ips output queue num 0 bypass
 sudo suricata -c /etc/suricata/suricata.yaml -q 0
 ```
 

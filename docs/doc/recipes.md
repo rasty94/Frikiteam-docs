@@ -2,7 +2,7 @@
 title: "Recetas Rápidas"
 description: "Recetas rápidas de administración Linux, Docker, redes y Kubernetes listas para copiar y usar en el día a día."
 tags: ['documentation', 'linux', 'docker', 'kubernetes']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 5 min
 category: General
@@ -36,6 +36,7 @@ ansible all -m ping
 ### Limpiar contenedores e imágenes no utilizadas
 
 ```bash
+# Borra también los contenedores parados y toda imagen que no use ningún contenedor
 docker system prune -a
 ```
 

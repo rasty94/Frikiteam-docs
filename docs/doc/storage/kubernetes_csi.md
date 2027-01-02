@@ -3,7 +3,7 @@ title: "Storage en Kubernetes: Ceph RBD vs Longhorn vs OpenEBS"
 description: "Comparativa práctica de almacenamiento persistente en Kubernetes vía CSI: Ceph RBD/CephFS con Rook, Longhorn y OpenEBS. Arquitectura, StorageClasses, snapshots, expansión, benchmarks fio reproducibles y operación día 2."
 keywords: "Kubernetes, CSI, storage, PersistentVolume, StorageClass, Ceph, Rook, RBD, CephFS, Longhorn, OpenEBS, Mayastor, snapshots, Velero, fio"
 tags: ['storage', 'kubernetes', 'ceph']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 36 min
 category: Almacenamiento
@@ -73,12 +73,14 @@ graph TD
 **Replicación.** CRUSH, a nivel de pool: replicación x3 o erasure coding. La distribución la decide Ceph según el *failure domain* (host, rack, datacenter), no Kubernetes.
 
 ```bash
+# Ojo: por defecto, rook-ceph-cluster usa como OSD todos los discos vacíos de todos los nodos
 helm repo add rook-release https://charts.rook.io/release
 helm install --create-namespace --namespace rook-ceph \
   rook-ceph rook-release/rook-ceph
 helm install --namespace rook-ceph \
   rook-ceph-cluster rook-release/rook-ceph-cluster \
-  --set operatorNamespace=rook-ceph
+  --set operatorNamespace=rook-ceph \
+  --set toolbox.enabled=true   # el pod rook-ceph-tools que se usa más abajo
 ```
 
 Para clúster **externo** (recomendado si ya tienes Ceph):
@@ -207,8 +209,8 @@ parameters:
   staleReplicaTimeout: "30"
   fsType: ext4
   dataLocality: best-effort
-  # Snapshots automáticos y retención
-  recurringJobSelector: '[{"name":"snap-daily","isGroup":false}]'
+  # Aplica a cada volumen el RecurringJob backup-daily (definido más abajo)
+  recurringJobSelector: '[{"name":"backup-daily","isGroup":false}]'
 reclaimPolicy: Delete
 allowVolumeExpansion: true
 volumeBindingMode: Immediate
@@ -366,7 +368,7 @@ spec:
   restartPolicy: Never
   containers:
     - name: fio
-      image: ghcr.io/xridge/fio:latest
+      image: xridge/fio:latest
       command: ["sleep", "infinity"]
       volumeMounts:
         - name: data
@@ -483,7 +485,7 @@ velero restore create --from-backup postgres-daily --wait
     ```yaml
     annotations:
       pre.hook.backup.velero.io/container: postgres
-      pre.hook.backup.velero.io/command: '["/bin/sh","-c","psql -c CHECKPOINT"]'
+      pre.hook.backup.velero.io/command: '["/bin/sh","-c","psql -U postgres -c CHECKPOINT"]'
     ```
 
 Longhorn además trae backups nativos a S3/NFS con `RecurringJob`, útil como segunda capa independiente de Velero:
@@ -496,9 +498,10 @@ metadata:
   namespace: longhorn-system
 spec:
   cron: "0 3 * * *"
-  task: backup
+  task: backup   # necesita un backup target configurado en Longhorn
   retain: 14
   concurrency: 2
+  groups: ["default"]   # además, los volúmenes sin ningún job propio
 ```
 
 ### Fallo de nodo: qué pasa realmente

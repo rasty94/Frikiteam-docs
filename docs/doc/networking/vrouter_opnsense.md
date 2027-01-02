@@ -2,7 +2,7 @@
 title: "OPNsense (vRouter/cortafuegos virtual)"
 description: "Despliegue virtualizado, ajustes de VirtIO, segmentación VLAN, alta disponibilidad CARP y operación de OPNsense."
 tags: ['networking', 'cybersecurity', 'vrouter']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 4 min
 category: Redes
@@ -50,7 +50,7 @@ Aplica los cambios y reinicia la VM para que tomen efecto limpio en todas las in
 1. **Asigna interfaces** desde consola (`vtnet0` = WAN, `vtnet1` = LAN) y fija la IP de gestión LAN.
 2. **Endurece el acceso**: cambia la contraseña de `root`, crea un usuario nominal, desactiva el acceso web en WAN y activa autenticación de dos factores (TOTP) en **System → Access → Servers**.
 3. **Configura WAN y LAN**: bloquea redes privadas (RFC1918) y bogons en WAN (si la WAN es pública) y define el rango DHCP/DNS (Unbound) en LAN.
-4. **Segmenta por VLAN**: crea interfaces en **Interfaces → Other Types → VLAN** sobre el trunk LAN y aplica reglas explícitas por VLAN (denegación por defecto entre segmentos).
+4. **Segmenta por VLAN**: crea interfaces en **Interfaces → Devices → VLAN** sobre el trunk LAN y aplica reglas explícitas por VLAN (denegación por defecto entre segmentos).
 5. **Revisa las reglas de firewall**: la regla *anti-lockout* evita perder acceso a la GUI en LAN; sustituye cualquier regla genérica `any any` en VLANs de servidores o IoT por reglas por puerto y destino.
 
 ## Alta disponibilidad, copias de seguridad y actualizaciones

@@ -1,7 +1,7 @@
 ---
 title: "OpenStack ya está desplegado: tres operaciones que ensayar antes de necesitarlas"
 description: "Copiar la base de datos, vaciar un nodo de cómputo y actualizar con Kolla-Ansible sin llevarte sorpresas."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 El despliegue terminó, lanzaste una instancia y respondió al ping. Unas semanas después un nodo pide memoria nueva, sale un parche y alguien pregunta si hay copia de la base de datos. Ahí empieza el trabajo de verdad.

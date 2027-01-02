@@ -2,7 +2,7 @@
 title: "Autenticación y Autorización"
 description: "Autenticación y autorización en infraestructura moderna: OAuth2, OIDC, JWT, RBAC y control de acceso sin puntos débiles."
 tags: ['cybersecurity', 'identity']
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 10 min
 category: Ciberseguridad
@@ -52,6 +52,11 @@ ldapadd -x -D cn=admin,dc=example,dc=com -W -f user.ldif
 
 Archivo user.ldif:
 ```
+# La unidad organizativa tiene que existir antes que el usuario
+dn: ou=users,dc=example,dc=com
+objectClass: organizationalUnit
+ou: users
+
 dn: uid=jdoe,ou=users,dc=example,dc=com
 objectClass: inetOrgPerson
 cn: John Doe

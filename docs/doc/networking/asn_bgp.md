@@ -2,7 +2,7 @@
 title: ASN & BGP
 tags: ['networking']
 description: Conceptos sobre Sistemas Autónomos y enrutamiento global mediante BGP.
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 16 min
 category: Redes
@@ -54,7 +54,8 @@ Un Sistema Autónomo es un conjunto de routers bajo una administración técnica
 
 | Rango | Tipo | Estado |
 |-------|------|--------|
-| 1-64511 | ASN públicos | Asignados por RIRs |
+| 1-64495 | ASN públicos (salvo 23456, AS_TRANS) | Asignados por RIRs |
+| 64496-64511 | Documentación | Solo para ejemplos |
 | 64512-65534 | ASN privados | Uso interno |
 | 65535 | Reservado | No usar |
 | 4200000000-4294967294 | ASN privados de 32 bits | Uso interno (RFC 6996) |
@@ -141,8 +142,12 @@ router bgp 65001
  neighbor 192.168.2.1 update-source Loopback0
 
 ! Anunciar redes
- network 192.168.1.0 mask 255.255.255.0
- network 203.0.113.0 mask 255.255.255.0
+ network 198.51.100.0 mask 255.255.255.0
+ neighbor 203.0.113.1 prefix-list MY-NETWORKS out
+
+! Filtro de salida: sin él, lo aprendido de otros vecinos puede salir hacia el upstream
+ip prefix-list MY-NETWORKS permit 198.51.100.0/24
+ip route 198.51.100.0 255.255.255.0 Null0
 ```
 
 ### Configuración Juniper JunOS
@@ -163,8 +168,11 @@ set protocols bgp group internal local-address 192.168.1.1
 set protocols bgp group internal neighbor 192.168.2.1
 
 # Políticas
-set policy-options policy-statement export-routes term 1 from protocol direct
+set policy-options policy-statement export-routes term 1 from route-filter 198.51.100.0/24 exact
 set policy-options policy-statement export-routes term 1 then accept
+set policy-options policy-statement export-routes term 2 then reject
+set routing-options static route 198.51.100.0/24 discard
+set protocols bgp group upstream export export-routes
 ```
 
 ### Configuración en Linux (BIRD)
@@ -172,6 +180,9 @@ set policy-options policy-statement export-routes term 1 then accept
 ```bird
 # BIRD 2 o posterior: cada canal (ipv4, ipv6) declara su import y export
 router id 192.168.1.1;
+
+# Sin el protocolo device, BIRD no conoce las interfaces y BGP no conecta
+protocol device { }
 
 # Prefijo propio que se anuncia
 protocol static {
@@ -250,8 +261,7 @@ neighbor 203.0.113.1 send-community
 
 ```cisco
 ! Lista de prefijos
-ip prefix-list MY-NETWORKS permit 192.168.0.0/16
-ip prefix-list MY-NETWORKS permit 203.0.113.0/24
+ip prefix-list MY-NETWORKS permit 198.51.100.0/24
 
 ! Aplicar
 neighbor 203.0.113.1 prefix-list MY-NETWORKS out

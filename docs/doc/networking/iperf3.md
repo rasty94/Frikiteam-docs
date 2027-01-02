@@ -3,7 +3,7 @@ title: "iperf3: medir de verdad la red de casa"
 description: "iperf3 en una red doméstica: TCP y UDP, sentido inverso y bidireccional, flujos paralelos, límites de Wi-Fi y CPU, cómo leer la salida, pruebas por VPN y cómo no dejar el servidor abierto."
 keywords: "iperf3, ancho de banda, throughput, wifi, udp, jitter, retransmisiones, cpu, vpn, red doméstica"
 tags: ['networking', 'performance', 'benchmarks']
-updated: 2026-12-27
+updated: 2027-01-02
 difficulty: beginner
 estimated_time: 15 min
 category: Redes
@@ -209,6 +209,8 @@ Si el servidor tiene que quedarse encendido, limita además quién llega (firewa
 ```bash
 iperf3 -s -B 192.168.1.10 --server-max-duration 60 --server-bitrate-limit 1G
 ```
+
+`--server-max-duration` solo existe desde iperf3 3.20: en versiones anteriores el servidor no arranca con esa opción, así que quítala.
 
 iperf3 también admite autenticación con usuario y contraseña, si se compiló con OpenSSL. El servidor necesita una clave RSA sin contraseña y un fichero de usuarios; el cliente, la clave pública:
 

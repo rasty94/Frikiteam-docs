@@ -77,11 +77,11 @@ define service {
 
 define command {
     command_name        check_https_cert
-    command_line        $USER1$/check_curl -H $ARG1$ -S --sni -C $ARG2$
+    command_line        $USER1$/check_curl -H $ARG1$ -S --sni -C $ARG2$ --continue-after-certificate
 }
 ```
 
-Los valores separados por `!` llegan al comando como `$ARG1$` y `$ARG2$`. Este vigila el certificado y avisa si le quedan menos de 14 días. Si copias ejemplos antiguos verás `check_http`; en Debian 13 su sustituto es `check_curl`.
+Los valores separados por `!` llegan al comando como `$ARG1$` y `$ARG2$`. Este comprueba que la web responde y avisa si al certificado le quedan menos de 14 días; sin `--continue-after-certificate`, con `-C` solo miraría el certificado. Si copias ejemplos antiguos verás `check_http`; en Debian 13 su sustituto es `check_curl`.
 
 Valida siempre antes de recargar:
 

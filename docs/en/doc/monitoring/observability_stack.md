@@ -3,7 +3,7 @@ title: "Complete Observability Stack"
 description: "Complete guide to implement a modern observability system with Prometheus, Grafana, Loki, Tempo, Jaeger and OpenTelemetry in Kubernetes and cloud environments"
 keywords: "observability, prometheus, grafana, loki, tempo, jaeger, opentelemetry, kubernetes, monitoring, alerting"
 tags: ['monitoring', 'observability', 'prometheus', 'grafana', 'loki']
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 81 min
 category: Monitoring
@@ -388,7 +388,7 @@ Import dashboard ID `1860` (Node Exporter Full) or create a custom one:
         "type": "singlestat",
         "targets": [
           {
-            "expr": "nginx_ingress_controller_nginx_process_connections_total{state=\"active\"}",
+            "expr": "nginx_ingress_controller_nginx_process_connections{state=\"active\"}",
             "legendFormat": "Active"
           }
         ]
@@ -476,11 +476,10 @@ app.get('/api/users', (req, res) => {
 #### Java with OpenTelemetry
 
 ```java
+import io.opentelemetry.api.GlobalOpenTelemetry;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.api.trace.Span;
-import io.opentelemetry.exporter.otlp.trace.OtlpGrpcSpanExporter;
-import io.opentelemetry.sdk.trace.SdkTracerProvider;
-import io.opentelemetry.sdk.trace.export.BatchSpanProcessor;
+import io.opentelemetry.context.Scope;
 
 public class MyService {
     private static final Tracer tracer = GlobalOpenTelemetry.getTracer("my-service");
@@ -580,6 +579,13 @@ service:
 groups:
 - name: kubernetes-apps
   rules:
+  - alert: NodeDown
+    expr: up{job="node-exporter"} == 0
+    for: 5m
+    labels:
+      severity: critical
+      team: infrastructure
+
   - alert: HighPodRestartRate
     expr: increase(kube_pod_container_status_restarts_total[15m]) > 3
     for: 10m
@@ -589,10 +595,10 @@ groups:
     annotations:
       summary: "High pod restart rate"
       description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} has restarted {{ $value }} times in the last 15 minutes."
-      runbook_url: "https://docs.frikiteam.es/doc/monitoring/troubleshooting#pod-restarts"
 
   - alert: PodNotReady
-    expr: kube_pod_status_ready{condition="false"} == 1
+    # Pods of finished Jobs are not ready, and that is normal
+    expr: kube_pod_status_ready{condition="false"} == 1 unless on(namespace, pod) kube_pod_status_phase{phase="Succeeded"} == 1
     for: 5m
     labels:
       severity: critical
@@ -709,8 +715,9 @@ receivers:
     channel: '#infra-alerts'
   email_configs:
   - to: 'infra@frikiteam.es'
-    subject: 'Infrastructure Alert: {{ .GroupLabels.alertname }}'
-    body: '{{ .CommonAnnotations.description }}'
+    headers:
+      Subject: 'Infrastructure Alert: {{ .GroupLabels.alertname }}'
+    text: '{{ .CommonAnnotations.description }}'
 
 - name: 'backend-team'
   slack_configs:
@@ -724,7 +731,7 @@ inhibit_rules:
   - source_matchers:
       - alertname = NodeDown
     target_matchers:
-      - alertname =~ "PodNotReady|HighMemoryUsage|HighCPUUsage"
+      - alertname =~ "HighMemoryUsage|HighCPUUsage"
     equal: ['instance']
 ```
 
@@ -774,7 +781,7 @@ spec:
         "targets": [
           {
             "expr": "ceph_osd_stat_bytes_used / ceph_osd_stat_bytes",
-            "legendFormat": "{{osd}}"
+            "legendFormat": "{{ceph_daemon}}"
           }
         ]
       },
@@ -783,8 +790,8 @@ spec:
         "type": "table",
         "targets": [
           {
-            "expr": "ceph_pool_bytes_used / ceph_pool_max_avail * 100",
-            "legendFormat": "{{pool}}"
+            "expr": "ceph_pool_percent_used * 100 * on(pool_id) group_left(name) ceph_pool_metadata",
+            "legendFormat": "{{name}}"
           }
         ]
       },
@@ -793,8 +800,8 @@ spec:
         "type": "graph",
         "targets": [
           {
-            "expr": "rate(ceph_pool_rd[5m]) + rate(ceph_pool_wr[5m])",
-            "legendFormat": "{{pool}}"
+            "expr": "(rate(ceph_pool_rd[5m]) + rate(ceph_pool_wr[5m])) * on(pool_id) group_left(name) ceph_pool_metadata",
+            "legendFormat": "{{name}}"
           }
         ]
       }
@@ -944,10 +951,10 @@ TraceQL is the Grafana Tempo query language, not Jaeger: these queries only work
 { status = error }
 
 # Traces by service and operation
-{ service.name = "my-service" && name = "http_request" }
+{ resource.service.name = "my-service" && name = "http_request" }
 
 # Traces with specific tags
-{ resource.service.name = "api-gateway" && span.http.status_code = "500" }
+{ resource.service.name = "api-gateway" && span.http.status_code = 500 }
 ```
 
 ## 🚀 Production Configuration
@@ -961,12 +968,6 @@ prometheus:
     replicas: 2
     retention: 90d
     retentionSize: "200GB"
-    ruleSelector:
-      matchLabels:
-        prometheus: kube-prometheus
-    serviceMonitorSelector:
-      matchLabels:
-        prometheus: kube-prometheus
     storageSpec:
       volumeClaimTemplate:
         spec:
@@ -1090,7 +1091,7 @@ kubectl port-forward -n observability svc/prometheus-kube-prometheus-prometheus 
 
 # Direct queries to Loki
 kubectl port-forward -n observability svc/loki 3100:3100
-curl "http://localhost:3100/loki/api/v1/query_range?query={namespace=\"default\"}&start=1640995200&end=1640998800&step=60"
+curl -G "http://localhost:3100/loki/api/v1/query_range" --data-urlencode 'query={namespace="default"}'
 
 # View traces in Jaeger
 kubectl port-forward -n observability svc/jaeger 16686:16686

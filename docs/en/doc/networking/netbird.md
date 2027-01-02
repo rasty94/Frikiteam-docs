@@ -2,7 +2,7 @@
 title: "NetBird: basic installation and configuration"
 description: "Basic installation and configuration of NetBird: WireGuard-based mesh VPN with zero-trust access control and self-hosting."
 tags: ['networking', 'vpn', 'wireguard', 'zero-trust']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 10 min
 category: Networking
@@ -106,6 +106,8 @@ netbird --version
 
 ```bash
 netbird up
+# With a self-hosted dashboard, pass its URL
+# netbird up --management-url https://netbird.example.com
 ```
 
 3. Check status and peers:
@@ -126,7 +128,7 @@ journalctl -u netbird -f
 
 - Basic ACLs (dashboard):
   - Create a policy that only allows traffic between the groups you actually need (e.g. `role:admin` ↔ `role:infra`).
-  - Deny by default and allow through explicit lists.
+  - Deny by default and allow through explicit lists. NetBird creates a [`Default` policy](https://docs.netbird.io/manage/access-control/manage-network-access) that allows everything between all peers: while it exists, the others restrict nothing. Check that yours work, then delete it.
 - DNS: configure per-peer or per-network DNS in the dashboard; on Linux hosts using `systemd-resolved`, make sure it is active:
 
 ```bash

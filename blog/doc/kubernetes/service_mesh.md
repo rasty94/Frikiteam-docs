@@ -1,7 +1,7 @@
 ---
 title: "¿Te hace falta un service mesh? Cómo saberlo y cuál elegir si la respuesta es sí"
 description: "Qué resuelve de verdad un mesh, en qué casos sobra y cómo decidir entre Istio, Linkerd y Cilium."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 Tienes decenas de microservicios hablando entre ellos en texto plano. Un equipo quiere mandar el 5 % del tráfico a una versión nueva, otro pregunta por qué el checkout tarda tanto y seguridad exige cifrado dentro del clúster. Alguien dice: «Pongamos un service mesh».

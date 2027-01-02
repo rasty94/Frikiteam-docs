@@ -3,7 +3,7 @@ title: "MTU/MSS Values"
 description: Typical Maximum Transmission Unit values for different media (Ethernet, PPPoE, Jumbo Frames).
 tags: ['networking', 'performance', 'troubleshooting']
 
-updated: 2027-01-01
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
@@ -152,9 +152,11 @@ iface eth0 inet static
 [Match]
 Name=eth0
 
+[Link]
+MTUBytes=9000
+
 [Network]
 Address=192.168.1.100/24
-MTUBytes=9000
 ```
 
 #### TCP MSS clamping

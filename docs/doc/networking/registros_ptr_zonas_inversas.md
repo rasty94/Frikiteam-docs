@@ -2,7 +2,7 @@
 title: Registros PTR y Zonas Inversas
 tags: ['networking']
 description: Cómo funcionan las búsquedas inversas (in-addr.arpa) y su importancia para la reputación de IP.
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 12 min
 category: Redes
@@ -116,6 +116,15 @@ $TTL 86400
 ```sql
 -- Insertar zona inversa
 INSERT INTO domains (name, type) VALUES ('1.168.192.in-addr.arpa', 'MASTER');
+
+-- Sin SOA, PowerDNS no sirve la zona (responde REFUSED)
+INSERT INTO records (domain_id, name, type, content, ttl)
+SELECT id, name, 'SOA', 'ns1.example.com hostmaster.example.com 2027010201 10800 3600 604800 3600', 86400
+FROM domains WHERE name='1.168.192.in-addr.arpa';
+
+INSERT INTO records (domain_id, name, type, content, ttl)
+SELECT id, name, 'NS', 'ns1.example.com', 86400
+FROM domains WHERE name='1.168.192.in-addr.arpa';
 
 -- Insertar registros PTR
 INSERT INTO records (domain_id, name, type, content, ttl)
@@ -242,8 +251,9 @@ nslookup
 
 for i in {1..254}; do
     ip="192.168.1.$i"
-    ptr=$(dig -x $ip +short)
-    if [ -z "$ptr" ]; then
+    if ! ptr=$(dig -x "$ip" +short); then
+        echo "ERROR: sin respuesta DNS para $ip"
+    elif [ -z "$ptr" ]; then
         echo "WARNING: No PTR for $ip"
     else
         echo "OK: $ip -> $ptr"

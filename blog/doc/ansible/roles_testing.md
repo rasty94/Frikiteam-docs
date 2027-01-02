@@ -1,7 +1,7 @@
 ---
 title: "Tu rol de Ansible funcionó una vez: cómo saber si funciona la segunda"
 description: "Un rol pequeño, un contenedor limpio y Molecule: aplicar, volver a aplicar y comprobar que el servicio responde, antes de que lo descubra un servidor de verdad."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 Lanzas el playbook contra la máquina nueva, sale todo en verde y la web responde. Das el rol por bueno. Tres semanas después lo aplicas en otro servidor y falla porque daba por instalado un paquete que en la primera máquina ya estaba de antes.
@@ -59,6 +59,12 @@ platforms:
   - name: debian13
     image: geerlingguy/docker-debian13-ansible:latest
     pre_build_image: true
+    # Sin systemd dentro, la tarea que arranca Nginx falla
+    command: ""
+    privileged: true
+    cgroupns_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
 provisioner:
   name: ansible
   env:
@@ -115,7 +121,7 @@ Mientras escribes el rol no uses `molecule test`, que borra el contenedor justo 
 
 ## Lo que el contenedor no te va a decir
 
-Un contenedor sirve para paquetes, ficheros, plantillas y usuarios, que es buena parte de lo que hace un rol. No tiene tu kernel y, tal como está montado aquí, tampoco systemd. Si tu rol toca nftables, monta discos o depende de unidades de systemd, pruébalo en una máquina virtual, porque un verde en contenedor te daría una tranquilidad falsa.
+Un contenedor sirve para paquetes, ficheros, plantillas y usuarios, que es buena parte de lo que hace un rol. No tiene tu kernel y, aunque aquí arranca systemd (a costa de ser un contenedor privilegiado), no se comporta como el de un servidor. Si tu rol toca nftables, monta discos o depende a fondo de unidades de systemd, pruébalo en una máquina virtual, porque un verde en contenedor te daría una tranquilidad falsa.
 
 Tampoco montes una matriz de seis distribuciones por si acaso. Prueba las que dices soportar. Y un rol que solo instala un paquete no necesita escenario: con `ansible-lint` vas servido.
 

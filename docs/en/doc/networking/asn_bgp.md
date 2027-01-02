@@ -2,7 +2,7 @@
 title: ASN & BGP
 tags: ['networking']
 description: Autonomous Systems, ASN ranges, BGP fundamentals, policies, security, and troubleshooting.
-updated: 2026-12-26
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
@@ -52,7 +52,8 @@ An AS is a set of routers under a common technical administration that presents 
 
 | Range | Type | Status |
 |-------|------|--------|
-| 1-64511 | Public ASN | Assigned by RIRs |
+| 1-64495 | Public ASN (except 23456, AS_TRANS) | Assigned by RIRs |
+| 64496-64511 | Documentation | Examples only |
 | 64512-65534 | Private ASN | Internal use |
 | 65535 | Reserved | Do not use |
 | 4200000000-4294967294 | 32-bit private ASN | Internal use (RFC 6996) |
@@ -139,8 +140,12 @@ router bgp 65001
  neighbor 192.168.2.1 update-source Loopback0
 
 ! Advertise networks
- network 192.168.1.0 mask 255.255.255.0
- network 203.0.113.0 mask 255.255.255.0
+ network 198.51.100.0 mask 255.255.255.0
+ neighbor 203.0.113.1 prefix-list MY-NETWORKS out
+
+! Outbound filter: without it, routes learned from other neighbors can leak to the upstream
+ip prefix-list MY-NETWORKS permit 198.51.100.0/24
+ip route 198.51.100.0 255.255.255.0 Null0
 ```
 
 ### Juniper JunOS
@@ -161,8 +166,11 @@ set protocols bgp group internal local-address 192.168.1.1
 set protocols bgp group internal neighbor 192.168.2.1
 
 # Policies
-set policy-options policy-statement export-routes term 1 from protocol direct
+set policy-options policy-statement export-routes term 1 from route-filter 198.51.100.0/24 exact
 set policy-options policy-statement export-routes term 1 then accept
+set policy-options policy-statement export-routes term 2 then reject
+set routing-options static route 198.51.100.0/24 discard
+set protocols bgp group upstream export export-routes
 ```
 
 ### Linux (BIRD)
@@ -170,6 +178,9 @@ set policy-options policy-statement export-routes term 1 then accept
 ```bird
 # BIRD 2 or later: each channel (ipv4, ipv6) declares its own import and export
 router id 192.168.1.1;
+
+# Without the device protocol BIRD does not know the interfaces and BGP cannot connect
+protocol device { }
 
 # Own prefix to announce
 protocol static {
@@ -247,8 +258,7 @@ neighbor 203.0.113.1 send-community
 ### Prefix Lists
 
 ```cisco
-ip prefix-list MY-NETWORKS permit 192.168.0.0/16
-ip prefix-list MY-NETWORKS permit 203.0.113.0/24
+ip prefix-list MY-NETWORKS permit 198.51.100.0/24
 
 neighbor 203.0.113.1 prefix-list MY-NETWORKS out
 ```

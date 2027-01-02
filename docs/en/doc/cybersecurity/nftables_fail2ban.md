@@ -3,7 +3,7 @@ title: "nftables + fail2ban — Wall and doorman"
 description: "A persistent nftables ruleset with sets and verdict maps, real fail2ban integration (systemd backend, nftables banaction), the recidive jail and custom filters."
 keywords: "nftables, fail2ban, firewall, linux, banaction, recidive, journald, sets, hardening"
 tags: ['cybersecurity', 'firewall', 'linux']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 22 min
 category: Cybersecurity
@@ -290,7 +290,7 @@ Add `counter` to the rules you want to measure; without that keyword nftables co
 
 - **`policy drop` by default**, with the `established` rule first.
 - **Validate with `nft -c` and always start with the timed safety net.** The cost is one command; the cost of skipping it is a trip to the datacenter.
-- **`backend = systemd` and `banaction = nftables-*`** on any modern install. Copy-pasting from old guides is the number one cause of decorative fail2ban.
+- **`backend = systemd` and `banaction = nftables`** on any modern install. Copy-pasting from old guides is the number one cause of decorative fail2ban.
 - **`ignoreip` with your admin network**, before touching anything else.
 - **Enable `recidive`.** That's where the return is.
 - **`fail2ban-regex` before trusting a custom filter.**

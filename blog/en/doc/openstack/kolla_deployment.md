@@ -1,7 +1,7 @@
 ---
 title: "Your first OpenStack with Kolla-Ansible: what to decide before you deploy"
 description: "A single machine, two network interfaces and the few globals.yml values you actually have to think about, on release 2026.2."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 You want your own OpenStack and you run into a dozen services, each with its own configuration. Kolla-Ansible puts them in containers and deploys them with Ansible, so the installation work shrinks a lot. What it does not do is decide for you, and the trouble you hit later usually comes from those decisions.
@@ -89,7 +89,7 @@ Horizon lives on the VIP. With no further configuration it is plain HTTP, so do 
 
 ## When it fails
 
-Each service is a container, so `docker ps -a` shows which one went down and `docker logs <name>` usually says why. If you change something in `globals.yml`, do not reinstall from scratch: apply the change with `kolla-ansible reconfigure -i ~/all-in-one`.
+Each service is a container, so `docker ps -a` shows which one went down and the files in `/var/log/kolla/<service>/` usually say why. If you change something in `globals.yml`, do not reinstall from scratch: apply the change with `kolla-ansible reconfigure -i ~/all-in-one`.
 
 And a warning for later, because it is tempting: do not enable a firewall on the node that allows only SSH, the web and the APIs. The services talk over many more ports and the cluster goes down.
 

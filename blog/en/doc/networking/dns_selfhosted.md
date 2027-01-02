@@ -1,7 +1,7 @@
 ---
 title: "Your own DNS at home: a resolver, a zone and no more hand-edited /etc/hosts"
 description: "How to run DNS for your network with Unbound and BIND, why it pays to keep them apart, and the mistakes that leave everyone without resolution."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 You move a service to another IP and half the house keeps pointing at the old one. Your laptop has a line in `/etc/hosts` you had forgotten about, the router holds another, and the NAS does its own thing. Or your ISP's DNS goes down for a while and it looks like the internet is gone, although the line is fine.
@@ -28,6 +28,8 @@ server:
     access-control: 127.0.0.0/8 allow
     access-control: 192.168.10.0/24 allow
     private-address: 192.168.0.0/16
+    private-address: 10.0.0.0/8
+    private-address: 172.16.0.0/12
     private-domain: "lab.ejemplo.org"
     # only if ejemplo.org is DNSSEC signed and your internal zone is not
     domain-insecure: "lab.ejemplo.org"

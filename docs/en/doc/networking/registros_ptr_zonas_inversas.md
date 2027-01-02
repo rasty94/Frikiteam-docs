@@ -3,7 +3,7 @@ title: "PTR Records and Reverse Zones"
 description: How reverse lookups (in-addr.arpa) work and their importance for IP reputation.
 tags: ['networking']
 
-updated: 2026-12-26
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
@@ -115,6 +115,15 @@ $TTL 86400
 ```sql
 -- Insert reverse zone
 INSERT INTO domains (name, type) VALUES ('1.168.192.in-addr.arpa', 'MASTER');
+
+-- Without a SOA, PowerDNS does not serve the zone (it answers REFUSED)
+INSERT INTO records (domain_id, name, type, content, ttl)
+SELECT id, name, 'SOA', 'ns1.example.com hostmaster.example.com 2027010201 10800 3600 604800 3600', 86400
+FROM domains WHERE name='1.168.192.in-addr.arpa';
+
+INSERT INTO records (domain_id, name, type, content, ttl)
+SELECT id, name, 'NS', 'ns1.example.com', 86400
+FROM domains WHERE name='1.168.192.in-addr.arpa';
 
 -- Insert PTR records
 INSERT INTO records (domain_id, name, type, content, ttl)
@@ -241,8 +250,9 @@ nslookup
 
 for i in {1..254}; do
     ip="192.168.1.$i"
-    ptr=$(dig -x $ip +short)
-    if [ -z "$ptr" ]; then
+    if ! ptr=$(dig -x "$ip" +short); then
+        echo "ERROR: no DNS answer for $ip"
+    elif [ -z "$ptr" ]; then
         echo "WARNING: No PTR for $ip"
     else
         echo "OK: $ip -> $ptr"

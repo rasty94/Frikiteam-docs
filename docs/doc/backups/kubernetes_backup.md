@@ -3,7 +3,7 @@ title: "Backup de Kubernetes: Velero y snapshots de etcd"
 description: "Proteger un clúster Kubernetes propio: qué copiar y qué no con GitOps, snapshots de etcd (kubeadm y k3s), Velero con MinIO, volúmenes por snapshot CSI o File System Backup, hooks de consistencia y prueba de restauración."
 keywords: "kubernetes, backup, velero, etcd, etcdctl, k3s, minio, csi, snapshot, kopia, restic, gitops, restauración"
 tags: ['kubernetes', 'backups', 'storage']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 32 min
 category: Copias de Seguridad
@@ -314,6 +314,15 @@ Cuidado con lo que no es del namespace: un Ingress con el mismo host o un Servic
 **Otro clúster.** Es la prueba que realmente valida el desastre. En un clúster limpio (una VM con k3s basta), instala Velero apuntando al **mismo bucket** pero con el BSL en solo lectura, para que la prueba no pueda borrar ni modificar backups reales:
 
 ```bash
+# Instala sin ubicación por defecto: una en lectura/escritura sobre el mismo bucket
+# dejaría al clúster de prueba borrar los backups caducados
+velero install \
+  --plugins velero/velero-plugin-for-aws:<versión> \
+  --secret-file ./credentials-velero \
+  --no-default-backup-location \
+  --use-volume-snapshots=false \
+  --use-node-agent
+
 velero backup-location create produccion-ro \
   --provider aws \
   --bucket velero-backups \

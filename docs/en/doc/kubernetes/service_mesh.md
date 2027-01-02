@@ -3,7 +3,7 @@ title: "Service Mesh on Kubernetes: Istio vs Linkerd vs Cilium"
 description: "Practical comparison of Istio, Linkerd and Cilium Service Mesh: architecture, real installation, mTLS, traffic splitting, overhead and when you do NOT need a service mesh"
 keywords: "service mesh, istio, linkerd, cilium, ebpf, kubernetes, mtls, ambient mode, ztunnel, sidecar, traffic splitting, canary"
 tags: ['kubernetes', 'service-mesh', 'ebpf']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 25 min
 category: Containers
@@ -158,6 +158,7 @@ metadata:
 cilium install \
     --set kubeProxyReplacement=true \
     --set gatewayAPI.enabled=true
+# The Gateway API CRDs must be installed first, in the version your Cilium requires
 
 # SPIRE-based mutual authentication
 cilium upgrade --reuse-values \
@@ -281,6 +282,21 @@ With `mode: "required"`, Cilium only allows the connection if both workloads hav
 ### **Istio — weighted VirtualService**
 
 ```yaml
+# Without a DestinationRule the v1 and v2 subsets do not exist and requests return 503
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: reviews
+spec:
+  host: reviews.prod.svc.cluster.local
+  subsets:
+    - name: v1
+      labels:
+        version: v1
+    - name: v2
+      labels:
+        version: v2
+---
 apiVersion: networking.istio.io/v1
 kind: VirtualService
 metadata:
@@ -334,8 +350,6 @@ metadata:
 spec:
   parentRefs:
     - name: cilium-gw
-  hostnames:
-    - "*"
   rules:
     - matches:
         - path:

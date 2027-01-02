@@ -3,7 +3,7 @@ title: "Observabilidad: Centralización de Logs con Wazuh"
 description: "Recolección de logs con Wazuh: arquitectura agente-manager-indexer, localfile y formatos soportados, decoders y reglas propias, niveles de alerta, FIM, rootcheck, grupos de agentes y retención."
 keywords: "wazuh, logs, siem, ossec.conf, localfile, decoders, reglas, wazuh-logtest, fim, syscheck, rootcheck, agent.conf, retención"
 tags: ['monitoring', 'siem', 'logs', 'cybersecurity']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 27 min
 category: Monitoreo
@@ -218,7 +218,7 @@ Por qué hace ruido si no se afina, en orden de impacto:
 1. **`realtime` sobre directorios que cambian solos.** Una caché o un directorio de logs genera eventos continuamente. `realtime` es para lo que no debería cambiar nunca sin que tú lo sepas: `/etc/ssh`, binarios, raíz web.
 2. **`check_all="yes"` incluye mtime.** Un fichero cuyo contenido no cambió pero cuya marca de tiempo sí —cosa que hace cualquier gestor de paquetes— genera alerta. Si solo importa el contenido, restringe las comprobaciones a hash y tamaño.
 3. **Ventanas de mantenimiento no declaradas.** Un `apt upgrade` sin excepción prevista produce cientos de cambios legítimos indistinguibles de una intrusión.
-4. **El límite de inotify no da error visible.** Si lo superas, FIM deja de vigilar en tiempo real **en silencio**; comprueba `sysctl fs.inotify.max_user_watches` si un directorio en `realtime` deja de reportar.
+4. **El límite de inotify solo se ve en el log del agente.** Si lo superas, FIM deja de vigilar en tiempo real los directorios que no caben y escribe el error 6700 en `ossec.log`; comprueba `sysctl fs.inotify.max_user_watches` si un directorio en `realtime` deja de reportar.
 
 Criterio de selección: vigila lo que un atacante modificaría para persistir —claves SSH, unidades de systemd, cron, binarios, configuración del servidor web— y nada más. Ver [Hardening de Linux](../cybersecurity/hardening_linux.md).
 

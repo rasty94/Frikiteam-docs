@@ -3,7 +3,7 @@ title: "Plantillas cloud-init en Proxmox — VMs listas en segundos"
 description: "Crear una plantilla de VM en Proxmox VE a partir de la imagen cloud de Debian 13: unidad cloudinit, usuario, claves SSH e IP con qm set, clones enlazados y completos, snippets cicustom, ampliar disco, qemu-guest-agent y el salto a OpenTofu."
 keywords: "proxmox, cloud-init, plantilla, template, qm, debian 13, trixie, cicustom, snippets, qemu-guest-agent, clon enlazado, opentofu"
 tags: ['proxmox', 'virtualization', 'automation']
-updated: 2026-11-25
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 23 min
 category: Virtualización
@@ -247,7 +247,7 @@ El `systemctl start` está ahí porque, según la wiki de Proxmox, el servicio p
 Si necesitas un user-data entero propio, no lo escribas desde cero: parte del generado.
 
 ```bash
-qm cloudinit dump 9000 user > /var/lib/vz/snippets/user-web.yaml
+qm cloudinit dump 123 user > /var/lib/vz/snippets/user-web.yaml
 # edítalo y añade lo que necesites
 qm set 123 --cicustom "user=local:snippets/user-web.yaml,vendor=local:snippets/vendor-qga.yaml"
 ```

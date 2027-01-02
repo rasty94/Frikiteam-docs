@@ -3,7 +3,7 @@ title: "Plausible Analytics Self-Hosted"
 description: "Complete guide to deploying self-hosted Plausible Analytics: a lightweight, privacy-friendly alternative to Google Analytics"
 keywords: "analytics, plausible, privacy, gdpr, self-hosted, docker"
 tags: ['monitoring', 'compliance']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 15 min
 category: Monitoring
@@ -17,7 +17,7 @@ contributors: ["@rasty94"]
 # Plausible Analytics Self-Hosted
 
 **Created**: 2026-01-25  
-**Last updated**: 2026-12-26
+**Last updated**: 2027-01-02
 
 ## 🎯 Introduction
 
@@ -59,6 +59,8 @@ services:
       - plausible-event-data:/var/lib/clickhouse
       - ./clickhouse/clickhouse-config.xml:/etc/clickhouse-server/config.d/logging.xml:ro
       - ./clickhouse/clickhouse-user-config.xml:/etc/clickhouse-server/users.d/logging.xml:ro
+    environment:
+      - CLICKHOUSE_SKIP_USER_SETUP=1
     ulimits:
       nofile:
         soft: 262144
@@ -144,12 +146,7 @@ docker compose up -d
 
 ### 3. Create the first user
 
-Go to `http://localhost:8000/register` and create your account. Then set `DISABLE_REGISTRATION=true` and restart:
-
-```bash
-docker compose down
-docker compose up -d
-```
+Go to `http://localhost:8000/register` and create your account. With `DISABLE_REGISTRATION=true` the first one can still be created, so do it before publishing the proxy.
 
 ## 🌐 Integrating with MkDocs Material
 

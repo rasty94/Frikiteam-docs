@@ -3,7 +3,7 @@ title: "React in production — build, deployment and operations"
 description: "What a React build produces and how it gets served: client-side route fallback, environment variables at build time and at runtime, multi-stage Docker image, cache and security headers, CI pipeline and keeping the bundle size under control."
 keywords: "react, spa, production build, nginx try_files, traefik, docker multi-stage, cache-control, csp, bundle size, ci/cd, deployment"
 tags: ['programming', 'docker', 'ci-cd', 'performance']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 20 min
 category: Development
@@ -141,7 +141,7 @@ If you need a single artifact for every environment, the configuration is inject
 
 ```sh
 # docker-entrypoint.d/10-config.sh — the official nginx image
-# runs the scripts in that directory before starting
+# runs the scripts in that directory before starting, only if they are executable (chmod +x)
 set -eu
 cat > /usr/share/nginx/html/config.js <<EOF
 window.APP_CONFIG = { apiUrl: "${API_URL}", env: "${APP_ENV}" };

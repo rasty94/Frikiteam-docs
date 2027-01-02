@@ -1,7 +1,7 @@
 ---
 title: "Your Ansible role worked once: how to know it works the second time"
 description: "A small role, a clean container and Molecule: apply, apply again and check the service answers, before a real server finds out for you."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 You run the playbook against the new machine, everything comes out green and the website answers. You call the role done. Three weeks later you apply it to another server and it fails, because it assumed a package that the first machine already had.
@@ -59,6 +59,12 @@ platforms:
   - name: debian13
     image: geerlingguy/docker-debian13-ansible:latest
     pre_build_image: true
+    # Without systemd inside, the task that starts Nginx fails
+    command: ""
+    privileged: true
+    cgroupns_mode: host
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
 provisioner:
   name: ansible
   env:
@@ -115,7 +121,7 @@ While you are writing the role, don't use `molecule test`, which deletes the con
 
 ## What the container won't tell you
 
-A container works for packages, files, templates and users, which is a good part of what a role does. It does not have your kernel and, set up like this, no systemd either. If your role touches nftables, mounts disks or depends on systemd units, test it on a virtual machine, because a green run in a container would give you false peace of mind.
+A container works for packages, files, templates and users, which is a good part of what a role does. It does not have your kernel and, although systemd does start here (at the price of a privileged container), it does not behave like the one on a server. If your role touches nftables, mounts disks or depends heavily on systemd units, test it on a virtual machine, because a green run in a container would give you false peace of mind.
 
 Don't build a matrix of six distributions just in case, either. Test the ones you claim to support. And a role that only installs a package needs no scenario: `ansible-lint` is enough.
 

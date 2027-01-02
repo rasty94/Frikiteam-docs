@@ -3,7 +3,7 @@ title: "Reserved IP Ranges"
 description: Private (RFC 1918), documentation and reserved address blocks (CG-NAT, Loopback).
 tags: ['networking']
 
-updated: 2026-12-26
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
@@ -181,6 +181,12 @@ ISP Network:
 ! Configure interface with a private IP
 interface GigabitEthernet0/0
  ip address 192.168.1.1 255.255.255.0
+ ip nat inside
+ no shutdown
+
+! Internet-facing interface
+interface GigabitEthernet0/1
+ ip nat outside
  no shutdown
 
 ! Configure NAT for Internet access
@@ -238,6 +244,7 @@ Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses ("8.8.8.8
 # Linux - Create VLANs
 ip link add link eth0 name eth0.10 type vlan id 10
 ip addr add 192.168.10.1/24 dev eth0.10
+ip link set eth0.10 up
 
 # Firewall rules
 iptables -A FORWARD -s 192.168.1.0/24 -d 192.168.2.0/24 -j DROP

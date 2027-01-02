@@ -3,7 +3,7 @@ title: "VyOS (vRouter orientado a automatización)"
 description: "VyOS como router virtual en un homelab o laboratorio: despliegue, configuración base con NAT y firewall, BGP/OSPF, commit/rollback y gestión de la configuración como código."
 keywords: "vyos, vrouter, bgp, ospf, nat, firewall, commit, rollback, ansible, gitops, homelab"
 tags: ['networking', 'vrouter', 'automation']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: advanced
 estimated_time: 16 min
 category: Redes
@@ -150,10 +150,12 @@ set firewall ipv4 input filter rule 10 action 'accept'
 set firewall ipv4 input filter rule 10 inbound-interface name 'eth1'
 set firewall ipv4 input filter rule 10 protocol 'tcp'
 set firewall ipv4 input filter rule 10 destination port '22'
+set firewall ipv4 input filter rule 50 action 'accept'
+set firewall ipv4 input filter rule 50 source address 127.0.0.0/8
 commit
 ```
 
-Las dos primeras líneas aceptan las conexiones ya establecidas, para que no se pierdan las respuestas a lo que el router inicia (DNS, actualizaciones); el resto permite SSH solo desde la LAN y descarta lo demás. **No lo apliques por SSH sin `commit-confirm`**.
+Las dos primeras líneas aceptan las conexiones ya establecidas, para que no se pierdan las respuestas a lo que el router inicia (DNS, actualizaciones); la regla 50 acepta lo que el router se envía a sí mismo, y el resto permite SSH solo desde la LAN y descarta lo demás. Si el router da DHCP o DNS a la LAN, añade una regla para cada uno. **No lo apliques por SSH sin `commit-confirm`**.
 
 Para el tráfico que cruza el router (LAN a Internet, LAN a LAN) se usa la cadena `forward`. En 1.3 la misma idea se expresaba con conjuntos de reglas con nombre aplicados a la interfaz, y también existe el modelo por zonas (`set firewall zone`) que la lista de configuración base recomienda: asignas interfaces a zonas y escribes qué pasa entre cada par. Para un homelab, dos zonas (interna y externa) bastan.
 

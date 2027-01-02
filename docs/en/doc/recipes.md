@@ -2,7 +2,7 @@
 title: "Quick Recipes"
 description: "Quick Linux, Docker, networking, and Kubernetes administration recipes ready to copy and use day to day."
 tags: ['documentation', 'linux', 'docker', 'kubernetes']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 5 min
 category: General
@@ -36,6 +36,7 @@ ansible all -m ping
 ### Clean up unused containers and images
 
 ```bash
+# Also removes stopped containers and every image that no container uses
 docker system prune -a
 ```
 

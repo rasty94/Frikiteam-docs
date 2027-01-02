@@ -3,7 +3,7 @@ title: "Common Port Tables"
 description: List of standard TCP/UDP ports and associated services (e.g. 22 SSH, 443 HTTPS, 53 DNS).
 tags: ['networking']
 
-updated: 2026-12-26
+updated: 2027-01-02
 last_reviewed: 2026-12-26
 difficulty: intermediate
 category: Networking
@@ -219,7 +219,7 @@ nmap -p 1-1000 example.com
 lsof -i :80
 
 # View port-to-service mapping
-cat /etc/services | grep -E "^[0-9]"
+grep -Ev '^(#|$)' /etc/services
 ```
 
 ### Verification Scripts
@@ -253,10 +253,10 @@ nmap --top-ports 100 example.com
 nmap -sV -p 1-1000 example.com
 
 # UDP scan
-nmap -sU -p 53,67,68,123 example.com
+sudo nmap -sU -p 53,67,68,123 example.com
 
 # Firewall detection
-nmap -sA example.com
+sudo nmap -sA example.com
 ```
 
 ## Security Considerations

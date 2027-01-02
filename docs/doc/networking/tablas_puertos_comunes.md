@@ -2,7 +2,7 @@
 title: Tablas de Puertos Comunes
 tags: ['networking']
 description: Lista de puertos TCP/UDP estándar y servicios asociados (ej. 22 SSH, 443 HTTPS, 53 DNS).
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 9 min
 category: Redes
@@ -220,7 +220,7 @@ nmap -p 1-1000 example.com
 lsof -i :80
 
 # Lista local de puertos y nombres de servicio
-cat /etc/services | grep -E "^[0-9]"
+grep -Ev '^(#|$)' /etc/services
 ```
 
 ### Scripts de Verificación
@@ -254,10 +254,10 @@ nmap --top-ports 100 example.com
 nmap -sV -p 1-1000 example.com
 
 # Escaneo UDP
-nmap -sU -p 53,67,68,123 example.com
+sudo nmap -sU -p 53,67,68,123 example.com
 
 # Detección de firewall
-nmap -sA example.com
+sudo nmap -sA example.com
 ```
 
 ## Consideraciones de Seguridad

@@ -26,7 +26,7 @@ Pon a prueba tus conocimientos con estos desafíos prácticos:
 # Dockerfile
 FROM nginx:alpine
 COPY index.html /usr/share/nginx/html/index.html
-EXPOSE 8080
+EXPOSE 80
 ```
 
 ### ☸️ Reto Kubernetes

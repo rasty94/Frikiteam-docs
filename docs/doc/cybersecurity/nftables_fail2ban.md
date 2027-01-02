@@ -3,7 +3,7 @@ title: "nftables + fail2ban — Muralla y portero"
 description: "Ruleset nftables persistente con sets y verdict maps, integración real con fail2ban (backend systemd, banaction nftables), jail recidive y filtros propios."
 keywords: "nftables, fail2ban, firewall, linux, banaction, recidive, journald, sets, hardening"
 tags: ['cybersecurity', 'firewall', 'linux']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 22 min
 category: Ciberseguridad
@@ -290,7 +290,7 @@ Añade `counter` a las reglas que quieras medir; sin esa palabra clave nftables 
 
 - **`policy drop` por defecto**, y la regla de `established` la primera.
 - **Valida con `nft -c` y arranca siempre con la red de seguridad temporizada.** El coste es un comando; el de no hacerlo es un desplazamiento al datacenter.
-- **`backend = systemd` y `banaction = nftables-*`** en cualquier instalación moderna. Copia y pega de guías antiguas es la causa número uno de fail2ban decorativo.
+- **`backend = systemd` y `banaction = nftables`** en cualquier instalación moderna. Copia y pega de guías antiguas es la causa número uno de fail2ban decorativo.
 - **`ignoreip` con tu red de administración**, antes de tocar nada más.
 - **Activa `recidive`.** Es donde está el retorno.
 - **`fail2ban-regex` antes de confiar en un filtro propio.**

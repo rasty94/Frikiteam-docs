@@ -3,7 +3,7 @@ title: "Operaciones día 2 en OpenStack: mantenimiento y gestión en producción
 tags: ['openstack', 'monitoring', 'backups']
 description: "Operación diaria de un clúster OpenStack en producción: actualizaciones, copias de seguridad, monitorización, planificación de capacidad y respuesta a incidentes."
 keywords: OpenStack, Day-2, operations, maintenance, upgrades, backups, monitoring, capacity planning, production, ops
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 41 min
 category: Cloud Computing
@@ -42,8 +42,9 @@ openstack network agent list
 openstack volume service list
 
 # Revisar logs de errores
-docker logs --since 24h nova_compute | grep -i error
-docker logs --since 24h neutron_openvswitch_agent | grep -i error
+# En Kolla van a ficheros, no a stdout: docker logs suele salir vacío
+grep -i error /var/log/kolla/nova/nova-compute.log | tail -n 50
+grep -i error /var/log/kolla/neutron/neutron-openvswitch-agent.log | tail -n 50
 ```
 
 ### Tareas Semanales
@@ -171,20 +172,22 @@ openstack server create --flavor m1.small --image cirros test-upgrade
 ### Rollback Strategy
 
 ```bash
-# Si el upgrade falla:
+# Si el upgrade falla: Kolla-Ansible no documenta downgrades y la base de datos ya
+# está migrada. Se vuelve a la versión anterior con la copia hecha antes de subir
 
-# 1. Detener servicios nuevos
+# 1. Detener los servicios
 kolla-ansible -i /etc/kolla/multinode stop --yes-i-really-really-mean-it
 
-# 2. Restaurar imágenes anteriores
-# Editar /etc/kolla/globals.yml:
-# openstack_release: "<release anterior>"  # Kolla-Ansible no documenta downgrades: la vía fiable es restaurar el backup de BD
+# 2. Reinstalar el Kolla-Ansible anterior y recuperar globals.yml, inventario y passwords.yml
+pip install --upgrade git+https://opendev.org/openstack/kolla-ansible@stable/<release anterior>
+kolla-ansible install-deps
 
-# 3. Reconfigure con versión anterior
-kolla-ansible -i /etc/kolla/multinode reconfigure
+# 3. Restaurar la base de datos ANTES de arrancar los servicios antiguos
+# Ver sección de Backups (Mariabackup)
 
-# 4. Restaurar DB si es necesario
-# Ver sección de Backups
+# 4. Desplegar la versión anterior
+kolla-ansible -i /etc/kolla/multinode pull
+kolla-ansible -i /etc/kolla/multinode deploy
 
 # 5. Verificar funcionamiento
 openstack server list
@@ -226,7 +229,7 @@ DB_PASSWORD=$(awk '/^database_password:/ {print $2}' /etc/kolla/passwords.yml)
 # Backup de cada base de datos
 for db in keystone placement glance nova nova_api nova_cell0 neutron cinder heat; do
   echo "Backing up $db..."
-  docker exec mariadb mysqldump \
+  docker exec mariadb mariadb-dump \
     -uroot -p"$DB_PASSWORD" \
     --single-transaction \
     --routines \
@@ -235,7 +238,7 @@ for db in keystone placement glance nova nova_api nova_cell0 neutron cinder heat
 done
 
 # Backup completo (alternativa)
-docker exec mariadb mysqldump \
+docker exec mariadb mariadb-dump \
   -uroot -p"$DB_PASSWORD" \
   --all-databases \
   --single-transaction \
@@ -265,7 +268,7 @@ DB_PASSWORD=$(awk '/^database_password:/ {print $2}' /etc/kolla/passwords.yml)
 kolla-ansible -i /etc/kolla/multinode stop --tags keystone --yes-i-really-really-mean-it
 
 # Restaurar
-zcat $BACKUP_FILE | docker exec -i mariadb mysql -uroot -p"$DB_PASSWORD" $DB_NAME
+zcat $BACKUP_FILE | docker exec -i mariadb mariadb -uroot -p"$DB_PASSWORD" $DB_NAME
 
 # Reiniciar servicios
 kolla-ansible -i /etc/kolla/multinode deploy --tags keystone
@@ -281,8 +284,11 @@ openstack user list
 rbd snap create images/<image-name>@backup-$(date +%Y%m%d)
 rbd snap create volumes/<volume-name>@backup-$(date +%Y%m%d)
 
-# Export incremental (más eficiente)
-rbd export-diff images/<image-name> /backups/ceph/image-diff-$(date +%Y%m%d).diff
+# Primera vez: copia completa fuera del clúster
+rbd export images/<image-name>@backup-$(date +%Y%m%d) /backups/ceph/image-$(date +%Y%m%d).raw
+
+# Después, solo los cambios desde el snapshot anterior
+rbd export-diff --from-snap backup-<fecha-anterior> images/<image-name>@backup-$(date +%Y%m%d) /backups/ceph/image-diff-$(date +%Y%m%d).diff
 
 # Automatizar con cron
 0 2 * * * /usr/local/bin/backup-ceph-pools.sh
@@ -486,7 +492,7 @@ openstack security group rule list default
 ```ini
 # Keystone emite notificaciones CADF propias; en /etc/kolla/config/keystone/keystone.conf:
 [oslo_messaging_notifications]
-driver = messagingv2
+driver = log
 ```
 
 ```bash
@@ -519,10 +525,10 @@ kolla-ansible -i /etc/kolla/multinode reconfigure --tags keystone
         reboot_timeout: 300
       when: reboot_required.stat.exists
 
-# Ejecutar en rolling fashion (un nodo a la vez)
+# Ejecutar en rolling fashion (un nodo a la vez). El playbook reinicia el nodo:
+# vacíalo ANTES (ver "Drenar Compute Node")
 ansible-playbook -i inventory patch-openstack.yml --limit compute01
-# Esperar a que vuelva y migrar VMs
-# Repetir para cada compute
+# Esperar a que vuelva, rehabilitar el servicio y repetir para cada compute
 ```
 
 ## 🚨 Incident Response
@@ -544,7 +550,7 @@ ansible-playbook -i inventory patch-openstack.yml --limit compute01
 
 3. **Diagnóstico** (10-20 min)
    - `docker ps -a` - Ver contenedores down
-   - `docker logs <servicio>` - Identificar causa raíz
+   - `tail /var/log/kolla/<servicio>/*.log` - Identificar causa raíz
    - `ceph -s` si es storage issue
 
 4. **Mitigación** (20-40 min)
@@ -571,10 +577,11 @@ ansible-playbook -i inventory patch-openstack.yml --limit compute01
 [DEFAULT]
 notification_format = cadf
 [oslo_messaging_notifications]
-driver = messagingv2
+driver = log
 
 # Ver auditoría
-# En OpenSearch Dashboards, filtrar por "audit" tag
+# Con driver = log los eventos van al log de Keystone:
+# grep 'identity\.' /var/log/kolla/keystone/*.log
 
 # Ejemplo de eventos a auditar:
 # - Creación/eliminación de usuarios

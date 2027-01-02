@@ -297,13 +297,14 @@ Es el caso que justifica todo esto. En este modelo, LineageOS 24.0 monta `userda
 
 `fastboot -w` formatea en f2fs, y con ese formato el sistema no monta `/data`. Desde la shell del recovery:
 
+!!! danger "Borra todo lo que hay en el móvil"
+    Estos dos comandos destruyen `/data` entero, sin preguntar. Y después no crees nada dentro antes del primer arranque: crear `/data/misc` a mano choca con el cifrado por ficheros y el arranque falla con `set_policy_failed:/data/misc`.
+
 ```bash
 mke2fs -t ext4 -F -b 4096 /dev/block/by-name/metadata
 mke2fs -t ext4 -F -b 4096 -O encrypt,quota,verity /dev/block/bootdevice/by-name/userdata
 ```
 
-!!! danger "Borra todo lo que hay en el móvil"
-    Estos dos comandos destruyen `/data` entero, sin preguntar. Y después no crees nada dentro antes del primer arranque: crear `/data/misc` a mano choca con el cifrado por ficheros y el arranque falla con `set_policy_failed:/data/misc`.
 
 ### Instalar un zip
 

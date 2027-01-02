@@ -1,7 +1,7 @@
 ---
 title: "Do you need a service mesh? How to tell, and which one to pick if you do"
 description: "What a mesh really solves, when it is overkill and how to choose between Istio, Linkerd and Cilium."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 You have dozens of microservices talking to each other in plaintext. One team wants to send 5% of traffic to a new version, another asks why checkout takes so long and security demands encryption inside the cluster. Someone says: "Let's add a service mesh."

@@ -2,7 +2,7 @@
 title: DNSSEC
 tags: ['networking', 'cybersecurity', 'encryption']
 description: Introducción a la firma criptográfica de zonas DNS para evitar envenenamiento de caché.
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 12 min
 category: Redes
@@ -180,10 +180,11 @@ Si no necesitas evitar la enumeración de la zona, [quédate con NSEC](https://w
 ### Proceso de Rotación KSK
 
 1. **Generar nueva KSK**
-2. **Crear nuevo DS record**
-3. **Publicar DS en zona padre**
-4. **Esperar propagación DS (2 días)**
-5. **Remover antigua KSK**
+2. **Añadirla a la zona, firmar el DNSKEY y esperar su TTL**
+3. **Crear nuevo DS record**
+4. **Sustituir el DS en la zona padre**
+5. **Esperar a que caduque el TTL del DS antiguo**
+6. **Remover antigua KSK**
 
 ### Automatización
 
@@ -196,13 +197,15 @@ Con `dnssec-policy`, BIND hace la rotación según los `lifetime` de la polític
 #### Verificación Básica
 ```bash
 # Verificar firma de zona
-dnssec-verify example.com.signed
+# BIND guarda la zona firmada en formato raw; -z porque la política default usa una sola clave
+sudo rndc sync example.com
+dnssec-verify -z -I raw -o example.com /var/lib/bind/db.example.com.signed
 
 # Probar resolución DNSSEC
 dig @127.0.0.1 example.com A +dnssec
 
 # Ver estado de validación
-drill -D example.com
+delv example.com
 ```
 
 #### Scripts de Monitoreo

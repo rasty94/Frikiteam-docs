@@ -1,7 +1,7 @@
 ---
 title: "Connect OpenStack to Ceph without ending up copying whole disks"
 description: "Pools, cephx users and the files Kolla-Ansible expects for an external Ceph, with the check that tells you whether instances are really cloned."
-updated: 2026-12-26
+updated: 2027-01-02
 ---
 
 You have OpenStack deployed with Kolla-Ansible and a separate Ceph cluster, and you want images, volumes and instance disks to live in Ceph. The point of joining them is that a new instance doesn't copy the image: it creates a clone that points to it and only stores what changes.
@@ -37,10 +37,11 @@ Look at `profile rbd-read-only pool=images` on the `cinder` user. Nova will use 
 
 ## On Kolla: put each file where it looks for it
 
-With an external Ceph, Kolla neither installs nor manages it: it only needs to know it exists and to have the configuration and keys. Three lines in `globals.yml` are enough, because the user and pool names above are its defaults:
+With an external Ceph, Kolla neither installs nor manages it: it only needs to know it exists and to have the configuration and keys. A few lines in `globals.yml` are enough, because the user and pool names above are its defaults (Cinder is enabled separately, as it ships disabled):
 
 ```yaml
 # /etc/kolla/globals.yml
+enable_cinder: "yes"
 glance_backend_ceph: "yes"
 cinder_backend_ceph: "yes"
 nova_backend_ceph: "yes"

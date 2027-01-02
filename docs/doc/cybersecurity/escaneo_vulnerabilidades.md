@@ -2,7 +2,7 @@
 title: "Escaneo de Vulnerabilidades"
 description: "Escaneo de vulnerabilidades en imágenes Docker, contenedores y dependencias con Trivy, Clair y Snyk integrados en CI/CD."
 tags: ['cybersecurity', 'vulnerability-scanning']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 5 min
 category: Ciberseguridad
@@ -74,6 +74,8 @@ jobs:
         with:
           scan-type: 'fs'
           scan-ref: '.'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'   # sin exit-code el paso termina bien aunque encuentre vulnerabilidades
 ```
 
 ### Clair
@@ -127,18 +129,21 @@ snyk monitor
 
 echo "Escaneando vulnerabilidades..."
 
+failed=0
+
 # Trivy en imágenes
 for image in $(docker images --format "{{.Repository}}:{{.Tag}}" | grep -v '<none>'); do
   echo "Escaneando $image"
-  trivy image "$image" --exit-code 1 --no-progress
+  trivy image "$image" --exit-code 1 --no-progress || failed=1
 done
 
 # Snyk en dependencias
 if [ -f "package.json" ]; then
-  snyk test --severity-threshold=high
+  snyk test --severity-threshold=high || failed=1
 fi
 
 echo "Escaneo completado"
+exit "$failed"
 ```
 
 ## Referencias

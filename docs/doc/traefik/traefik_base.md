@@ -2,7 +2,7 @@
 title: "Traefik"
 description: "Proxy inverso dinámico con descubrimiento automático de servicios, TLS y middlewares"
 tags: ['networking', 'containers']
-updated: 2026-12-26
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 18 min
 category: Redes
@@ -142,7 +142,7 @@ networks:
 No hay `ports:`. El contenedor no publica nada al host: solo Traefik lo alcanza, por la red `proxy`.
 
 !!! tip "Cuando el contenedor expone varios puertos"
-    Traefik no puede adivinar cuál usar y falla. Indícalo:
+    Traefik usa el puerto expuesto con el número más bajo, que puede no ser el de la aplicación. Indícalo:
     `traefik.http.services.whoami.loadbalancer.server.port=8080`
 
 ## HTTPS automático con Let's Encrypt
@@ -163,7 +163,7 @@ command:
 `acme.json` guarda las claves privadas. Debe persistir en volumen y tener permisos `600`; si no, Traefik descarta el resolver ACME.
 
 ```bash
-touch letsencrypt/acme.json && chmod 600 letsencrypt/acme.json
+mkdir -p letsencrypt && touch letsencrypt/acme.json && chmod 600 letsencrypt/acme.json
 ```
 
 ### Desafío DNS-01 (wildcards)
