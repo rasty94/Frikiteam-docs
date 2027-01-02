@@ -2,6 +2,11 @@
 
 Registro de tareas completadas y logs de progreso, archivados desde `TODO.md` para mantener ese archivo centrado en lo pendiente.
 
+## 02/01/2027 — Vuelta atrás automática: scripts corregidos
+
+- `vuelta_atras_automatica.md` y `port_knocking.md` (ES y EN): con el disco lleno se podía guardar una foto cortada como buena, un `tar` truncado vaciaba la configuración de SSH y de firewalld, y repetir el ciclo a mitad de un cambio guardaba el estado malo.
+- Probado en contenedores con systemd como PID 1 (Ubuntu 26.04.1 y Rocky Linux 10.3, arm64): romper y esperar, cancelar, disco lleno, fotos dañadas, cambio de puerto y unidad de rescate. Sin probar: SELinux en `Enforcing`, arranque real de la máquina y VPS.
+
 ## 01/01/2027 — Fallos de gravedad media y baja, y ejemplos validados
 
 - Corregidos en ES y EN (y en `blog/` donde se repetían) los ejemplos con fallos de seguridad, backups, Ceph, Kubernetes, HAProxy, Argo CD e IA. Los que más podían dañar: vuelta atrás del cortafuegos, «último recurso» de RBD, `Match Address` en SSH, IPv6 abierto y la auto-remediación con LLM.

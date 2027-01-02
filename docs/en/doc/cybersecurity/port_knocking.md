@@ -3,7 +3,7 @@ title: "Invisible SSH with port knocking and SPA (knockd and fwknop)"
 description: "Close SSH to the whole Internet and open it only to whoever knocks right: nftables, port knocking with knockd and SPA with fwknop. Tested on Ubuntu 26.04."
 keywords: "port knocking, knockd, fwknop, spa, single packet authorization, nftables, ssh, ssh port, ssh.socket, ubuntu, hardening"
 tags: ['cybersecurity', 'firewall', 'hardening']
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 33 min
 category: Cybersecurity
@@ -30,7 +30,7 @@ Security first: if you can, do not expose SSH at all. I will always recommend pu
 !!! note "Where this was tested"
     Everything here was tested on 13 December 2026 on a VPS running **Ubuntu 26.04.1** (OpenSSH 10.2p1, nftables 1.1.6, knockd 0.8, fwknop 2.6.11), with a Mac as the client. The machine was an instance from [SOAX](https://airetech.es/cloud/publica/computacion/), the cloud provider I trust. The same day I also set it up on Rocky Linux 10.3, which has [its own page](port_knocking_rhel.md). The IPs in the examples are documentation addresses (`203.0.113.10` the server, `198.51.100.7` your home).
 
-    On 1 January 2027 I changed the rules rollback so that a failure while saving them cannot leave the server without a firewall. That part has been tested in a container (nftables 1.1.3), not on the VPS.
+    The rules rollback changed on 1 and 2 January 2027, so that a failure while saving them cannot leave the server without a firewall. Both current snippets were tested on 2 January 2027 in Docker containers with systemd as PID 1 (Ubuntu 26.04.1 with systemd 259 and nftables 1.1.6, and Rocky Linux 10.3 with systemd 257 and nftables 1.1.5, without firewalld), not on the VPS and not across a real boot.
 
 Steps 1 to 4 are the Ubuntu ones; what changes on Rocky Linux and the rest of RHEL is on [its own page](port_knocking_rhel.md). None of this replaces the basics in [SSH Security](../linux/ssh_security.md): keys, no passwords and no `root`. It is one more layer, not the only one.
 
@@ -73,7 +73,9 @@ Everything below changes SSH or the firewall on a machine you can only reach ove
 
 ```bash
 # Before the change: snapshot of the good state and a rollback timer
-sudo sh -c '{ echo "flush ruleset"; nft list ruleset; } > /root/ruleset-bueno.nft.tmp &&
+sudo sh -c '! systemctl is-active -q vuelta-atras.timer &&
+  r=$(nft list ruleset) &&
+  printf "flush ruleset\n%s\n" "$r" > /root/ruleset-bueno.nft.tmp &&
   nft -c -f /root/ruleset-bueno.nft.tmp &&
   mv /root/ruleset-bueno.nft.tmp /root/ruleset-bueno.nft' &&
 sudo systemd-run --unit=vuelta-atras --on-active=5min --timer-property=AccuracySec=1s \
@@ -326,7 +328,9 @@ table inet filtro {
 Arm the rollback and load the rules:
 
 ```bash
-sudo sh -c '{ echo "flush ruleset"; nft list ruleset; } > /root/ruleset-bueno.nft.tmp &&
+sudo sh -c '! systemctl is-active -q vuelta-atras.timer &&
+  r=$(nft list ruleset) &&
+  printf "flush ruleset\n%s\n" "$r" > /root/ruleset-bueno.nft.tmp &&
   nft -c -f /root/ruleset-bueno.nft.tmp &&
   mv /root/ruleset-bueno.nft.tmp /root/ruleset-bueno.nft' &&
 sudo systemd-run --unit=vuelta-atras --on-active=5min --timer-property=AccuracySec=1s \

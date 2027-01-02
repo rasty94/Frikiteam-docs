@@ -3,7 +3,7 @@ title: "Vuelta atrás automática: cambiar el firewall o SSH sin quedarte fuera"
 description: "Un temporizador de systemd que deshace un cambio de firewall o de SSH si no lo cancelas a tiempo. Probado en Ubuntu 26.04 y Rocky Linux 10."
 keywords: "systemd-run, vuelta atrás, rollback, temporizador, timer, AccuracySec, OnBootSec, nftables, firewalld, ssh, quedarse fuera, acceso remoto, restorecon, selinux"
 tags: ['linux', 'systemd', 'firewall', 'hardening']
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 25 min
 category: Linux
@@ -28,7 +28,10 @@ Lo que hago es dejarle a systemd un encargo antes de cada cambio: «dentro de 5 
 !!! note "Dónde se ha probado"
     Todo lo que hay aquí se ha probado el 13/12/2026 en un VPS con **Ubuntu 26.04.1** (systemd 259, nftables 1.1.6) y en otro con **Rocky Linux 10.3** (systemd 257, firewalld 2.4.3, nftables 1.1.5, SELinux en `Enforcing`). Las dos máquinas eran instancias de [SOAX](https://airetech.es/cloud/publica/computacion/), mi proveedor cloud de confianza. Las IPs de los ejemplos son de documentación (`203.0.113.10` el servidor, `198.51.100.7` tu casa).
 
-    El 01/01/2027 cambié los scripts que guardan y restauran para que un fallo al guardar las reglas no deje el servidor sin cortafuegos. La versión nueva está probada en un contenedor (nftables 1.1.3, con `systemctl` simulado), no en esos dos VPS. Los tiempos que cuento más abajo son de la versión anterior.
+    Los scripts que guardan y restauran cambiaron el 01/01/2027 y el 02/01/2027, para que un fallo al guardar o una foto dañada no dejen el servidor sin cortafuegos ni sin la configuración de SSH. La versión actual se probó el 02/01/2027 en contenedores Docker con systemd como PID 1, no en esos dos VPS: **Ubuntu 26.04.1** (systemd 259, nftables 1.1.6, OpenSSH 10.2p1) y **Rocky Linux 10.3** (systemd 257, firewalld 2.4.3, nftables 1.1.5, OpenSSH 9.9p1). Con reglas que olvidaban SSH, se volvió a entrar desde otro contenedor a los 302-303 s de armar los 5 minutos. La unit de rescate, reiniciando el contenedor (no la máquina), saltó en los dos a los 5 minutos y entonces se pudo entrar. No cubre SELinux en `Enforcing`, un arranque real de la máquina ni un VPS. Los tiempos que cuento más abajo son del 13/12/2026, con la versión anterior.
+
+!!! warning "Si ya tenías estos scripts"
+    Los anteriores al 02/01/2027 tienen fallos que pueden dejarte sin acceso. Vuelve a instalar `guardar-estado` y `restaurar-estado` y ejecuta `guardar-estado` una vez: los nuevos no leen los ficheros `.tar` de las fotos antiguas.
 
 ## 📋 Tabla de Contenidos
 
@@ -71,7 +74,9 @@ Si lo único que vas a tocar son las reglas de nftables, basta con esto:
 
 ```bash
 # Antes del cambio: foto del estado bueno y temporizador de vuelta atrás
-sudo sh -c '{ echo "flush ruleset"; nft list ruleset; } > /root/ruleset-bueno.nft.tmp &&
+sudo sh -c '! systemctl is-active -q vuelta-atras.timer &&
+  r=$(nft list ruleset) &&
+  printf "flush ruleset\n%s\n" "$r" > /root/ruleset-bueno.nft.tmp &&
   nft -c -f /root/ruleset-bueno.nft.tmp &&
   mv /root/ruleset-bueno.nft.tmp /root/ruleset-bueno.nft' &&
 sudo systemd-run --unit=vuelta-atras --on-active=5min --timer-property=AccuracySec=1s \
@@ -90,7 +95,8 @@ Cada pieza tiene su motivo:
 - **`--on-active=5min`**: cuenta desde que lo armas. Cinco minutos dan para probar con calma desde otra terminal sin que la espera, si te has quedado fuera, se haga eterna.
 - **`--timer-property=AccuracySec=1s`**: que salte cuando toca y no hasta un minuto después. Lo explico en la sección siguiente.
 - **`flush ruleset` dentro del fichero**: lo que escribe `nft list ruleset` no empieza vaciando las reglas, así que cargarlo encima de las malas las sumaría. Con el vaciado dentro del fichero, `nft -f` lo hace todo en una sola transacción: si la carga falla, se quedan las reglas que había, nunca un cortafuegos vacío.
-- **`sudo sh -c` y `&&`**: en `sudo nft list ruleset > /root/...`, la redirección la hace tu usuario, no root, y falla. Aquí la foto la escribe root, y el temporizador solo se arma si se guardó y `nft -c` la da por buena.
+- **`sudo sh -c` y `&&`**: en `sudo nft list ruleset > /root/...`, la redirección la hace tu usuario, no root, y falla. Aquí la foto la escribe root, y el temporizador solo se arma si se guardó y `nft -c` la da por buena. Las reglas pasan antes por una variable: con el disco lleno, `nft list ruleset` deja el fichero cortado y termina sin error, y el corte puede caer donde `nft -c` lo da por bueno; `printf` sí falla.
+- **`! systemctl is-active`**: si ya hay una vuelta atrás armada, no se toca nada. Repetir el bloque a mitad del cambio guardaría como bueno el estado malo.
 - **Sin firewalld**: esta versión es para reglas gestionadas con `nft`. Con firewalld, usa los scripts de Rocky Linux de más abajo.
 
 Para ver si sigue armado y cuánto le queda, `systemctl list-timers vuelta-atras.timer`.
@@ -143,21 +149,30 @@ La ruta completa no es manía: en Rocky Linux y el resto de RHEL, el `secure_pat
 #!/bin/sh
 # Guarda el estado actual (SSH y nftables) como "último estado bueno".
 set -eu
+# Con la vuelta atrás armada no se rehace la foto: sería la del cambio a medias
+if systemctl is-active -q vuelta-atras.timer; then echo "vuelta atrás armada: cancélala antes de guardar" >&2; exit 1; fi
 B=/root/estado-bueno
-tar -C /etc/ssh/sshd_config.d -cf "$B/sshd.d.tar.tmp" .
-{ echo 'flush ruleset'; nft list ruleset; } > "$B/ruleset.nft.tmp"
+tar -C /etc/ssh/sshd_config.d -czf "$B/sshd.d.tar.gz.tmp" .
+# En una variable: con el disco lleno, nft deja el fichero a medias sin dar error; printf sí lo da
+R=$(nft list ruleset)
+printf 'flush ruleset\n%s\n' "$R" > "$B/ruleset.nft.tmp"
 nft -c -f "$B/ruleset.nft.tmp"
+: > "$B/services.tmp"
+for s in knockd fwknop-server; do
+  if systemctl is-active -q "$s"; then echo "$s" >> "$B/services.tmp"; fi
+done
 # Solo ahora se pisa la foto anterior
-mv "$B/sshd.d.tar.tmp" "$B/sshd.d.tar"
+mv "$B/sshd.d.tar.gz.tmp" "$B/sshd.d.tar.gz"
 mv "$B/ruleset.nft.tmp" "$B/ruleset.nft"
-for s in knockd fwknop-server; do systemctl is-active -q "$s" && echo "$s" ; done > "$B/services" || true
+mv "$B/services.tmp" "$B/services"
 logger -t vuelta-atras "foto guardada"
 ```
 
 - **`set -eu`**: si algo falla al guardar, el script se para y no da por buena una foto que no se ha hecho.
 - **`.tmp` y `mv` al final**: si guardar falla a medias, la foto anterior sigue entera. Por eso el ciclo encadena `guardar-estado &&`: sin foto nueva, no se arma nada ni se toca nada.
+- **El `tar` comprimido (`-z`)**: al restaurar se comprueba con `tar -tzf` antes de borrar nada. Sin comprimir, un `tar` cortado puede pasar esa comprobación y dejar el directorio vacío; con gzip, falla.
 - **Los drop-ins de SSH**: en `/etc/ssh/sshd_config.d` está el fichero del puerto. Se guarda el directorio entero.
-- **`nft list ruleset`**: las reglas cargadas en ese momento, no `/etc/nftables.conf`. Lo que te protege es lo que está en vivo.
+- **`nft list ruleset`**: las reglas cargadas en ese momento, no `/etc/nftables.conf`. Lo que te protege es lo que está en vivo. Van a una variable antes que al fichero porque `nft` no avisa si el disco está lleno. Si convives con reglas de `iptables-nft` (las de Docker, por ejemplo), `nft -c` puede rechazar la foto con `unsupported xtables compat expression`: entonces no se arma nada.
 - **Los servicios**: qué demonios estaban activos. Aquí son los de port knocking; cambia la lista por los tuyos.
 
 `/usr/local/sbin/restaurar-estado`:
@@ -167,13 +182,15 @@ logger -t vuelta-atras "foto guardada"
 # Vuelve al último estado bueno guardado por guardar-estado. Lo lanza un temporizador de systemd.
 set -u
 B=/root/estado-bueno
+# Sin foto no se toca nada: restaurar a ciegas pararía servicios
+[ -f "$B/services" ] || { logger -t vuelta-atras "no hay foto: no se restaura nada"; exit 1; }
 logger -t vuelta-atras "restaurando el último estado bueno"
 # 1. Firewall: primero, para no quedarse fuera aunque falle lo demás.
 nft -f "$B/ruleset.nft"
 # 2. SSH: los drop-ins de entonces, y el socket regenerado con su puerto.
-if tar -tf "$B/sshd.d.tar" >/dev/null; then
+if tar -tzf "$B/sshd.d.tar.gz" >/dev/null; then
   find /etc/ssh/sshd_config.d -mindepth 1 -delete
-  tar -C /etc/ssh/sshd_config.d -xf "$B/sshd.d.tar"
+  tar -C /etc/ssh/sshd_config.d -xzf "$B/sshd.d.tar.gz"
 fi
 systemctl daemon-reload
 systemctl restart ssh.socket
@@ -202,18 +219,33 @@ En Rocky hay tres cosas más: firewalld guarda su configuración en `/etc/firewa
 #!/bin/sh
 # Guarda el estado actual (SSH, firewall, servicios) como "último estado bueno".
 set -eu
+# Con la vuelta atrás armada no se rehace la foto: sería la del cambio a medias
+if systemctl is-active -q vuelta-atras.timer; then echo "vuelta atrás armada: cancélala antes de guardar" >&2; exit 1; fi
 B=/root/estado-bueno
-tar -C /etc -cf "$B/etc.tar.tmp" ssh/sshd_config.d firewalld sysconfig/nftables.conf 2>/dev/null || tar -C /etc -cf "$B/etc.tar.tmp" ssh/sshd_config.d
-{ echo 'flush ruleset'; nft list ruleset; } > "$B/ruleset.nft.tmp"
-mv "$B/etc.tar.tmp" "$B/etc.tar"
+# Solo lo que exista: firewalld y nftables pueden no estar instalados todavía
+set -- ssh/sshd_config.d
+for f in firewalld sysconfig/nftables.conf; do
+  if [ -e "/etc/$f" ]; then set -- "$@" "$f"; fi
+done
+tar -C /etc -czf "$B/etc.tar.gz.tmp" "$@"
+# En una variable: con el disco lleno, nft deja el fichero a medias sin dar error; printf sí lo da
+R=$(nft list ruleset)
+printf 'flush ruleset\n%s\n' "$R" > "$B/ruleset.nft.tmp"
+# Con firewalld en marcha, nft -c rechaza su tabla (es suya): solo se comprueba sin él
+systemctl is-active -q firewalld || nft -c -f "$B/ruleset.nft.tmp"
+: > "$B/services.tmp"
+for s in firewalld nftables knockd fwknopd; do
+  if systemctl is-active -q "$s"; then echo "$s" >> "$B/services.tmp"; fi
+done
+# Solo ahora se pisa la foto anterior
+mv "$B/etc.tar.gz.tmp" "$B/etc.tar.gz"
 mv "$B/ruleset.nft.tmp" "$B/ruleset.nft"
-: > "$B/services"
-for s in firewalld nftables knockd fwknopd; do systemctl is-active -q "$s" && echo "$s" >> "$B/services"; done
+mv "$B/services.tmp" "$B/services"
 logger -t vuelta-atras "foto guardada"
 ```
 
-- **Un solo `tar` desde `/etc`** con SSH, firewalld y la configuración de nftables. Si todavía no has instalado firewalld, el primer `tar` falla porque no encuentra sus ficheros y el segundo guarda solo SSH. Así el mismo script vale antes y después de instalarlo.
-- **`: > "$B/services"`** vacía la lista antes de rellenarla, y la lista incluye ahora los propios firewalls: si firewalld no estaba activo en la foto, restaurar también es pararlo.
+- **Un solo `tar` desde `/etc`** con SSH y, si existen, firewalld y la configuración de nftables. El bucle mira antes qué hay, así que el mismo script vale antes y después de instalar firewalld. Si `tar` falla (disco lleno, por ejemplo), el script se para y la foto anterior sigue entera.
+- **`services.tmp`**: la lista se escribe aparte y sustituye a la anterior solo si todo ha ido bien. Incluye ahora los propios firewalls: si firewalld no estaba activo en la foto, restaurar también es pararlo.
 
 `/usr/local/sbin/restaurar-estado`:
 
@@ -222,13 +254,15 @@ logger -t vuelta-atras "foto guardada"
 # Vuelve al último estado bueno guardado por guardar-estado. Lo lanza un temporizador de systemd.
 set -u
 B=/root/estado-bueno
+# Sin foto no se toca nada: restaurar a ciegas pararía servicios
+[ -f "$B/services" ] || { logger -t vuelta-atras "no hay foto: no se restaura nada"; exit 1; }
 logger -t vuelta-atras "restaurando el último estado bueno"
 # 1. Firewall primero: la foto de reglas, cargada a mano, para no depender de que arranque ningún servicio.
 nft -f "$B/ruleset.nft" || { grep -qx firewalld "$B/services" && nft flush ruleset; }
 # 2. Ficheros: SSH, firewalld y nftables tal como estaban.
-if tar -tf "$B/etc.tar" >/dev/null; then
+if tar -tzf "$B/etc.tar.gz" >/dev/null; then
   rm -rf /etc/ssh/sshd_config.d/* /etc/firewalld
-  tar -C /etc -xf "$B/etc.tar"
+  tar -C /etc -xzf "$B/etc.tar.gz"
 fi
 restorecon -R /etc/ssh/sshd_config.d /etc/firewalld 2>/dev/null
 systemctl restart sshd
@@ -240,7 +274,7 @@ logger -t vuelta-atras "restaurado"
 ```
 
 - **Firewall primero, a mano**, por lo mismo que en Ubuntu. Aquí, además, hace de puente: cuando firewalld se reinicia en el paso 3, vuelve a escribir sus reglas a partir de los ficheros ya restaurados.
-- **`|| { ... flush ruleset; }`**: la tabla de firewalld puede no dejarse cargar a mano. Solo en ese caso, y solo si firewalld estaba activo en la foto, se vacían las reglas: el paso 3 las reconstruye al reiniciarlo.
+- **`|| { ... flush ruleset; }`**: la tabla de firewalld puede no dejarse cargar a mano. Solo en ese caso, y solo si firewalld estaba activo en la foto, se vacían las reglas: el paso 3 las reconstruye al reiniciarlo. Por eso, si firewalld está en marcha al restaurar, las tablas de nftables que hayas creado tú aparte no vuelven.
 - **`rm -rf /etc/firewalld`** antes de extraer: si la foto se hizo sin firewalld, el directorio no vuelve; si se hizo con él, vuelve tal cual estaba, sin restos del cambio.
 - **`restorecon`**: los ficheros que crea `tar` no tienen por qué llevar el contexto que espera la política de SELinux. `restorecon -R` se lo devuelve para que `sshd` y firewalld puedan leerlos en `Enforcing`. El `2>/dev/null` es para cuando `/etc/firewalld` no existe.
 - **`systemctl restart sshd`**: aquí no hay socket ni generador.

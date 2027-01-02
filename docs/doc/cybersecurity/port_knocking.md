@@ -3,7 +3,7 @@ title: "SSH invisible con port knocking y SPA (knockd y fwknop)"
 description: "Cierra SSH a todo internet y ábrelo solo a quien llama bien: nftables, port knocking con knockd y SPA con fwknop. Probado en Ubuntu 26.04."
 keywords: "port knocking, knockd, fwknop, spa, single packet authorization, nftables, ssh, puerto ssh, ssh.socket, ubuntu, hardening"
 tags: ['cybersecurity', 'firewall', 'hardening']
-updated: 2027-01-01
+updated: 2027-01-02
 difficulty: intermediate
 estimated_time: 33 min
 category: Ciberseguridad
@@ -30,7 +30,7 @@ Seguridad ante todo: si puedes, no expongas SSH. Siempre voy a recomendar meter 
 !!! note "Dónde se ha probado"
     Todo lo que hay aquí se ha probado el 13/12/2026 en un VPS con **Ubuntu 26.04.1** (OpenSSH 10.2p1, nftables 1.1.6, knockd 0.8, fwknop 2.6.11), con un Mac como cliente. La máquina era una instancia de [SOAX](https://airetech.es/cloud/publica/computacion/), mi proveedor cloud de confianza. El mismo día lo monté también en Rocky Linux 10.3, que tiene [su propia página](port_knocking_rhel.md). Las IPs de los ejemplos son de documentación (`203.0.113.10` el servidor, `198.51.100.7` tu casa).
 
-    El 01/01/2027 cambié la vuelta atrás de las reglas para que un fallo al guardar las reglas no deje el servidor sin cortafuegos. Esa parte está probada en un contenedor (nftables 1.1.3), no en el VPS.
+    La vuelta atrás de las reglas cambió el 01/01/2027 y el 02/01/2027, para que un fallo al guardarlas no deje el servidor sin cortafuegos. Los dos fragmentos actuales se probaron el 02/01/2027 en contenedores Docker con systemd como PID 1 (Ubuntu 26.04.1 con systemd 259 y nftables 1.1.6, y Rocky Linux 10.3 con systemd 257 y nftables 1.1.5, sin firewalld), no en el VPS ni en un arranque real.
 
 Los pasos 1 a 4 son los de Ubuntu; lo que cambia en Rocky Linux y el resto de RHEL está en [su propia página](port_knocking_rhel.md). Nada de esto sustituye a lo básico de [Seguridad SSH](../linux/ssh_security.md): claves, sin contraseña y sin `root`. Es una capa más, no la única.
 
@@ -73,7 +73,9 @@ Todo lo que sigue cambia SSH o el firewall de una máquina a la que solo llegas 
 
 ```bash
 # Antes del cambio: foto del estado bueno y temporizador de vuelta atrás
-sudo sh -c '{ echo "flush ruleset"; nft list ruleset; } > /root/ruleset-bueno.nft.tmp &&
+sudo sh -c '! systemctl is-active -q vuelta-atras.timer &&
+  r=$(nft list ruleset) &&
+  printf "flush ruleset\n%s\n" "$r" > /root/ruleset-bueno.nft.tmp &&
   nft -c -f /root/ruleset-bueno.nft.tmp &&
   mv /root/ruleset-bueno.nft.tmp /root/ruleset-bueno.nft' &&
 sudo systemd-run --unit=vuelta-atras --on-active=5min --timer-property=AccuracySec=1s \
@@ -326,7 +328,9 @@ table inet filtro {
 Arma la vuelta atrás y carga las reglas:
 
 ```bash
-sudo sh -c '{ echo "flush ruleset"; nft list ruleset; } > /root/ruleset-bueno.nft.tmp &&
+sudo sh -c '! systemctl is-active -q vuelta-atras.timer &&
+  r=$(nft list ruleset) &&
+  printf "flush ruleset\n%s\n" "$r" > /root/ruleset-bueno.nft.tmp &&
   nft -c -f /root/ruleset-bueno.nft.tmp &&
   mv /root/ruleset-bueno.nft.tmp /root/ruleset-bueno.nft' &&
 sudo systemd-run --unit=vuelta-atras --on-active=5min --timer-property=AccuracySec=1s \
