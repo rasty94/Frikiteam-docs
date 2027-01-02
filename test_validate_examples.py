@@ -96,8 +96,10 @@ def links():
     assert code == 0 and 'Rotos: 0' in out and 'timeout): 3' in out, out
     code, out = run({**empty, 'total': 1, 'error_map': {'a.md': [entry(404)]}})
     assert code == 1 and 'Rotos: 1' in out, out
-    code, out = run({**empty, 'total': 1, 'error_map': {'a.md': [entry(None)]}})
-    assert code == 1 and 'Rotos: 0' in out and 'red): 1' in out, out
+    # Sin respuesta: solo cuenta como fallo si el dominio no existe.
+    for url, want, title in (('https://x.invalid/', 1, 'no existe: 1'), ('https://localhost/', 0, 'timeout): 1')):
+        code, out = run({**empty, 'total': 1, 'error_map': {'a.md': [{**entry(None), 'url': url}]}})
+        assert code == want and title in out, out
 
 
 if __name__ == '__main__':

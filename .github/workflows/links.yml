@@ -29,4 +29,5 @@ jobs:
           fail: false
           failIfEmpty: false  # lo comprueba link_summary.py: el de la acción solo entiende Markdown
           jobSummary: false
-      - run: python3 scripts/link_summary.py lychee.json >> "$GITHUB_STEP_SUMMARY"
+      - run: python3 scripts/link_summary.py lychee.json | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash  # con pipefail: sin él, tee taparía el fallo
