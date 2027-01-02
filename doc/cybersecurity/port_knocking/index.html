@@ -10594,7 +10594,7 @@
 <div class="admonition note">
 <p class="admonition-title">Dónde se ha probado</p>
 <p>Todo lo que hay aquí se ha probado el 13/12/2026 en un VPS con <strong>Ubuntu 26.04.1</strong> (OpenSSH 10.2p1, nftables 1.1.6, knockd 0.8, fwknop 2.6.11), con un Mac como cliente. La máquina era una instancia de <a href="https://airetech.es/cloud/publica/computacion/">SOAX</a>, mi proveedor cloud de confianza. El mismo día lo monté también en Rocky Linux 10.3, que tiene <a href="../port_knocking_rhel/">su propia página</a>. Las IPs de los ejemplos son de documentación (<code>203.0.113.10</code> el servidor, <code>198.51.100.7</code> tu casa).</p>
-<p>El 01/01/2027 cambié la vuelta atrás de las reglas para que un fallo al guardar las reglas no deje el servidor sin cortafuegos. Esa parte está probada en un contenedor (nftables 1.1.3), no en el VPS.</p>
+<p>La vuelta atrás de las reglas cambió el 01/01/2027 y el 02/01/2027, para que un fallo al guardarlas no deje el servidor sin cortafuegos. Los dos fragmentos actuales se probaron el 02/01/2027 en contenedores Docker con systemd como PID 1 (Ubuntu 26.04.1 con systemd 259 y nftables 1.1.6, y Rocky Linux 10.3 con systemd 257 y nftables 1.1.5, sin firewalld), no en el VPS ni en un arranque real.</p>
 </div>
 <p>Los pasos 1 a 4 son los de Ubuntu; lo que cambia en Rocky Linux y el resto de RHEL está en <a href="../port_knocking_rhel/">su propia página</a>. Nada de esto sustituye a lo básico de <a href="../../linux/ssh_security/">Seguridad SSH</a>: claves, sin contraseña y sin <code>root</code>. Es una capa más, no la única.</p>
 <h2 id="tabla-de-contenidos">📋 Tabla de Contenidos<a class="headerlink" href="#tabla-de-contenidos" title="Permanent link">&para;</a></h2>
@@ -10671,7 +10671,9 @@
 <li><strong>Programa la vuelta atrás antes del cambio.</strong> Guarda el estado bueno y deja a systemd el encargo de restaurarlo en 5 minutos:</li>
 </ol>
 <div class="highlight"><pre><span></span><code><span class="c1"># Antes del cambio: foto del estado bueno y temporizador de vuelta atrás</span>
-sudo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{ echo "flush ruleset"; nft list ruleset; } &gt; /root/ruleset-bueno.nft.tmp &amp;&amp;</span>
+sudo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'! systemctl is-active -q vuelta-atras.timer &amp;&amp;</span>
+<span class="s1">  r=$(nft list ruleset) &amp;&amp;</span>
+<span class="s1">  printf "flush ruleset\n%s\n" "$r" &gt; /root/ruleset-bueno.nft.tmp &amp;&amp;</span>
 <span class="s1">  nft -c -f /root/ruleset-bueno.nft.tmp &amp;&amp;</span>
 <span class="s1">  mv /root/ruleset-bueno.nft.tmp /root/ruleset-bueno.nft'</span><span class="w"> </span><span class="o">&amp;&amp;</span>
 sudo<span class="w"> </span>systemd-run<span class="w"> </span>--unit<span class="o">=</span>vuelta-atras<span class="w"> </span>--on-active<span class="o">=</span>5min<span class="w"> </span>--timer-property<span class="o">=</span><span class="nv">AccuracySec</span><span class="o">=</span>1s<span class="w"> </span><span class="se">\</span>
@@ -10855,7 +10857,9 @@ table inet filtro {
 }
 </code></pre></div>
 <p>Arma la vuelta atrás y carga las reglas:</p>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'{ echo "flush ruleset"; nft list ruleset; } &gt; /root/ruleset-bueno.nft.tmp &amp;&amp;</span>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'! systemctl is-active -q vuelta-atras.timer &amp;&amp;</span>
+<span class="s1">  r=$(nft list ruleset) &amp;&amp;</span>
+<span class="s1">  printf "flush ruleset\n%s\n" "$r" &gt; /root/ruleset-bueno.nft.tmp &amp;&amp;</span>
 <span class="s1">  nft -c -f /root/ruleset-bueno.nft.tmp &amp;&amp;</span>
 <span class="s1">  mv /root/ruleset-bueno.nft.tmp /root/ruleset-bueno.nft'</span><span class="w"> </span><span class="o">&amp;&amp;</span>
 sudo<span class="w"> </span>systemd-run<span class="w"> </span>--unit<span class="o">=</span>vuelta-atras<span class="w"> </span>--on-active<span class="o">=</span>5min<span class="w"> </span>--timer-property<span class="o">=</span><span class="nv">AccuracySec</span><span class="o">=</span>1s<span class="w"> </span><span class="se">\</span>
