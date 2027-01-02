@@ -10829,7 +10829,7 @@ netstat<span class="w"> </span>-tulpn<span class="w"> </span><span class="p">|</
 </code></pre></div>
 <p><strong>Solutions</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># 1. Restart Keystone</span>
-docker<span class="w"> </span>restart<span class="w"> </span>keystone
+docker<span class="w"> </span>restart<span class="w"> </span>keystone_api<span class="w"> </span>keystone_httpd
 
 <span class="c1"># 2. If the container does not exist</span>
 kolla-ansible<span class="w"> </span>deploy<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>--tags<span class="w"> </span>keystone
@@ -10863,7 +10863,7 @@ grep<span class="w"> </span>keystone_admin_password<span class="w"> </span>/etc/
 
 <span class="c1"># 3. Last resort: reset the admin password.</span>
 <span class="c1"># Careful: bootstrap CHANGES the password. Use keystone_admin_password from passwords.yml</span>
-docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>keystone<span class="w"> </span>keystone-manage<span class="w"> </span>bootstrap<span class="w"> </span>--bootstrap-password<span class="w"> </span><span class="s1">'&lt;keystone_admin_password&gt;'</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>keystone_api<span class="w"> </span>keystone-manage<span class="w"> </span>bootstrap<span class="w"> </span>--bootstrap-password<span class="w"> </span><span class="s1">'&lt;keystone_admin_password&gt;'</span>
 </code></pre></div>
 <h3 id="error-endpointnotfound-publicurl-endpoint-not-found">Error: "EndpointNotFound: publicURL endpoint not found"<a class="headerlink" href="#error-endpointnotfound-publicurl-endpoint-not-found" title="Permanent link">&para;</a></h3>
 <p><strong>Symptom</strong>:
@@ -11138,7 +11138,8 @@ sudo<span class="w"> </span>lvs
 <span class="c1"># Check free space</span>
 sudo<span class="w"> </span>vgs<span class="w"> </span>cinder-volumes
 
-<span class="c1"># Extend the VG if needed</span>
+<span class="c1"># Extend the VG if needed. /dev/sdb must be an empty disk: check with lsblk -f</span>
+lsblk<span class="w"> </span>-f<span class="w"> </span>/dev/sdb
 sudo<span class="w"> </span>vgextend<span class="w"> </span>cinder-volumes<span class="w"> </span>/dev/sdb
 </code></pre></div>
 <h3 id="issue-volume-stuck-in-attaching">Issue: Volume stuck in "attaching"<a class="headerlink" href="#issue-volume-stuck-in-attaching" title="Permanent link">&para;</a></h3>
@@ -11210,7 +11211,6 @@ md5sum<span class="w"> </span>/tmp/test-from-ceph.img
 </code></pre></div>
 <p><strong>Solutions</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Re-upload the image</span>
-openstack<span class="w"> </span>image<span class="w"> </span>delete<span class="w"> </span>&lt;image-id&gt;
 openstack<span class="w"> </span>image<span class="w"> </span>create<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--file<span class="w"> </span>/path/to/image.qcow2<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--disk-format<span class="w"> </span>qcow2<span class="w"> </span><span class="se">\</span>
@@ -11219,6 +11219,9 @@ openstack<span class="w"> </span>image<span class="w"> </span>create<span class=
 <span class="w">  </span>--property<span class="w"> </span><span class="nv">hw_disk_bus</span><span class="o">=</span>scsi<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--property<span class="w"> </span><span class="nv">hw_scsi_model</span><span class="o">=</span>virtio-scsi<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>new-image-name
+
+<span class="c1"># Delete the old one only once the new one is active</span>
+openstack<span class="w"> </span>image<span class="w"> </span>delete<span class="w"> </span>&lt;image-id&gt;
 </code></pre></div>
 <h2 id="heat-issues-orchestration">🔥 Heat Issues (Orchestration)<a class="headerlink" href="#heat-issues-orchestration" title="Permanent link">&para;</a></h2>
 <h3 id="error-resource-create-failed">Error: "Resource CREATE failed"<a class="headerlink" href="#error-resource-create-failed" title="Permanent link">&para;</a></h3>
@@ -11242,7 +11245,11 @@ openstack<span class="w"> </span>stack<span class="w"> </span>template<span clas
 <span class="c1"># Validate the syntax</span>
 openstack<span class="w"> </span>orchestration<span class="w"> </span>template<span class="w"> </span>validate<span class="w"> </span>-t<span class="w"> </span>/tmp/template.yaml
 
-<span class="c1"># Recreate the stack</span>
+<span class="c1"># First, update the stack with the fixed template</span>
+openstack<span class="w"> </span>stack<span class="w"> </span>update<span class="w"> </span>-t<span class="w"> </span>/tmp/template-fixed.yaml<span class="w"> </span>&lt;stack-name&gt;
+
+<span class="c1"># Recreating it destroys ALL its resources, volumes and data included</span>
+<span class="c1"># Back up first: openstack stack resource list &lt;stack-name&gt;</span>
 openstack<span class="w"> </span>stack<span class="w"> </span>delete<span class="w"> </span>&lt;stack-name&gt;
 openstack<span class="w"> </span>stack<span class="w"> </span>create<span class="w"> </span>-t<span class="w"> </span>/tmp/template-fixed.yaml<span class="w"> </span>new-stack
 </code></pre></div>

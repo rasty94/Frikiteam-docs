@@ -10761,6 +10761,7 @@
 <h3 id="haproxy-advanced-configuration"><strong>HAProxy - Advanced Configuration</strong><a class="headerlink" href="#haproxy-advanced-configuration" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>global
     maxconn 100000
+    stats socket /var/run/haproxy.sock mode 600
     tune.ssl.default-dh-param 2048
     ssl-default-bind-options ssl-min-ver TLSv1.2
     ssl-default-bind-ciphersuites TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384
@@ -10890,8 +10891,8 @@ backend api-backend
 <span class="w">        </span><span class="c1"># Health check endpoint</span>
 <span class="w">        </span><span class="kn">location</span><span class="w"> </span><span class="s">/health</span><span class="w"> </span><span class="p">{</span>
 <span class="w">            </span><span class="kn">access_log</span><span class="w"> </span><span class="no">off</span><span class="p">;</span>
+<span class="w">            </span><span class="kn">default_type</span><span class="w"> </span><span class="s">text/plain</span><span class="p">;</span>
 <span class="w">            </span><span class="kn">return</span><span class="w"> </span><span class="mi">200</span><span class="w"> </span><span class="s">"healthy\n"</span><span class="p">;</span>
-<span class="w">            </span><span class="kn">add_header</span><span class="w"> </span><span class="s">Content-Type</span><span class="w"> </span><span class="s">text/plain</span><span class="p">;</span>
 <span class="w">        </span><span class="p">}</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
@@ -10947,6 +10948,7 @@ backend api-backend
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.webapp.entrypoints=websecure"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.webapp.tls.certresolver=letsencrypt"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.services.webapp.loadbalancer.server.port=80"</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.middlewares.rate-limit.ratelimit.average=50"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.middlewares.rate-limit.ratelimit.burst=100"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.webapp.middlewares=rate-limit@docker"</span>
 
@@ -10958,7 +10960,7 @@ backend api-backend
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.api.entrypoints=websecure"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.api.tls.certresolver=letsencrypt"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.services.api.loadbalancer.server.port=8080"</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.middlewares.api-auth.basicauth.users=test:$$apr1$$H6uskkkW$$IgX/RqlwG2"</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.middlewares.api-auth.basicauth.users=test:$$apr1$$H6uskkkW$$IgXLP6ewTrSuBkTrqE8wj/"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.api.middlewares=api-auth@docker"</span>
 </code></pre></div>
 <p><strong>Configuration with Kubernetes IngressRoute:</strong>
@@ -11068,13 +11070,14 @@ curl<span class="w"> </span>http://localhost/nginx_status
 <span class="nt">command</span><span class="p">:</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"--api.dashboard=true"</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"--metrics.prometheus=true"</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"--entrypoints.metrics.address=:8082"</span>
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"--metrics.prometheus.entrypoint=metrics"</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="c1"># View dynamic configuration (requires exposing the API; do not publish it without authentication)</span>
 curl<span class="w"> </span>http://localhost:8080/api/http/routers
 
 <span class="c1"># Prometheus metrics</span>
-curl<span class="w"> </span>http://localhost:8080/metrics
+curl<span class="w"> </span>http://localhost:8082/metrics
 </code></pre></div>
 <h2 id="conclusion">🎯 Conclusion<a class="headerlink" href="#conclusion" title="Permanent link">&para;</a></h2>
 <p><strong>Choose HAProxy if:</strong>

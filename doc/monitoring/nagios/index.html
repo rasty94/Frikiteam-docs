@@ -10646,13 +10646,13 @@
 
 <span class="na">define command {</span>
 <span class="w">    </span><span class="na">command_name        check_https_cert</span>
-<span class="w">    </span><span class="na">command_line        $USER1$/check_curl -H $ARG1$ -S --sni -C $ARG2$</span>
+<span class="w">    </span><span class="na">command_line        $USER1$/check_curl -H $ARG1$ -S --sni -C $ARG2$ --continue-after-certificate</span>
 <span class="na">}</span>
 </code></pre></div>
 <ul>
 <li><code>$USER1$</code> es la ruta de los plugins, definida en <code>/etc/nagios4/resource.cfg</code>.</li>
 <li><code>$ARG1$</code>, <code>$ARG2$</code>… son los valores separados por <code>!</code> en <code>check_command</code>.</li>
-<li>El ejemplo comprueba que la web responde por HTTPS y avisa si el certificado caduca en menos de 14 días.</li>
+<li>El ejemplo comprueba que la web responde por HTTPS y avisa si el certificado caduca en menos de 14 días. Sin <code>--continue-after-certificate</code>, con <code>-C</code> solo se mira el certificado y un error 500 sale como OK.</li>
 </ul>
 <p>Antes de recargar, <strong>valida siempre</strong>:</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>nagios4<span class="w"> </span>-v<span class="w"> </span>/etc/nagios4/nagios.cfg

@@ -10821,6 +10821,7 @@ linkerd<span class="w"> </span>check
 cilium<span class="w"> </span>install<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--set<span class="w"> </span><span class="nv">kubeProxyReplacement</span><span class="o">=</span><span class="nb">true</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--set<span class="w"> </span>gatewayAPI.enabled<span class="o">=</span><span class="nb">true</span>
+<span class="c1"># Antes tienen que estar instalados los CRDs de Gateway API, en la versión que pida tu Cilium</span>
 
 <span class="c1"># Mutual authentication basada en SPIRE</span>
 cilium<span class="w"> </span>upgrade<span class="w"> </span>--reuse-values<span class="w"> </span><span class="se">\</span>
@@ -10925,7 +10926,22 @@ cilium<span class="w"> </span>hubble<span class="w"> </span><span class="nb">ena
 <p>Con <code>mode: "required"</code>, Cilium solo permite la conexión si ambos workloads se han autenticado mutuamente vía SPIRE.</p>
 <h2 id="canary-y-traffic-splitting">🔀 Canary y traffic splitting<a class="headerlink" href="#canary-y-traffic-splitting" title="Permanent link">&para;</a></h2>
 <h3 id="istio-virtualservice-con-pesos"><strong>Istio — VirtualService con pesos</strong><a class="headerlink" href="#istio-virtualservice-con-pesos" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">networking.istio.io/v1</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Sin DestinationRule los subsets v1 y v2 no existen y las peticiones dan 503</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">networking.istio.io/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DestinationRule</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">reviews</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">reviews.prod.svc.cluster.local</span>
+<span class="w">  </span><span class="nt">subsets</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v2</span>
+<span class="w">      </span><span class="nt">labels</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v2</span>
+<span class="nn">---</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">networking.istio.io/v1</span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">VirtualService</span>
 <span class="nt">metadata</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">reviews-route</span>
@@ -10972,8 +10988,6 @@ cilium<span class="w"> </span>hubble<span class="w"> </span><span class="nb">ena
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">parentRefs</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cilium-gw</span>
-<span class="w">  </span><span class="nt">hostnames</span><span class="p">:</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"*"</span>
 <span class="w">  </span><span class="nt">rules</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">matches</span><span class="p">:</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span>

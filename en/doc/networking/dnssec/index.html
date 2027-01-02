@@ -10743,15 +10743,19 @@ dig<span class="w"> </span>example.com<span class="w"> </span>A<span class="w"> 
 <h3 id="ksk-rotation">KSK Rotation<a class="headerlink" href="#ksk-rotation" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Generate new KSK.</li>
-<li>Create and publish the new DS.</li>
-<li>Wait for DS propagation.</li>
+<li>Add it to the zone, sign the DNSKEY set and wait for its TTL.</li>
+<li>Create the new DS.</li>
+<li>Replace the DS in the parent zone.</li>
+<li>Wait for the old DS TTL to expire.</li>
 <li>Remove old KSK.</li>
 </ol>
 <h2 id="monitoring-and-troubleshooting">Monitoring and Troubleshooting<a class="headerlink" href="#monitoring-and-troubleshooting" title="Permanent link">&para;</a></h2>
 <h3 id="diagnostic-commands">Diagnostic Commands<a class="headerlink" href="#diagnostic-commands" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>dnssec-verify<span class="w"> </span>example.com.signed
+<div class="highlight"><pre><span></span><code><span class="c1"># BIND stores the signed zone in raw format; -z because the default policy uses a single key</span>
+sudo<span class="w"> </span>rndc<span class="w"> </span>sync<span class="w"> </span>example.com
+dnssec-verify<span class="w"> </span>-z<span class="w"> </span>-I<span class="w"> </span>raw<span class="w"> </span>-o<span class="w"> </span>example.com<span class="w"> </span>/var/lib/bind/db.example.com.signed
 dig<span class="w"> </span>@127.0.0.1<span class="w"> </span>example.com<span class="w"> </span>A<span class="w"> </span>+dnssec
-drill<span class="w"> </span>-D<span class="w"> </span>example.com
+delv<span class="w"> </span>example.com
 </code></pre></div>
 <h3 id="simple-health-script">Simple Health Script<a class="headerlink" href="#simple-health-script" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="ch">#!/bin/bash</span>

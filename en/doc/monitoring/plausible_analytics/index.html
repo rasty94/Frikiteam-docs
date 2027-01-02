@@ -10698,7 +10698,7 @@
 
 <h1 id="plausible-analytics-self-hosted">Plausible Analytics Self-Hosted<a class="headerlink" href="#plausible-analytics-self-hosted" title="Permanent link">&para;</a></h1>
 <p><strong>Created</strong>: 2026-01-25<br />
-<strong>Last updated</strong>: 2026-12-26</p>
+<strong>Last updated</strong>: 2027-01-02</p>
 <h2 id="introduction">🎯 Introduction<a class="headerlink" href="#introduction" title="Permanent link">&para;</a></h2>
 <p><a href="https://plausible.io/">Plausible Analytics</a> is a lightweight, open source and privacy-friendly alternative to Google Analytics. It uses no cookies, is GDPR-compliant and can be self-hosted.</p>
 <h2 id="key-features">🚀 Key Features<a class="headerlink" href="#key-features" title="Permanent link">&para;</a></h2>
@@ -10735,6 +10735,8 @@
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">plausible-event-data:/var/lib/clickhouse</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./clickhouse/clickhouse-config.xml:/etc/clickhouse-server/config.d/logging.xml:ro</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./clickhouse/clickhouse-user-config.xml:/etc/clickhouse-server/users.d/logging.xml:ro</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CLICKHOUSE_SKIP_USER_SETUP=1</span>
 <span class="w">    </span><span class="nt">ulimits</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">nofile</span><span class="p">:</span>
 <span class="w">        </span><span class="nt">soft</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">262144</span>
@@ -10806,10 +10808,7 @@ openssl<span class="w"> </span>rand<span class="w"> </span>-base64<span class="w
 docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
 </code></pre></div>
 <h3 id="3-create-the-first-user">3. Create the first user<a class="headerlink" href="#3-create-the-first-user" title="Permanent link">&para;</a></h3>
-<p>Go to <code>http://localhost:8000/register</code> and create your account. Then set <code>DISABLE_REGISTRATION=true</code> and restart:</p>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>down
-docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
-</code></pre></div>
+<p>Go to <code>http://localhost:8000/register</code> and create your account. With <code>DISABLE_REGISTRATION=true</code> the first one can still be created, so do it before publishing the proxy.</p>
 <h2 id="integrating-with-mkdocs-material">🌐 Integrating with MkDocs Material<a class="headerlink" href="#integrating-with-mkdocs-material" title="Permanent link">&para;</a></h2>
 <h3 id="add-to-mkdocsyml">Add to mkdocs.yml<a class="headerlink" href="#add-to-mkdocsyml" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="nt">extra</span><span class="p">:</span>

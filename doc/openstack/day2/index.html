@@ -10814,8 +10814,9 @@ openstack<span class="w"> </span>network<span class="w"> </span>agent<span class
 openstack<span class="w"> </span>volume<span class="w"> </span>service<span class="w"> </span>list
 
 <span class="c1"># Revisar logs de errores</span>
-docker<span class="w"> </span>logs<span class="w"> </span>--since<span class="w"> </span>24h<span class="w"> </span>nova_compute<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span>error
-docker<span class="w"> </span>logs<span class="w"> </span>--since<span class="w"> </span>24h<span class="w"> </span>neutron_openvswitch_agent<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span>error
+<span class="c1"># En Kolla van a ficheros, no a stdout: docker logs suele salir vacío</span>
+grep<span class="w"> </span>-i<span class="w"> </span>error<span class="w"> </span>/var/log/kolla/nova/nova-compute.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">50</span>
+grep<span class="w"> </span>-i<span class="w"> </span>error<span class="w"> </span>/var/log/kolla/neutron/neutron-openvswitch-agent.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">50</span>
 </code></pre></div>
 <h3 id="tareas-semanales">Tareas Semanales<a class="headerlink" href="#tareas-semanales" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Revisar instancias en ERROR antes de borrar nada</span>
@@ -10919,20 +10920,22 @@ openstack<span class="w"> </span>network<span class="w"> </span>agent<span class
 openstack<span class="w"> </span>server<span class="w"> </span>create<span class="w"> </span>--flavor<span class="w"> </span>m1.small<span class="w"> </span>--image<span class="w"> </span>cirros<span class="w"> </span>test-upgrade
 </code></pre></div>
 <h3 id="rollback-strategy">Rollback Strategy<a class="headerlink" href="#rollback-strategy" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="c1"># Si el upgrade falla:</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Si el upgrade falla: Kolla-Ansible no documenta downgrades y la base de datos ya</span>
+<span class="c1"># está migrada. Se vuelve a la versión anterior con la copia hecha antes de subir</span>
 
-<span class="c1"># 1. Detener servicios nuevos</span>
+<span class="c1"># 1. Detener los servicios</span>
 kolla-ansible<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>stop<span class="w"> </span>--yes-i-really-really-mean-it
 
-<span class="c1"># 2. Restaurar imágenes anteriores</span>
-<span class="c1"># Editar /etc/kolla/globals.yml:</span>
-<span class="c1"># openstack_release: "&lt;release anterior&gt;"  # Kolla-Ansible no documenta downgrades: la vía fiable es restaurar el backup de BD</span>
+<span class="c1"># 2. Reinstalar el Kolla-Ansible anterior y recuperar globals.yml, inventario y passwords.yml</span>
+pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span>git+https://opendev.org/openstack/kolla-ansible@stable/&lt;release<span class="w"> </span>anterior&gt;
+kolla-ansible<span class="w"> </span>install-deps
 
-<span class="c1"># 3. Reconfigure con versión anterior</span>
-kolla-ansible<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>reconfigure
+<span class="c1"># 3. Restaurar la base de datos ANTES de arrancar los servicios antiguos</span>
+<span class="c1"># Ver sección de Backups (Mariabackup)</span>
 
-<span class="c1"># 4. Restaurar DB si es necesario</span>
-<span class="c1"># Ver sección de Backups</span>
+<span class="c1"># 4. Desplegar la versión anterior</span>
+kolla-ansible<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>pull
+kolla-ansible<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>deploy
 
 <span class="c1"># 5. Verificar funcionamiento</span>
 openstack<span class="w"> </span>server<span class="w"> </span>list
@@ -11004,7 +11007,7 @@ mkdir<span class="w"> </span>-p<span class="w"> </span><span class="nv">$BACKUP_
 <span class="c1"># Backup de cada base de datos</span>
 <span class="k">for</span><span class="w"> </span>db<span class="w"> </span><span class="k">in</span><span class="w"> </span>keystone<span class="w"> </span>placement<span class="w"> </span>glance<span class="w"> </span>nova<span class="w"> </span>nova_api<span class="w"> </span>nova_cell0<span class="w"> </span>neutron<span class="w"> </span>cinder<span class="w"> </span>heat<span class="p">;</span><span class="w"> </span><span class="k">do</span>
 <span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Backing up </span><span class="nv">$db</span><span class="s2">..."</span>
-<span class="w">  </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mariadb<span class="w"> </span>mysqldump<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mariadb<span class="w"> </span>mariadb-dump<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>-uroot<span class="w"> </span>-p<span class="s2">"</span><span class="nv">$DB_PASSWORD</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--single-transaction<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--routines<span class="w"> </span><span class="se">\</span>
@@ -11013,7 +11016,7 @@ mkdir<span class="w"> </span>-p<span class="w"> </span><span class="nv">$BACKUP_
 <span class="k">done</span>
 
 <span class="c1"># Backup completo (alternativa)</span>
-docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mariadb<span class="w"> </span>mysqldump<span class="w"> </span><span class="se">\</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mariadb<span class="w"> </span>mariadb-dump<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-uroot<span class="w"> </span>-p<span class="s2">"</span><span class="nv">$DB_PASSWORD</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--all-databases<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--single-transaction<span class="w"> </span><span class="se">\</span>
@@ -11040,7 +11043,7 @@ ls<span class="w"> </span>-lh<span class="w"> </span><span class="nv">$BACKUP_DI
 kolla-ansible<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>stop<span class="w"> </span>--tags<span class="w"> </span>keystone<span class="w"> </span>--yes-i-really-really-mean-it
 
 <span class="c1"># Restaurar</span>
-zcat<span class="w"> </span><span class="nv">$BACKUP_FILE</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>mariadb<span class="w"> </span>mysql<span class="w"> </span>-uroot<span class="w"> </span>-p<span class="s2">"</span><span class="nv">$DB_PASSWORD</span><span class="s2">"</span><span class="w"> </span><span class="nv">$DB_NAME</span>
+zcat<span class="w"> </span><span class="nv">$BACKUP_FILE</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>mariadb<span class="w"> </span>mariadb<span class="w"> </span>-uroot<span class="w"> </span>-p<span class="s2">"</span><span class="nv">$DB_PASSWORD</span><span class="s2">"</span><span class="w"> </span><span class="nv">$DB_NAME</span>
 
 <span class="c1"># Reiniciar servicios</span>
 kolla-ansible<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>deploy<span class="w"> </span>--tags<span class="w"> </span>keystone
@@ -11053,8 +11056,11 @@ openstack<span class="w"> </span>user<span class="w"> </span>list
 rbd<span class="w"> </span>snap<span class="w"> </span>create<span class="w"> </span>images/&lt;image-name&gt;@backup-<span class="k">$(</span>date<span class="w"> </span>+%Y%m%d<span class="k">)</span>
 rbd<span class="w"> </span>snap<span class="w"> </span>create<span class="w"> </span>volumes/&lt;volume-name&gt;@backup-<span class="k">$(</span>date<span class="w"> </span>+%Y%m%d<span class="k">)</span>
 
-<span class="c1"># Export incremental (más eficiente)</span>
-rbd<span class="w"> </span>export-diff<span class="w"> </span>images/&lt;image-name&gt;<span class="w"> </span>/backups/ceph/image-diff-<span class="k">$(</span>date<span class="w"> </span>+%Y%m%d<span class="k">)</span>.diff
+<span class="c1"># Primera vez: copia completa fuera del clúster</span>
+rbd<span class="w"> </span><span class="nb">export</span><span class="w"> </span>images/&lt;image-name&gt;@backup-<span class="k">$(</span>date<span class="w"> </span>+%Y%m%d<span class="k">)</span><span class="w"> </span>/backups/ceph/image-<span class="k">$(</span>date<span class="w"> </span>+%Y%m%d<span class="k">)</span>.raw
+
+<span class="c1"># Después, solo los cambios desde el snapshot anterior</span>
+rbd<span class="w"> </span>export-diff<span class="w"> </span>--from-snap<span class="w"> </span>backup-&lt;fecha-anterior&gt;<span class="w"> </span>images/&lt;image-name&gt;@backup-<span class="k">$(</span>date<span class="w"> </span>+%Y%m%d<span class="k">)</span><span class="w"> </span>/backups/ceph/image-diff-<span class="k">$(</span>date<span class="w"> </span>+%Y%m%d<span class="k">)</span>.diff
 
 <span class="c1"># Automatizar con cron</span>
 <span class="m">0</span><span class="w"> </span><span class="m">2</span><span class="w"> </span>*<span class="w"> </span>*<span class="w"> </span>*<span class="w"> </span>/usr/local/bin/backup-ceph-pools.sh
@@ -11257,7 +11263,7 @@ openstack<span class="w"> </span>security<span class="w"> </span>group<span clas
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="c1"># Keystone emite notificaciones CADF propias; en /etc/kolla/config/keystone/keystone.conf:</span>
 <span class="k">[oslo_messaging_notifications]</span>
-<span class="na">driver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">messagingv2</span>
+<span class="na">driver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">log</span>
 </code></pre></div></p>
 <div class="highlight"><pre><span></span><code>kolla-ansible<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode<span class="w"> </span>reconfigure<span class="w"> </span>--tags<span class="w"> </span>keystone
 </code></pre></div>
@@ -11285,10 +11291,10 @@ openstack<span class="w"> </span>security<span class="w"> </span>group<span clas
 <span class="w">        </span>reboot_timeout:<span class="w"> </span><span class="m">300</span>
 <span class="w">      </span>when:<span class="w"> </span>reboot_required.stat.exists
 
-<span class="c1"># Ejecutar en rolling fashion (un nodo a la vez)</span>
+<span class="c1"># Ejecutar en rolling fashion (un nodo a la vez). El playbook reinicia el nodo:</span>
+<span class="c1"># vacíalo ANTES (ver "Drenar Compute Node")</span>
 ansible-playbook<span class="w"> </span>-i<span class="w"> </span>inventory<span class="w"> </span>patch-openstack.yml<span class="w"> </span>--limit<span class="w"> </span>compute01
-<span class="c1"># Esperar a que vuelva y migrar VMs</span>
-<span class="c1"># Repetir para cada compute</span>
+<span class="c1"># Esperar a que vuelva, rehabilitar el servicio y repetir para cada compute</span>
 </code></pre></div>
 <h2 id="incident-response">🚨 Incident Response<a class="headerlink" href="#incident-response" title="Permanent link">&para;</a></h2>
 <h3 id="procedure-para-outage-critico">Procedure para Outage Crítico<a class="headerlink" href="#procedure-para-outage-critico" title="Permanent link">&para;</a></h3>
@@ -11306,7 +11312,7 @@ ansible-playbook<span class="w"> </span>-i<span class="w"> </span>inventory<span
 
 <span class="k">3.</span> <span class="gs">**Diagnóstico**</span> (10-20 min)
 <span class="w">   </span><span class="k">-</span><span class="w"> </span><span class="sb">`docker ps -a`</span> - Ver contenedores down
-<span class="w">   </span><span class="k">-</span><span class="w"> </span><span class="sb">`docker logs &lt;servicio&gt;`</span> - Identificar causa raíz
+<span class="w">   </span><span class="k">-</span><span class="w"> </span><span class="sb">`tail /var/log/kolla/&lt;servicio&gt;/*.log`</span> - Identificar causa raíz
 <span class="w">   </span><span class="k">-</span><span class="w"> </span><span class="sb">`ceph -s`</span> si es storage issue
 
 <span class="k">4.</span> <span class="gs">**Mitigación**</span> (20-40 min)
@@ -11330,10 +11336,11 @@ ansible-playbook<span class="w"> </span>-i<span class="w"> </span>inventory<span
 <span class="k">[DEFAULT]</span>
 <span class="na">notification_format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">cadf</span>
 <span class="k">[oslo_messaging_notifications]</span>
-<span class="na">driver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">messagingv2</span>
+<span class="na">driver</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">log</span>
 
 <span class="c1"># Ver auditoría</span>
-<span class="c1"># En OpenSearch Dashboards, filtrar por "audit" tag</span>
+<span class="c1"># Con driver = log los eventos van al log de Keystone:</span>
+<span class="c1"># grep 'identity\.' /var/log/kolla/keystone/*.log</span>
 
 <span class="c1"># Ejemplo de eventos a auditar:</span>
 <span class="c1"># - Creación/eliminación de usuarios</span>

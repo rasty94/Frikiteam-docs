@@ -11138,9 +11138,14 @@
 </thead>
 <tbody>
 <tr>
-<td>1-64511</td>
-<td>Public ASN</td>
+<td>1-64495</td>
+<td>Public ASN (except 23456, AS_TRANS)</td>
 <td>Assigned by RIRs</td>
+</tr>
+<tr>
+<td>64496-64511</td>
+<td>Documentation</td>
+<td>Examples only</td>
 </tr>
 <tr>
 <td>64512-65534</td>
@@ -11276,8 +11281,12 @@ router bgp 65001
  neighbor 192.168.2.1 update-source Loopback0
 
 ! Advertise networks
- network 192.168.1.0 mask 255.255.255.0
- network 203.0.113.0 mask 255.255.255.0
+ network 198.51.100.0 mask 255.255.255.0
+ neighbor 203.0.113.1 prefix-list MY-NETWORKS out
+
+! Outbound filter: without it, routes learned from other neighbors can leak to the upstream
+ip prefix-list MY-NETWORKS permit 198.51.100.0/24
+ip route 198.51.100.0 255.255.255.0 Null0
 </code></pre></div>
 <h3 id="juniper-junos">Juniper JunOS<a class="headerlink" href="#juniper-junos" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code># Configure BGP
@@ -11295,12 +11304,18 @@ set protocols bgp group internal local-address 192.168.1.1
 set protocols bgp group internal neighbor 192.168.2.1
 
 # Policies
-set policy-options policy-statement export-routes term 1 from protocol direct
+set policy-options policy-statement export-routes term 1 from route-filter 198.51.100.0/24 exact
 set policy-options policy-statement export-routes term 1 then accept
+set policy-options policy-statement export-routes term 2 then reject
+set routing-options static route 198.51.100.0/24 discard
+set protocols bgp group upstream export export-routes
 </code></pre></div>
 <h3 id="linux-bird">Linux (BIRD)<a class="headerlink" href="#linux-bird" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code># BIRD 2 or later: each channel (ipv4, ipv6) declares its own import and export
 router id 192.168.1.1;
+
+# Without the device protocol BIRD does not know the interfaces and BGP cannot connect
+protocol device { }
 
 # Own prefix to announce
 protocol static {
@@ -11431,8 +11446,7 @@ neighbor 203.0.113.1 route-map FILTER-OUT out
 neighbor 203.0.113.1 send-community
 </code></pre></div>
 <h3 id="prefix-lists">Prefix Lists<a class="headerlink" href="#prefix-lists" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>ip prefix-list MY-NETWORKS permit 192.168.0.0/16
-ip prefix-list MY-NETWORKS permit 203.0.113.0/24
+<div class="highlight"><pre><span></span><code>ip prefix-list MY-NETWORKS permit 198.51.100.0/24
 
 neighbor 203.0.113.1 prefix-list MY-NETWORKS out
 </code></pre></div>

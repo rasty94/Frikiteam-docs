@@ -11135,6 +11135,12 @@
 <div class="highlight"><pre><span></span><code>! Configure interface with a private IP
 interface GigabitEthernet0/0
  ip address 192.168.1.1 255.255.255.0
+ ip nat inside
+ no shutdown
+
+! Internet-facing interface
+interface GigabitEthernet0/1
+ ip nat outside
  no shutdown
 
 ! Configure NAT for Internet access
@@ -11181,6 +11187,7 @@ ip dhcp pool LAN
 <div class="highlight"><pre><span></span><code><span class="c1"># Linux - Create VLANs</span>
 ip<span class="w"> </span>link<span class="w"> </span>add<span class="w"> </span>link<span class="w"> </span>eth0<span class="w"> </span>name<span class="w"> </span>eth0.10<span class="w"> </span><span class="nb">type</span><span class="w"> </span>vlan<span class="w"> </span>id<span class="w"> </span><span class="m">10</span>
 ip<span class="w"> </span>addr<span class="w"> </span>add<span class="w"> </span><span class="m">192</span>.168.10.1/24<span class="w"> </span>dev<span class="w"> </span>eth0.10
+ip<span class="w"> </span>link<span class="w"> </span><span class="nb">set</span><span class="w"> </span>eth0.10<span class="w"> </span>up
 
 <span class="c1"># Firewall rules</span>
 iptables<span class="w"> </span>-A<span class="w"> </span>FORWARD<span class="w"> </span>-s<span class="w"> </span><span class="m">192</span>.168.1.0/24<span class="w"> </span>-d<span class="w"> </span><span class="m">192</span>.168.2.0/24<span class="w"> </span>-j<span class="w"> </span>DROP

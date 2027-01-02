@@ -10840,7 +10840,7 @@
 <li><strong><code>realtime</code> sobre directorios que cambian solos.</strong> Una caché o un directorio de logs genera eventos continuamente. <code>realtime</code> es para lo que no debería cambiar nunca sin que tú lo sepas: <code>/etc/ssh</code>, binarios, raíz web.</li>
 <li><strong><code>check_all="yes"</code> incluye mtime.</strong> Un fichero cuyo contenido no cambió pero cuya marca de tiempo sí —cosa que hace cualquier gestor de paquetes— genera alerta. Si solo importa el contenido, restringe las comprobaciones a hash y tamaño.</li>
 <li><strong>Ventanas de mantenimiento no declaradas.</strong> Un <code>apt upgrade</code> sin excepción prevista produce cientos de cambios legítimos indistinguibles de una intrusión.</li>
-<li><strong>El límite de inotify no da error visible.</strong> Si lo superas, FIM deja de vigilar en tiempo real <strong>en silencio</strong>; comprueba <code>sysctl fs.inotify.max_user_watches</code> si un directorio en <code>realtime</code> deja de reportar.</li>
+<li><strong>El límite de inotify solo se ve en el log del agente.</strong> Si lo superas, FIM deja de vigilar en tiempo real los directorios que no caben y escribe el error 6700 en <code>ossec.log</code>; comprueba <code>sysctl fs.inotify.max_user_watches</code> si un directorio en <code>realtime</code> deja de reportar.</li>
 </ol>
 <p>Criterio de selección: vigila lo que un atacante modificaría para persistir —claves SSH, unidades de systemd, cron, binarios, configuración del servidor web— y nada más. Ver <a href="../../cybersecurity/hardening_linux/">Hardening de Linux</a>.</p>
 <h2 id="deteccion-de-rootkits">Detección de rootkits<a class="headerlink" href="#deteccion-de-rootkits" title="Permanent link">&para;</a></h2>

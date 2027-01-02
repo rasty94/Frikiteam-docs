@@ -10696,7 +10696,12 @@ sudo<span class="w"> </span>dpkg-reconfigure<span class="w"> </span>slapd
 ldapadd<span class="w"> </span>-x<span class="w"> </span>-D<span class="w"> </span><span class="nv">cn</span><span class="o">=</span>admin,dc<span class="o">=</span>example,dc<span class="o">=</span>com<span class="w"> </span>-W<span class="w"> </span>-f<span class="w"> </span>user.ldif
 </code></pre></div>
 <p>user.ldif file:
-<div class="highlight"><pre><span></span><code>dn: uid=jdoe,ou=users,dc=example,dc=com
+<div class="highlight"><pre><span></span><code># The organizational unit must exist before the user
+dn: ou=users,dc=example,dc=com
+objectClass: organizationalUnit
+ou: users
+
+dn: uid=jdoe,ou=users,dc=example,dc=com
 objectClass: inetOrgPerson
 cn: John Doe
 sn: Doe

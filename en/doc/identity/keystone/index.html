@@ -10730,7 +10730,7 @@ ls<span class="w"> </span>-l<span class="w"> </span>/etc/keystone/fernet-keys/
 <p>The two extras are the staged and the primary key. If your services validate already-expired tokens in long-running operations, add <code>allow_expired_window</code> (two days by default) to the expiration. Rotate more slowly than that formula allows, never faster.</p>
 <p><strong>Letting the nodes' keys drift apart.</strong> After a single rotation the other nodes can still decrypt new tokens, because they already held that key as <em>staged</em>. If each node rotates on its own, or one falls two rotations behind, it no longer can. The symptom is worse than an outage: <strong>intermittent</strong> failures, depending on which node handles each request. If you see <code>401</code> on one call out of three, compare the key repositories before looking at anything else.</p>
 </div>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>md5sum<span class="w"> </span>/etc/keystone/fernet-keys/*<span class="w">      </span><span class="c1"># must match on every node</span>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'md5sum /etc/keystone/fernet-keys/*'</span><span class="w">      </span><span class="c1"># must match on every node</span>
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Credential keys are a separate repository and don't rotate the same way</p>

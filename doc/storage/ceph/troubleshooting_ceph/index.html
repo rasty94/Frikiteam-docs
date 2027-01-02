@@ -10873,7 +10873,7 @@ ceph<span class="w"> </span>df
 <span class="c1"># Ver qué está ocupando espacio</span>
 <span class="k">for</span><span class="w"> </span>pool<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>ceph<span class="w"> </span>osd<span class="w"> </span>pool<span class="w"> </span>ls<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
 <span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Pool: </span><span class="nv">$pool</span><span class="s2">"</span>
-<span class="w">  </span>rbd<span class="w"> </span>du<span class="w"> </span><span class="nv">$pool</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span>rados<span class="w"> </span>df<span class="w"> </span>-p<span class="w"> </span><span class="nv">$pool</span>
+<span class="w">  </span>rbd<span class="w"> </span>du<span class="w"> </span>-p<span class="w"> </span><span class="nv">$pool</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span>rados<span class="w"> </span>df<span class="w"> </span>-p<span class="w"> </span><span class="nv">$pool</span>
 <span class="k">done</span>
 </code></pre></div>
 <p><strong>Soluciones</strong>:</p>
@@ -10920,7 +10920,10 @@ systemctl<span class="w"> </span>restart<span class="w"> </span>ceph-osd@5
 journalctl<span class="w"> </span>-u<span class="w"> </span>ceph-osd@5<span class="w"> </span>--since<span class="w"> </span><span class="s2">"10 minutes ago"</span>
 
 <span class="c1"># Intentar repair</span>
+<span class="c1"># Comprobar el almacén: exige el OSD parado (con cephadm, dentro de 'cephadm shell --name osd.5')</span>
+systemctl<span class="w"> </span>stop<span class="w"> </span>ceph-osd@5
 ceph-objectstore-tool<span class="w"> </span>--data-path<span class="w"> </span>/var/lib/ceph/osd/ceph-5<span class="w"> </span>--op<span class="w"> </span>fsck
+systemctl<span class="w"> </span>start<span class="w"> </span>ceph-osd@5
 </code></pre></div>
 <h4 id="disco-fallado">Disco fallado:<a class="headerlink" href="#disco-fallado" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="c1"># Marcar OSD como out</span>
@@ -10928,6 +10931,9 @@ ceph<span class="w"> </span>osd<span class="w"> </span>out<span class="w"> </spa
 
 <span class="c1"># Esperar hasta que sea seguro destruirlo (los datos ya tienen sus copias)</span>
 <span class="k">while</span><span class="w"> </span>!<span class="w"> </span>ceph<span class="w"> </span>osd<span class="w"> </span>safe-to-destroy<span class="w"> </span>osd.5<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>sleep<span class="w"> </span><span class="m">60</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+
+<span class="c1"># purge exige el OSD caído: para su daemon (con cephadm: ceph orch daemon stop osd.5)</span>
+systemctl<span class="w"> </span>stop<span class="w"> </span>ceph-osd@5
 
 <span class="c1"># Remover OSD del clúster</span>
 ceph<span class="w"> </span>osd<span class="w"> </span>purge<span class="w"> </span><span class="m">5</span><span class="w"> </span>--yes-i-really-mean-it
@@ -10949,7 +10955,7 @@ ceph<span class="w"> </span>tell<span class="w"> </span>osd.*<span class="w"> </
 ip<span class="w"> </span>addr<span class="w"> </span>show
 ip<span class="w"> </span>link<span class="w"> </span>show
 
-<span class="c1"># Reiniciar networking si es necesario</span>
+<span class="c1"># Reiniciar networking si es necesario (corta la red del nodo: hazlo desde consola, no por SSH)</span>
 systemctl<span class="w"> </span>restart<span class="w"> </span>networking
 </code></pre></div>
 <h3 id="health_warn-pgs-stuck">HEALTH_WARN: PGs stuck<a class="headerlink" href="#health_warn-pgs-stuck" title="Permanent link">&para;</a></h3>
@@ -11002,7 +11008,7 @@ ceph<span class="w"> </span>tell<span class="w"> </span><span class="s1">'osd.*'
 
 <span class="c1"># Restaurar valores por defecto después</span>
 ceph<span class="w"> </span>tell<span class="w"> </span><span class="s1">'osd.*'</span><span class="w"> </span>injectargs<span class="w"> </span><span class="s1">'--osd-max-backfills 1'</span>
-ceph<span class="w"> </span>tell<span class="w"> </span><span class="s1">'osd.*'</span><span class="w"> </span>injectargs<span class="w"> </span><span class="s1">'--osd-recovery-max-active 3'</span>
+ceph<span class="w"> </span>tell<span class="w"> </span><span class="s1">'osd.*'</span><span class="w"> </span>injectargs<span class="w"> </span><span class="s1">'--osd-recovery-max-active 0'</span><span class="w">   </span><span class="c1"># 0 = el valor por defecto: 3 en HDD, 10 en SSD</span>
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Depende de la versión: mClock</p>
@@ -11188,6 +11194,8 @@ ceph<span class="w"> </span>mon<span class="w"> </span>stat
 
 <span class="c1"># Si has perdido mayoría, recuperar manualmente:</span>
 <span class="c1"># En el MON superviviente, con su daemon parado (extract-monmap lo exige):</span>
+<span class="c1"># Antes de tocar nada, copia el almacén del monitor</span>
+cp<span class="w"> </span>-a<span class="w"> </span>/var/lib/ceph/mon/ceph-&lt;mon-id&gt;<span class="w"> </span>/root/mon-&lt;mon-id&gt;.bak
 ceph-mon<span class="w"> </span>-i<span class="w"> </span>&lt;mon-id&gt;<span class="w"> </span>--extract-monmap<span class="w"> </span>/tmp/monmap
 monmaptool<span class="w"> </span>--print<span class="w"> </span>/tmp/monmap
 
@@ -11196,6 +11204,8 @@ monmaptool<span class="w"> </span>--rm<span class="w"> </span>&lt;mon-id-down&gt
 
 <span class="c1"># Inyectar monmap</span>
 ceph-mon<span class="w"> </span>-i<span class="w"> </span>&lt;mon-id&gt;<span class="w"> </span>--inject-monmap<span class="w"> </span>/tmp/monmap
+<span class="c1"># Si lo has hecho como root (instalación por paquetes), devuelve el almacén al usuario ceph</span>
+chown<span class="w"> </span>-R<span class="w"> </span>ceph:ceph<span class="w"> </span>/var/lib/ceph/mon/ceph-&lt;mon-id&gt;
 
 <span class="c1"># Reiniciar</span>
 systemctl<span class="w"> </span>restart<span class="w"> </span>ceph-mon@&lt;mon-id&gt;
@@ -11240,6 +11250,7 @@ rados<span class="w"> </span>bench<span class="w"> </span>-p<span class="w"> </s
 rados<span class="w"> </span>bench<span class="w"> </span>-p<span class="w"> </span><span class="nv">$POOL</span><span class="w"> </span><span class="m">30</span><span class="w"> </span>rand
 
 <span class="c1"># Cleanup</span>
+<span class="c1"># Falla si mon_allow_pool_delete está en false (ver arriba) y el pool se queda</span>
 ceph<span class="w"> </span>osd<span class="w"> </span>pool<span class="w"> </span>delete<span class="w"> </span><span class="nv">$POOL</span><span class="w"> </span><span class="nv">$POOL</span><span class="w"> </span>--yes-i-really-really-mean-it
 </code></pre></div>
 <h2 id="logs-y-debugging">📊 Logs y Debugging<a class="headerlink" href="#logs-y-debugging" title="Permanent link">&para;</a></h2>
@@ -11264,6 +11275,7 @@ ceph<span class="w"> </span>tell<span class="w"> </span>mon.*<span class="w"> </
 
 <span class="c1"># Restaurar</span>
 ceph<span class="w"> </span>tell<span class="w"> </span>osd.5<span class="w"> </span>injectargs<span class="w"> </span><span class="s1">'--debug-osd 1'</span>
+ceph<span class="w"> </span>tell<span class="w"> </span>mon.*<span class="w"> </span>injectargs<span class="w"> </span><span class="s1">'--debug-mon 1'</span>
 </code></pre></div>
 <h2 id="comandos-de-emergencia">📚 Comandos de Emergencia<a class="headerlink" href="#comandos-de-emergencia" title="Permanent link">&para;</a></h2>
 <h3 id="pausar-recoveryrebalancing">Pausar Recovery/Rebalancing<a class="headerlink" href="#pausar-recoveryrebalancing" title="Permanent link">&para;</a></h3>
@@ -11289,7 +11301,7 @@ ceph<span class="w"> </span>tell<span class="w"> </span><span class="s1">'osd.*'
 ceph<span class="w"> </span>tell<span class="w"> </span><span class="s1">'osd.*'</span><span class="w"> </span>injectargs<span class="w"> </span><span class="s1">'--osd-recovery-sleep-hdd 0'</span>
 
 <span class="c1"># Restaurar defaults</span>
-ceph<span class="w"> </span>tell<span class="w"> </span><span class="s1">'osd.*'</span><span class="w"> </span>injectargs<span class="w"> </span><span class="s1">'--osd-recovery-max-active 3'</span>
+ceph<span class="w"> </span>tell<span class="w"> </span><span class="s1">'osd.*'</span><span class="w"> </span>injectargs<span class="w"> </span><span class="s1">'--osd-recovery-max-active 0'</span><span class="w">   </span><span class="c1"># 0 = el valor por defecto: 3 en HDD, 10 en SSD</span>
 ceph<span class="w"> </span>tell<span class="w"> </span><span class="s1">'osd.*'</span><span class="w"> </span>injectargs<span class="w"> </span><span class="s1">'--osd-max-backfills 1'</span>
 ceph<span class="w"> </span>tell<span class="w"> </span><span class="s1">'osd.*'</span><span class="w"> </span>injectargs<span class="w"> </span><span class="s1">'--osd-recovery-sleep-hdd 0.1'</span>
 </code></pre></div>

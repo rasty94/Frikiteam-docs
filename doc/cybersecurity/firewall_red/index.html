@@ -10730,6 +10730,7 @@ sudo<span class="w"> </span>ip6tables<span class="w"> </span>-P<span class="w"> 
 sudo<span class="w"> </span>ip6tables<span class="w"> </span>-P<span class="w"> </span>OUTPUT<span class="w"> </span>ACCEPT
 
 <span class="c1"># Guardar reglas</span>
+<span class="c1"># (iptables-persistent desinstala UFW: usa uno u otro)</span>
 sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>iptables-persistent
 sudo<span class="w"> </span>netfilter-persistent<span class="w"> </span>save
 </code></pre></div>
@@ -10783,9 +10784,14 @@ alert tcp any any -&gt; $HOME_NET 22 (msg:"SSH connection attempt"; sid:1000001;
 suricata<span class="w"> </span>-c<span class="w"> </span>suricata.yaml<span class="w"> </span>-i<span class="w"> </span>eth0
 
 <span class="c1"># Modo IPS (prevención): el tráfico pasa por NFQUEUE y solo se bloquea con reglas "drop".</span>
-<span class="c1"># --queue-bypass evita cortar la red si Suricata no está en marcha</span>
-sudo<span class="w"> </span>iptables<span class="w"> </span>-I<span class="w"> </span>INPUT<span class="w"> </span>-j<span class="w"> </span>NFQUEUE<span class="w"> </span>--queue-bypass
-sudo<span class="w"> </span>iptables<span class="w"> </span>-I<span class="w"> </span>OUTPUT<span class="w"> </span>-j<span class="w"> </span>NFQUEUE<span class="w"> </span>--queue-bypass
+<span class="c1"># Las reglas van en una tabla aparte que se evalúa DESPUÉS del cortafuegos.</span>
+<span class="c1"># No uses "iptables -I INPUT -j NFQUEUE": lo que acepta Suricata (o el bypass, si no está</span>
+<span class="c1"># en marcha) se salta el resto de la cadena, incluido el DROP por defecto</span>
+sudo<span class="w"> </span>nft<span class="w"> </span>add<span class="w"> </span>table<span class="w"> </span>inet<span class="w"> </span>ips
+sudo<span class="w"> </span>nft<span class="w"> </span>add<span class="w"> </span>chain<span class="w"> </span>inet<span class="w"> </span>ips<span class="w"> </span>input<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">type</span><span class="w"> </span>filter<span class="w"> </span>hook<span class="w"> </span>input<span class="w"> </span>priority<span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="se">\;</span><span class="w"> </span><span class="o">}</span>
+sudo<span class="w"> </span>nft<span class="w"> </span>add<span class="w"> </span>chain<span class="w"> </span>inet<span class="w"> </span>ips<span class="w"> </span>output<span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">type</span><span class="w"> </span>filter<span class="w"> </span>hook<span class="w"> </span>output<span class="w"> </span>priority<span class="w"> </span><span class="m">10</span><span class="w"> </span><span class="se">\;</span><span class="w"> </span><span class="o">}</span>
+sudo<span class="w"> </span>nft<span class="w"> </span>add<span class="w"> </span>rule<span class="w"> </span>inet<span class="w"> </span>ips<span class="w"> </span>input<span class="w"> </span>queue<span class="w"> </span>num<span class="w"> </span><span class="m">0</span><span class="w"> </span>bypass
+sudo<span class="w"> </span>nft<span class="w"> </span>add<span class="w"> </span>rule<span class="w"> </span>inet<span class="w"> </span>ips<span class="w"> </span>output<span class="w"> </span>queue<span class="w"> </span>num<span class="w"> </span><span class="m">0</span><span class="w"> </span>bypass
 sudo<span class="w"> </span>suricata<span class="w"> </span>-c<span class="w"> </span>/etc/suricata/suricata.yaml<span class="w"> </span>-q<span class="w"> </span><span class="m">0</span>
 </code></pre></div>
 <h3 id="zeek-anteriormente-bro">Zeek (anteriormente Bro)<a class="headerlink" href="#zeek-anteriormente-bro" title="Permanent link">&para;</a></h3>

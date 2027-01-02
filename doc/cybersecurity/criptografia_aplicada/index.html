@@ -10843,7 +10843,7 @@
 <p>El escenario real: tienes una tabla con miles de <code>sha256(password)</code> y quieres llegar a Argon2id. No puedes recalcular nada porque no tienes las contraseñas.</p>
 <p>Hay dos estrategias, y conviene entender el compromiso de cada una.</p>
 <p><strong>Migración perezosa (lazy)</strong>: marcas cada fila con el algoritmo que usa, y en el siguiente login exitoso re-hasheas con el nuevo. Es simple y sin riesgo, pero los usuarios inactivos se quedan con el hash débil indefinidamente. Necesitas una fecha de corte y una política para las cuentas que nunca vuelven.</p>
-<p><strong>Envolver (wrapping)</strong>: aplicas Argon2 <strong>sobre el hash antiguo</strong>, sin necesidad de la contraseña. Migras el 100% de las filas de golpe, en un solo <code>UPDATE</code>, y a partir de ese momento nadie tiene hashes débiles.</p>
+<p><strong>Envolver (wrapping)</strong>: aplicas Argon2 <strong>sobre el hash antiguo</strong>, sin necesidad de la contraseña. Migras el 100% de las filas de golpe, en un solo proceso por lotes, y a partir de ese momento nadie tiene hashes débiles.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">argon2</span><span class="w"> </span><span class="kn">import</span> <span class="n">PasswordHasher</span>
 

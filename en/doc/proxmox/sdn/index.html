@@ -10797,7 +10797,7 @@ ping<span class="w"> </span>-M<span class="w"> </span><span class="k">do</span><
 <p>The firewall sees the outer UDP flow, not the frames inside it. Filtering traffic between two VMs on the same segment is done on the VM interface, never at node level.</p>
 <div class="admonition danger">
 <p class="admonition-title">The three switches</p>
-<p>The firewall is enabled at <strong>Datacenter</strong>, at <strong>node</strong> and at <strong>VM</strong> level, and all three have to be on. With the Datacenter one off nothing applies, no matter how many rules you wrote on the VM. It is the most frequent cause of "the rules do nothing", and also of leaving a segment open while believing it is closed.</p>
+<p>Filtering a VM's traffic takes three things: the firewall enabled at <strong>Datacenter</strong>, enabled on the <strong>VM</strong> (<em>Firewall → Options</em>), and <code>firewall=1</code> on its <strong>network device</strong>. If any is missing, the VM rules do not apply; it is the most frequent cause of "the rules do nothing", and also of leaving a segment open while believing it is closed. The <strong>node</strong> switch only governs the rules for the host itself.</p>
 </div>
 <p>Isolation between VNets in the same zone is a layer 2 property: it comes from the tag or the VNI, not from rules. But the moment you route between them — with EVPN or an external router — that isolation is gone and explicit policy is required. <em>IPSets</em> and security groups at Datacenter level avoid repeating the same rule on twenty machines; see <a href="../proxmox_base/#security">Proxmox security</a>.</p>
 <h2 id="evpn-and-routing-between-vnets">EVPN and routing between VNets<a class="headerlink" href="#evpn-and-routing-between-vnets" title="Permanent link">&para;</a></h2>
@@ -10903,9 +10903,9 @@ journalctl<span class="w"> </span>-u<span class="w"> </span>pvedaemon<span class
 <td>Declare at least two exit nodes</td>
 </tr>
 <tr>
-<td>Firewall rules are not applied</td>
-<td>Datacenter or node switch is off</td>
-<td>Enable it at all three levels</td>
+<td>Firewall rules not applied</td>
+<td>Datacenter, VM, or <code>firewall=1</code> on its network device missing</td>
+<td>Enable all three</td>
 </tr>
 </tbody>
 </table>

@@ -11000,6 +11000,7 @@ pkill<span class="w"> </span>-KILL<span class="w"> </span>-u<span class="w"> </s
 <div class="admonition warning">
 <p class="admonition-title">This is not a production configuration</p>
 <p>No TLS, no Elasticsearch authentication and a plaintext secret in the compose file. For production: TLS terminated at a reverse proxy, the secret pulled from your secrets manager and <strong>verified backups</strong> of Cassandra. A TheHive you lose takes your entire incident history with it.</p>
+<p>Also, the initial <code>admin@thehive.local</code> user ships with a <a href="https://docs.strangebee.com/thehive/administration/perform-initial-setup-as-admin/">public default password</a> and port 9000 is published on every interface: change it on first login.</p>
 <p><em>Versions chosen on 2027-01-01 from the <a href="https://docs.strangebee.com/thehive/installation/software-requirements/">TheHive compatibility matrix</a> (5.8 supports Cassandra 4.0-4.1 and Elasticsearch 7.11-9.5) and its <a href="https://docs.strangebee.com/thehive/installation/release-and-maintenance-policy/">maintenance calendar</a> (the 5.8 branch, at least until 14 September 2027). This compose started that day on an arm64 machine, with smaller JVM heaps. If you add Cortex 4, it needs its own Elasticsearch 8.x.</em></p>
 </div>
 <div class="admonition danger">
@@ -11094,7 +11095,7 @@ curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>
 <span class="w">  </span>-H<span class="w"> </span><span class="s2">"Authorization: YOUR_MISP_API_KEY"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"value":"203.0.113.44","type":"ip-dst","includeEventTags":true}'</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.response.Attribute[] | {event_id, category, comment, tags: [.Tag[].name]}'</span>
+<span class="w">  </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.response.Attribute[] | {event_id, category, comment, tags: [.Tag[]?.name]}'</span>
 </code></pre></div>
 <h3 id="exporting-your-incidents-iocs">Exporting your incident's IoCs<a class="headerlink" href="#exporting-your-incidents-iocs" title="Permanent link">&para;</a></h3>
 <p>When the case closes, the observables flagged as IoCs are exported to MISP as a new event. In TheHive: <em>Case → Export → MISP</em>. Before you click, two checks: <strong>that you are not exporting internal data</strong> (paths with project names, internal hostnames and private IPs help nobody and describe you) and <strong>that the TLP is correct</strong> — by default, <code>tlp:amber</code> for anything coming out of one of your own incidents.</p>

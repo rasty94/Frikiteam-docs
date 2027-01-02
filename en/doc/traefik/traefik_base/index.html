@@ -10646,7 +10646,7 @@
 <p>There is no <code>ports:</code>. The container publishes nothing to the host: only Traefik can reach it, over the <code>proxy</code> network.</p>
 <div class="admonition tip">
 <p class="admonition-title">When the container exposes several ports</p>
-<p>Traefik cannot guess which one to use and fails. Spell it out:
+<p>Traefik uses the lowest exposed port number, which may not be the one the application listens on. Spell it out:
 <code>traefik.http.services.whoami.loadbalancer.server.port=8080</code></p>
 </div>
 <h2 id="automatic-https-with-lets-encrypt">Automatic HTTPS with Let's Encrypt<a class="headerlink" href="#automatic-https-with-lets-encrypt" title="Permanent link">&para;</a></h2>
@@ -10660,7 +10660,7 @@
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"--entryPoints.websecure.http.tls.certresolver=le"</span>
 </code></pre></div>
 <p><code>acme.json</code> holds the private keys. It must persist in a volume with <code>600</code> permissions, or Traefik skips the ACME resolver.</p>
-<div class="highlight"><pre><span></span><code>touch<span class="w"> </span>letsencrypt/acme.json<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>chmod<span class="w"> </span><span class="m">600</span><span class="w"> </span>letsencrypt/acme.json
+<div class="highlight"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>letsencrypt<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>touch<span class="w"> </span>letsencrypt/acme.json<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>chmod<span class="w"> </span><span class="m">600</span><span class="w"> </span>letsencrypt/acme.json
 </code></pre></div>
 <h3 id="dns-01-challenge-wildcards">DNS-01 challenge (wildcards)<a class="headerlink" href="#dns-01-challenge-wildcards" title="Permanent link">&para;</a></h3>
 <p>Mandatory for <code>*.example.com</code> and for internal services without a public port 80. Requires DNS provider credentials:</p>

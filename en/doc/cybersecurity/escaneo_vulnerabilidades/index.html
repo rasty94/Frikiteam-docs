@@ -10586,6 +10586,8 @@ trivy<span class="w"> </span>image<span class="w"> </span>--format<span class="w
 <span class="w">        </span><span class="nt">with</span><span class="p">:</span>
 <span class="w">          </span><span class="nt">scan-type</span><span class="p">:</span><span class="w"> </span><span class="s">'fs'</span>
 <span class="w">          </span><span class="nt">scan-ref</span><span class="p">:</span><span class="w"> </span><span class="s">'.'</span>
+<span class="w">          </span><span class="nt">severity</span><span class="p">:</span><span class="w"> </span><span class="s">'CRITICAL,HIGH'</span>
+<span class="w">          </span><span class="nt">exit-code</span><span class="p">:</span><span class="w"> </span><span class="s">'1'</span><span class="w">   </span><span class="c1"># without exit-code the step passes even when it finds vulnerabilities</span>
 </code></pre></div>
 <h3 id="clair">Clair<a class="headerlink" href="#clair" title="Permanent link">&para;</a></h3>
 <p>Static vulnerability scanner for container images, developed by Red Hat.</p>
@@ -10622,18 +10624,21 @@ snyk<span class="w"> </span>monitor
 
 echo "Scanning for vulnerabilities..."
 
+failed=0
+
 # Trivy on images
 for image in $(docker images --format "{{.Repository}}:{{.Tag}}" | grep -v '&lt;none&gt;'); do
   echo "Scanning $image"
-  trivy image "$image" --exit-code 1 --no-progress
+  trivy image "$image" --exit-code 1 --no-progress || failed=1
 done
 
 # Snyk on dependencies
 if [ -f "package.json" ]; then
-  snyk test --severity-threshold=high
+  snyk test --severity-threshold=high || failed=1
 fi
 
 echo "Scan completed"
+exit "$failed"
 </code></pre></div>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
 <ul>

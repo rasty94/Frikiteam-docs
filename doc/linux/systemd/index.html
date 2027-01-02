@@ -10537,7 +10537,7 @@
 <tr>
 <td><code>/run/systemd/system/</code></td>
 <td>Systemd, en tiempo de ejecución</td>
-<td>Units transitorias, desaparecen al reiniciar</td>
+<td>Units temporales, desaparecen al reiniciar (las de <code>systemd-run</code> van en <code>/run/systemd/transient/</code>)</td>
 </tr>
 <tr>
 <td><code>/etc/systemd/system/</code></td>
@@ -10612,7 +10612,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span><span class="nb">en
 <span class="na">Requires</span><span class="o">=</span><span class="s">postgresql.service</span>
 </code></pre></div>
 <p><code>network.target</code> solo indica que la pila de red está configurada, no que haya conectividad. Si tu servicio necesita resolver DNS o alcanzar un NFS al arrancar, usa <code>network-online.target</code> con <code>Wants=</code>. Requiere que el servicio que espera a la red (NetworkManager o systemd-networkd) tenga activado su "wait-online"; compruébalo en tu distribución.</p>
-<p>Con <code>Requires=</code>, si la dependencia se para o falla, tu servicio también se para. Si prefieres que sobreviva a reinicios de la otra unit, usa <code>Wants=</code>.</p>
+<p>Con <code>Requires=</code> y <code>After=</code>, si la dependencia no arranca, tu servicio tampoco. Y si la paras o la reinicias con <code>systemctl</code>, tu servicio se para o se reinicia con ella; si se cae por su cuenta, no siempre: para eso está <code>BindsTo=</code>. Si prefieres que sobreviva a reinicios de la otra unit, usa <code>Wants=</code>.</p>
 <h2 id="politica-de-reinicio">Política de reinicio<a class="headerlink" href="#politica-de-reinicio" title="Permanent link">&para;</a></h2>
 <p><code>Restart=always</code> reinicia siempre, incluso tras un <code>exit 0</code>. Suele ser demasiado. Estas son las opciones más útiles:</p>
 <table>

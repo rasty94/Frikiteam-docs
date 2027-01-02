@@ -10537,7 +10537,7 @@
 <tr>
 <td><code>/run/systemd/system/</code></td>
 <td>Systemd, at runtime</td>
-<td>Transient units, gone after a reboot</td>
+<td>Runtime units, gone after a reboot (those from <code>systemd-run</code> go in <code>/run/systemd/transient/</code>)</td>
 </tr>
 <tr>
 <td><code>/etc/systemd/system/</code></td>
@@ -10612,7 +10612,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span><span class="nb">en
 <span class="na">Requires</span><span class="o">=</span><span class="s">postgresql.service</span>
 </code></pre></div>
 <p><code>network.target</code> only indicates that the network stack is configured, not that there is connectivity. If your service needs to resolve DNS or reach an NFS share at boot, use <code>network-online.target</code> with <code>Wants=</code>. It requires the service that waits for the network (NetworkManager or systemd-networkd) to have its "wait-online" enabled; check this on your distribution.</p>
-<p>With <code>Requires=</code>, if the dependency stops or fails, your service stops too. If you prefer it to survive restarts of the other unit, use <code>Wants=</code>.</p>
+<p>With <code>Requires=</code> and <code>After=</code>, if the dependency fails to start, your service does not start either. And if you stop or restart it with <code>systemctl</code>, your service stops or restarts with it; if it dies on its own, not necessarily: that is what <code>BindsTo=</code> is for. If you prefer it to survive restarts of the other unit, use <code>Wants=</code>.</p>
 <h2 id="restart-policy">Restart policy<a class="headerlink" href="#restart-policy" title="Permanent link">&para;</a></h2>
 <p><code>Restart=always</code> restarts every time, even after an <code>exit 0</code>. That is usually too much. These are the most useful options:</p>
 <table>

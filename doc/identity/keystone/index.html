@@ -10730,7 +10730,7 @@ ls<span class="w"> </span>-l<span class="w"> </span>/etc/keystone/fernet-keys/
 <p>Los dos extras son la <em>staged</em> y la primaria. Si tus servicios validan tokens ya caducados en operaciones largas, suma a la caducidad <code>allow_expired_window</code> (dos días por defecto). Rota más despacio de lo que ese cálculo permite, nunca más rápido.</p>
 <p><strong>Dejar que las claves de los nodos se separen.</strong> Tras una sola rotación, los demás todavía descifran los tokens nuevos porque ya tenían esa clave como <em>staged</em>. Si cada nodo rota por su cuenta, o uno se queda dos rotaciones atrás, deja de poder hacerlo. El síntoma es peor que una caída: fallos <strong>intermitentes</strong>, según qué nodo atienda cada petición. Si ves <code>401</code> en una de cada tres llamadas, compara los repositorios de claves antes de mirar nada más.</p>
 </div>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>md5sum<span class="w"> </span>/etc/keystone/fernet-keys/*<span class="w">      </span><span class="c1"># debe coincidir en todos los nodos</span>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'md5sum /etc/keystone/fernet-keys/*'</span><span class="w">      </span><span class="c1"># debe coincidir en todos los nodos</span>
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Las claves de credenciales son otro repositorio y no se rotan igual</p>

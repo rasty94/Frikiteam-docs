@@ -10843,7 +10843,7 @@
 <p>The real scenario: you have a table with thousands of <code>sha256(password)</code> and want to reach Argon2id. You can't recompute anything because you don't have the passwords.</p>
 <p>There are two strategies, and it's worth understanding the trade-off of each.</p>
 <p><strong>Lazy migration</strong>: you mark each row with the algorithm it uses, and on the next successful login you rehash with the new one. It's simple and risk-free, but inactive users keep the weak hash indefinitely. You need a cut-off date and a policy for accounts that never come back.</p>
-<p><strong>Wrapping</strong>: you apply Argon2 <strong>on top of the old hash</strong>, without needing the password. You migrate 100% of the rows at once, in a single <code>UPDATE</code>, and from that moment nobody has weak hashes.</p>
+<p><strong>Wrapping</strong>: you apply Argon2 <strong>on top of the old hash</strong>, without needing the password. You migrate 100% of the rows at once, in a single batch job, and from that moment nobody has weak hashes.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">argon2</span><span class="w"> </span><span class="kn">import</span> <span class="n">PasswordHasher</span>
 

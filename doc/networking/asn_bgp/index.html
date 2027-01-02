@@ -11155,9 +11155,14 @@
 </thead>
 <tbody>
 <tr>
-<td>1-64511</td>
-<td>ASN públicos</td>
+<td>1-64495</td>
+<td>ASN públicos (salvo 23456, AS_TRANS)</td>
 <td>Asignados por RIRs</td>
+</tr>
+<tr>
+<td>64496-64511</td>
+<td>Documentación</td>
+<td>Solo para ejemplos</td>
 </tr>
 <tr>
 <td>64512-65534</td>
@@ -11293,8 +11298,12 @@ router bgp 65001
  neighbor 192.168.2.1 update-source Loopback0
 
 ! Anunciar redes
- network 192.168.1.0 mask 255.255.255.0
- network 203.0.113.0 mask 255.255.255.0
+ network 198.51.100.0 mask 255.255.255.0
+ neighbor 203.0.113.1 prefix-list MY-NETWORKS out
+
+! Filtro de salida: sin él, lo aprendido de otros vecinos puede salir hacia el upstream
+ip prefix-list MY-NETWORKS permit 198.51.100.0/24
+ip route 198.51.100.0 255.255.255.0 Null0
 </code></pre></div>
 <h3 id="configuracion-juniper-junos">Configuración Juniper JunOS<a class="headerlink" href="#configuracion-juniper-junos" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code># Configurar BGP
@@ -11312,12 +11321,18 @@ set protocols bgp group internal local-address 192.168.1.1
 set protocols bgp group internal neighbor 192.168.2.1
 
 # Políticas
-set policy-options policy-statement export-routes term 1 from protocol direct
+set policy-options policy-statement export-routes term 1 from route-filter 198.51.100.0/24 exact
 set policy-options policy-statement export-routes term 1 then accept
+set policy-options policy-statement export-routes term 2 then reject
+set routing-options static route 198.51.100.0/24 discard
+set protocols bgp group upstream export export-routes
 </code></pre></div>
 <h3 id="configuracion-en-linux-bird">Configuración en Linux (BIRD)<a class="headerlink" href="#configuracion-en-linux-bird" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code># BIRD 2 o posterior: cada canal (ipv4, ipv6) declara su import y export
 router id 192.168.1.1;
+
+# Sin el protocolo device, BIRD no conoce las interfaces y BGP no conecta
+protocol device { }
 
 # Prefijo propio que se anuncia
 protocol static {
@@ -11449,8 +11464,7 @@ neighbor 203.0.113.1 send-community
 </code></pre></div>
 <h3 id="prefix-lists">Prefix Lists<a class="headerlink" href="#prefix-lists" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>! Lista de prefijos
-ip prefix-list MY-NETWORKS permit 192.168.0.0/16
-ip prefix-list MY-NETWORKS permit 203.0.113.0/24
+ip prefix-list MY-NETWORKS permit 198.51.100.0/24
 
 ! Aplicar
 neighbor 203.0.113.1 prefix-list MY-NETWORKS out

@@ -10797,7 +10797,7 @@ ping<span class="w"> </span>-M<span class="w"> </span><span class="k">do</span><
 <p>El cortafuegos ve el flujo UDP exterior, no las tramas que van dentro. Filtrar tráfico entre dos VMs del mismo segmento se hace en la interfaz de la VM, nunca a nivel de nodo.</p>
 <div class="admonition danger">
 <p class="admonition-title">Los tres interruptores</p>
-<p>El cortafuegos se habilita en <strong>Datacenter</strong>, en el <strong>nodo</strong> y en la <strong>VM</strong>, y los tres tienen que estar activos. Con el de Datacenter apagado no se aplica nada, por muchas reglas que tengas escritas en la VM. Es el motivo más frecuente de "las reglas no hacen nada", y también de dejarse un segmento abierto creyendo que está cerrado.</p>
+<p>Para filtrar el tráfico de una VM hacen falta tres cosas: el cortafuegos activo en <strong>Datacenter</strong>, activo en la <strong>VM</strong> (<em>Firewall → Options</em>) y la casilla <code>firewall=1</code> en su <strong>tarjeta de red</strong>. Si falta cualquiera, las reglas de la VM no se aplican; es el motivo más frecuente de "las reglas no hacen nada", y también de dejarse un segmento abierto creyendo que está cerrado. El interruptor del <strong>nodo</strong> solo gobierna las reglas del propio host.</p>
 </div>
 <p>El aislamiento entre VNets de una misma zona es de capa 2: lo dan la etiqueta o el VNI, no las reglas. Pero en cuanto enrutas entre ellas —con EVPN o con un router externo— ese aislamiento desaparece y hace falta política explícita. Los <em>IPSets</em> y los grupos de seguridad a nivel de Datacenter evitan repetir la misma regla en veinte máquinas; ver <a href="../proxmox_base/#seguridad">seguridad en Proxmox</a>.</p>
 <h2 id="evpn-y-enrutado-entre-vnets">EVPN y enrutado entre VNets<a class="headerlink" href="#evpn-y-enrutado-entre-vnets" title="Permanent link">&para;</a></h2>
@@ -10904,8 +10904,8 @@ journalctl<span class="w"> </span>-u<span class="w"> </span>pvedaemon<span class
 </tr>
 <tr>
 <td>Las reglas de cortafuegos no se aplican</td>
-<td>Falta el interruptor de Datacenter o de nodo</td>
-<td>Habilitarlo en los tres niveles</td>
+<td>Falta activar Datacenter, la VM o <code>firewall=1</code> en su tarjeta</td>
+<td>Activar los tres</td>
 </tr>
 </tbody>
 </table>

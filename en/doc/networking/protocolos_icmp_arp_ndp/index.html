@@ -11086,7 +11086,10 @@ radvd<span class="w"> </span>-d<span class="w"> </span><span class="m">5</span><
 <h3 id="best-practices">Best Practices<a class="headerlink" href="#best-practices" title="Permanent link">&para;</a></h3>
 <h4 id="secure-configuration">Secure Configuration<a class="headerlink" href="#secure-configuration" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><span class="c1"># Disable ICMP redirects (if not needed)</span>
+<span class="c1"># On a non-forwarding host, either one (all or the interface) set to 1 is enough</span>
 sysctl<span class="w"> </span>-w<span class="w"> </span>net.ipv4.conf.all.accept_redirects<span class="o">=</span><span class="m">0</span>
+sysctl<span class="w"> </span>-w<span class="w"> </span>net.ipv4.conf.default.accept_redirects<span class="o">=</span><span class="m">0</span>
+sysctl<span class="w"> </span>-w<span class="w"> </span>net.ipv4.conf.eth0.accept_redirects<span class="o">=</span><span class="m">0</span>
 
 <span class="c1"># Rate limiting ICMP</span>
 iptables<span class="w"> </span>-A<span class="w"> </span>INPUT<span class="w"> </span>-p<span class="w"> </span>icmp<span class="w"> </span>--icmp-type<span class="w"> </span>echo-request<span class="w"> </span>-m<span class="w"> </span>limit<span class="w"> </span>--limit<span class="w"> </span><span class="m">1</span>/s<span class="w"> </span>-j<span class="w"> </span>ACCEPT

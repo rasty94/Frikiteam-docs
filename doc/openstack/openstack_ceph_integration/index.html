@@ -11008,6 +11008,8 @@ sudo<span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </sp
 
 <span class="c1"># ceph.conf</span>
 scp<span class="w"> </span>storage01:/etc/ceph/ceph.conf<span class="w"> </span>/tmp/ceph.conf
+<span class="c1"># Kolla no admite los tabuladores iniciales que genera cephadm</span>
+sed<span class="w"> </span>-i<span class="w"> </span><span class="s1">'s/^[[:space:]]*//'</span><span class="w"> </span>/tmp/ceph.conf
 sudo<span class="w"> </span>cp<span class="w"> </span>/tmp/ceph.conf<span class="w"> </span>/etc/kolla/config/glance/
 sudo<span class="w"> </span>cp<span class="w"> </span>/tmp/ceph.conf<span class="w"> </span>/etc/kolla/config/cinder/
 sudo<span class="w"> </span>cp<span class="w"> </span>/tmp/ceph.conf<span class="w"> </span>/etc/kolla/config/nova/
@@ -11029,36 +11031,27 @@ sudo<span class="w"> </span>chown<span class="w"> </span>-R<span class="w"> </sp
 </code></pre></div>
 <h3 id="22-configurar-globalsyml">2.2 Configurar globals.yml<a class="headerlink" href="#22-configurar-globalsyml" title="Permanent link">&para;</a></h3>
 <p>Editar <code>/etc/kolla/globals.yml</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Habilitar Ceph</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Habilitar Cinder (la guía de despliegue lo deja desactivado)</span>
+<span class="nt">enable_cinder</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
+<span class="nt">enable_cinder_backup</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
+
 <span class="c1"># Backend Ceph para servicios</span>
 <span class="nt">glance_backend_ceph</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 <span class="nt">glance_backend_file</span><span class="p">:</span><span class="w"> </span><span class="s">"no"</span>
 <span class="nt">cinder_backend_ceph</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 <span class="nt">nova_backend_ceph</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 
-<span class="c1"># Configuración de Ceph</span>
+<span class="c1"># Usuarios y pools (son los valores por defecto)</span>
 <span class="nt">ceph_glance_user</span><span class="p">:</span><span class="w"> </span><span class="s">"glance"</span>
-<span class="nt">ceph_glance_keyring</span><span class="p">:</span><span class="w"> </span><span class="s">"ceph.client.glance.keyring"</span>
 <span class="nt">ceph_glance_pool_name</span><span class="p">:</span><span class="w"> </span><span class="s">"images"</span>
 
 <span class="nt">ceph_cinder_user</span><span class="p">:</span><span class="w"> </span><span class="s">"cinder"</span>
-<span class="nt">ceph_cinder_keyring</span><span class="p">:</span><span class="w"> </span><span class="s">"ceph.client.cinder.keyring"</span>
 <span class="nt">ceph_cinder_pool_name</span><span class="p">:</span><span class="w"> </span><span class="s">"volumes"</span>
 <span class="nt">ceph_cinder_backup_user</span><span class="p">:</span><span class="w"> </span><span class="s">"cinder-backup"</span>
 <span class="nt">ceph_cinder_backup_pool_name</span><span class="p">:</span><span class="w"> </span><span class="s">"backups"</span>
 
 <span class="nt">ceph_nova_user</span><span class="p">:</span><span class="w"> </span><span class="s">"cinder"</span><span class="w">  </span><span class="c1"># Nova usa mismo usuario que Cinder</span>
-<span class="nt">ceph_nova_keyring</span><span class="p">:</span><span class="w"> </span><span class="s">"ceph.client.cinder.keyring"</span>
 <span class="nt">ceph_nova_pool_name</span><span class="p">:</span><span class="w"> </span><span class="s">"vms"</span>
-
-<span class="c1"># FSID del clúster Ceph (obtener con: ceph -s)</span>
-<span class="nt">ceph_cluster_fsid</span><span class="p">:</span><span class="w"> </span><span class="s">"a7f64266-0894-4f1e-a635-d0aeaca0e993"</span>
-
-<span class="c1"># Configuración de RBD</span>
-<span class="nt">ceph_rbd_cache</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
-<span class="nt">ceph_rbd_cache_writethrough_until_flush</span><span class="p">:</span><span class="w"> </span><span class="s">"true"</span>
-<span class="nt">ceph_rbd_cache_size</span><span class="p">:</span><span class="w"> </span><span class="s">"67108864"</span><span class="w">  </span><span class="c1"># 64 MB</span>
-<span class="nt">ceph_rbd_cache_max_dirty</span><span class="p">:</span><span class="w"> </span><span class="s">"50331648"</span><span class="w">  </span><span class="c1"># 48 MB</span>
 </code></pre></div>
 <h3 id="23-configurar-cinder-con-backend-ceph">2.3 Configurar Cinder con Backend Ceph<a class="headerlink" href="#23-configurar-cinder-con-backend-ceph" title="Permanent link">&para;</a></h3>
 <p>Crear <code>/etc/kolla/config/cinder/cinder-volume.conf</code>:</p>
@@ -11083,14 +11076,7 @@ sudo<span class="w"> </span>chown<span class="w"> </span>-R<span class="w"> </sp
 <div class="highlight"><pre><span></span><code><span class="k">[DEFAULT]</span>
 <span class="c1"># Necesario para clonar (copy-on-write) desde las imágenes</span>
 <span class="na">show_image_direct_url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">True</span>
-
-<span class="k">[glance_store]</span>
-<span class="na">stores</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">rbd</span>
-<span class="na">default_store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">rbd</span>
-<span class="na">rbd_store_pool</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">images</span>
-<span class="na">rbd_store_user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">glance</span>
-<span class="na">rbd_store_ceph_conf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">/etc/ceph/ceph.conf</span>
-<span class="na">rbd_store_chunk_size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">8</span>
+<span class="c1"># [glance_store] lo genera Kolla a partir de globals.yml</span>
 </code></pre></div>
 <h3 id="25-configurar-nova-para-usar-ceph">2.5 Configurar Nova para Usar Ceph<a class="headerlink" href="#25-configurar-nova-para-usar-ceph" title="Permanent link">&para;</a></h3>
 <p>Crear <code>/etc/kolla/config/nova/nova-compute.conf</code>:</p>
@@ -11253,11 +11239,12 @@ rbd<span class="w"> </span>ls<span class="w"> </span>images<span class="w"> </sp
 </code></pre></div>
 <h3 id="migrar-volumen-entre-backends">Migrar Volumen entre Backends<a class="headerlink" href="#migrar-volumen-entre-backends" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Si tienes múltiples backends (e.g., LVM + Ceph)</span>
-openstack<span class="w"> </span>volume<span class="w"> </span>migrate<span class="w"> </span>&lt;volume-id&gt;<span class="w"> </span>--host<span class="w"> </span>controller01@rbd-1
+openstack<span class="w"> </span>volume<span class="w"> </span>migrate<span class="w"> </span>&lt;volume-id&gt;<span class="w"> </span>--host<span class="w"> </span>controller01@rbd-1#rbd-1
 </code></pre></div>
 <h2 id="mejores-practicas">🛡️ Mejores Prácticas<a class="headerlink" href="#mejores-practicas" title="Permanent link">&para;</a></h2>
 <h3 id="1-configuracion-de-performance">1. Configuración de Performance<a class="headerlink" href="#1-configuracion-de-performance" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="c1"># En cinder-volume.conf y nova-compute.conf</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Son opciones de librbd: van en ceph.conf (el de glance, cinder y nova), no en cinder.conf ni nova.conf</span>
+<span class="k">[client]</span>
 <span class="na">rbd_cache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">true</span>
 <span class="na">rbd_cache_writethrough_until_flush</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">true</span>
 <span class="na">rbd_cache_max_dirty</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">50331648</span><span class="w">  </span><span class="c1"># 48 MB</span>
@@ -11296,16 +11283,16 @@ openstack<span class="w"> </span>volume<span class="w"> </span>migrate<span clas
 <div class="highlight"><pre><span></span><code><span class="c1"># Prometheus exporters</span>
 <span class="c1"># Activar en globals.yml:</span>
 enable_prometheus_ceph_mgr_exporter:<span class="w"> </span><span class="s2">"yes"</span>
+prometheus_ceph_mgr_exporter_endpoints:
+<span class="w">  </span>-<span class="w"> </span><span class="s2">"10.0.40.30:9283"</span>
 
-<span class="c1"># Dashboard Grafana preconfigurado:</span>
-<span class="c1"># - Ceph Cluster Overview</span>
-<span class="c1"># - Ceph Pools</span>
-<span class="c1"># - Ceph OSDs</span>
+<span class="c1"># En un nodo de Ceph: ceph mgr module enable prometheus</span>
+<span class="c1"># Kolla no trae dashboards de Ceph para Grafana</span>
 </code></pre></div>
 <h2 id="troubleshooting-comun">🐛 Troubleshooting Común<a class="headerlink" href="#troubleshooting-comun" title="Permanent link">&para;</a></h2>
 <h3 id="problema-cinder-volume-no-arranca">Problema: Cinder-volume no arranca<a class="headerlink" href="#problema-cinder-volume-no-arranca" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Verificar logs</span>
-docker<span class="w"> </span>logs<span class="w"> </span>cinder_volume
+tail<span class="w"> </span>-n<span class="w"> </span><span class="m">100</span><span class="w"> </span>/var/log/kolla/cinder/cinder-volume.log
 
 <span class="c1"># Error común: "No secret with matching uuid"</span>
 <span class="c1"># Solución: Verificar que cinder_rbd_secret_uuid esté en libvirt</span>
@@ -11325,7 +11312,7 @@ docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </spa
 </code></pre></div>
 <h3 id="problema-instancias-no-arrancan">Problema: Instancias no arrancan<a class="headerlink" href="#problema-instancias-no-arrancan" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Verificar logs de Nova</span>
-docker<span class="w"> </span>logs<span class="w"> </span>nova_compute
+tail<span class="w"> </span>-n<span class="w"> </span><span class="m">100</span><span class="w"> </span>/var/log/kolla/nova/nova-compute.log
 
 <span class="c1"># Error común: "Permission denied on RBD"</span>
 <span class="c1"># Verificar que el usuario cinder tenga permisos en pool vms</span>
@@ -11339,11 +11326,11 @@ ceph<span class="w"> </span>auth<span class="w"> </span>get<span class="w"> </sp
 ceph<span class="w"> </span>osd<span class="w"> </span>perf
 
 <span class="c1"># Verificar PGs balanceados</span>
-ceph<span class="w"> </span>pg<span class="w"> </span>dump<span class="w"> </span>pgs<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span><span class="s1">'{print $1, $15}'</span>
+ceph<span class="w"> </span>osd<span class="w"> </span>df
 
 <span class="c1"># Ajustar cache de RBD</span>
 <span class="c1"># Ver configuración actual:</span>
-docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>nova_compute<span class="w"> </span>cat<span class="w"> </span>/etc/nova/nova.conf<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>rbd_cache
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>nova_compute<span class="w"> </span>grep<span class="w"> </span>rbd_cache<span class="w"> </span>/etc/ceph/ceph.conf
 </code></pre></div>
 <h2 id="referencias">📚 Referencias<a class="headerlink" href="#referencias" title="Permanent link">&para;</a></h2>
 <ul>

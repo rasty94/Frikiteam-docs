@@ -10876,7 +10876,16 @@ velero<span class="w"> </span>backup<span class="w"> </span>create<span class="w
 </code></pre></div>
 <p>Beware of what isn't namespaced: an Ingress with the same host or a LoadBalancer Service can clash with production. Review what gets restored before letting it receive traffic.</p>
 <p><strong>Another cluster.</strong> This is the test that actually validates the disaster. On a clean cluster (a VM with k3s is enough), install Velero pointing at the <strong>same bucket</strong> but with the BSL read-only, so the test cannot delete or modify real backups:</p>
-<div class="highlight"><pre><span></span><code>velero<span class="w"> </span>backup-location<span class="w"> </span>create<span class="w"> </span>production-ro<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Install without a default location: a read/write one on the same bucket</span>
+<span class="c1"># would let the test cluster delete expired backups</span>
+velero<span class="w"> </span>install<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plugins<span class="w"> </span>velero/velero-plugin-for-aws:&lt;version&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--secret-file<span class="w"> </span>./credentials-velero<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--no-default-backup-location<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--use-volume-snapshots<span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--use-node-agent
+
+velero<span class="w"> </span>backup-location<span class="w"> </span>create<span class="w"> </span>production-ro<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--provider<span class="w"> </span>aws<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--bucket<span class="w"> </span>velero-backups<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--config<span class="w"> </span><span class="nv">region</span><span class="o">=</span>minio,s3ForcePathStyle<span class="o">=</span>true,s3Url<span class="o">=</span>https://minio.example.lan:9000<span class="w"> </span><span class="se">\</span>

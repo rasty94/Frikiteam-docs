@@ -10815,13 +10815,13 @@ adb<span class="w"> </span>shell
 /dev/block/bootdevice/by-name/userdata   /data      ext4  noatime,nosuid,nodev,barrier=1,noauto_da_alloc,discard,inlinecrypt  ...
 </code></pre></div>
 <p><code>fastboot -w</code> formats as f2fs, and with that format the system does not mount <code>/data</code>. From the recovery shell:</p>
-<div class="highlight"><pre><span></span><code>mke2fs<span class="w"> </span>-t<span class="w"> </span>ext4<span class="w"> </span>-F<span class="w"> </span>-b<span class="w"> </span><span class="m">4096</span><span class="w"> </span>/dev/block/by-name/metadata
-mke2fs<span class="w"> </span>-t<span class="w"> </span>ext4<span class="w"> </span>-F<span class="w"> </span>-b<span class="w"> </span><span class="m">4096</span><span class="w"> </span>-O<span class="w"> </span>encrypt,quota,verity<span class="w"> </span>/dev/block/bootdevice/by-name/userdata
-</code></pre></div>
 <div class="admonition danger">
 <p class="admonition-title">It erases everything on the phone</p>
 <p>These two commands destroy the whole of <code>/data</code>, without asking. And afterwards do not create anything inside before the first boot: creating <code>/data/misc</code> by hand clashes with file-based encryption and the boot fails with <code>set_policy_failed:/data/misc</code>.</p>
 </div>
+<div class="highlight"><pre><span></span><code>mke2fs<span class="w"> </span>-t<span class="w"> </span>ext4<span class="w"> </span>-F<span class="w"> </span>-b<span class="w"> </span><span class="m">4096</span><span class="w"> </span>/dev/block/by-name/metadata
+mke2fs<span class="w"> </span>-t<span class="w"> </span>ext4<span class="w"> </span>-F<span class="w"> </span>-b<span class="w"> </span><span class="m">4096</span><span class="w"> </span>-O<span class="w"> </span>encrypt,quota,verity<span class="w"> </span>/dev/block/bootdevice/by-name/userdata
+</code></pre></div>
 <h3 id="installing-a-zip">Installing a zip<a class="headerlink" href="#installing-a-zip" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>adb<span class="w"> </span>reboot<span class="w"> </span>sideload
 adb<span class="w"> </span>sideload<span class="w"> </span>package.zip

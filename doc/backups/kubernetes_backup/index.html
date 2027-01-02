@@ -10876,7 +10876,16 @@ velero<span class="w"> </span>backup<span class="w"> </span>create<span class="w
 </code></pre></div>
 <p>Cuidado con lo que no es del namespace: un Ingress con el mismo host o un Service de tipo LoadBalancer pueden chocar con producción. Revisa qué se restaura antes de dejar que reciba tráfico.</p>
 <p><strong>Otro clúster.</strong> Es la prueba que realmente valida el desastre. En un clúster limpio (una VM con k3s basta), instala Velero apuntando al <strong>mismo bucket</strong> pero con el BSL en solo lectura, para que la prueba no pueda borrar ni modificar backups reales:</p>
-<div class="highlight"><pre><span></span><code>velero<span class="w"> </span>backup-location<span class="w"> </span>create<span class="w"> </span>produccion-ro<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Instala sin ubicación por defecto: una en lectura/escritura sobre el mismo bucket</span>
+<span class="c1"># dejaría al clúster de prueba borrar los backups caducados</span>
+velero<span class="w"> </span>install<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--plugins<span class="w"> </span>velero/velero-plugin-for-aws:&lt;versión&gt;<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--secret-file<span class="w"> </span>./credentials-velero<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--no-default-backup-location<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--use-volume-snapshots<span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--use-node-agent
+
+velero<span class="w"> </span>backup-location<span class="w"> </span>create<span class="w"> </span>produccion-ro<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--provider<span class="w"> </span>aws<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--bucket<span class="w"> </span>velero-backups<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--config<span class="w"> </span><span class="nv">region</span><span class="o">=</span>minio,s3ForcePathStyle<span class="o">=</span>true,s3Url<span class="o">=</span>https://minio.ejemplo.lan:9000<span class="w"> </span><span class="se">\</span>

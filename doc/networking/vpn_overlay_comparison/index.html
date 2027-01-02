@@ -10655,19 +10655,21 @@ tailscale<span class="w"> </span>status
 </code></pre></div>
 <p><strong>Configuración para equipo remoto:</strong>
 <div class="highlight"><pre><span></span><code><span class="c1"># Habilitar MagicDNS</span>
-tailscale<span class="w"> </span>up<span class="w"> </span>--accept-dns
-
-<span class="c1"># Configurar ACLs (policy.json)</span>
-<span class="o">{</span>
-<span class="w">  </span><span class="s2">"acls"</span>:<span class="w"> </span><span class="o">[</span>
-<span class="w">    </span><span class="o">{</span>
-<span class="w">      </span><span class="s2">"action"</span>:<span class="w"> </span><span class="s2">"accept"</span>,
-<span class="w">      </span><span class="s2">"src"</span>:<span class="w"> </span><span class="o">[</span><span class="s2">"group:developers"</span><span class="o">]</span>,
-<span class="w">      </span><span class="s2">"dst"</span>:<span class="w"> </span><span class="o">[</span><span class="s2">"tag:production:*"</span><span class="o">]</span>
-<span class="w">    </span><span class="o">}</span>
-<span class="w">  </span><span class="o">]</span>
-<span class="o">}</span>
+sudo<span class="w"> </span>tailscale<span class="w"> </span>up<span class="w"> </span>--accept-dns
 </code></pre></div></p>
+<p>La política de acceso se edita en el panel (Access controls) y sustituye a la que haya; los grupos y las etiquetas que use tienen que estar definidos:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"groups"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"group:developers"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"ana@example.com"</span><span class="p">]},</span>
+<span class="w">  </span><span class="nt">"tagOwners"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"tag:production"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"autogroup:admin"</span><span class="p">]},</span>
+<span class="w">  </span><span class="nt">"acls"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"accept"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"src"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"group:developers"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"dst"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"tag:production:*"</span><span class="p">]</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
 <h3 id="netbird-autohospedado"><strong>NetBird - Autohospedado</strong><a class="headerlink" href="#netbird-autohospedado" title="Permanent link">&para;</a></h3>
 <p>Necesitas una VM Linux con un dominio público apuntando a ella, TCP 443 y UDP 3478 accesibles y Docker Compose. El <a href="https://docs.netbird.io/selfhosted/selfhosted-quickstart">quickstart oficial</a> genera la configuración:</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://github.com/netbirdio/netbird/releases/latest/download/getting-started.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>bash
@@ -10690,9 +10692,13 @@ sudo<span class="w"> </span>zerotier-cli<span class="w"> </span>join<span class=
 <div class="highlight"><pre><span></span><code><span class="c1"># Ver estado detallado</span>
 tailscale<span class="w"> </span>status<span class="w"> </span>--json
 
-<span class="c1"># Reset configuración</span>
-tailscale<span class="w"> </span>down
-tailscale<span class="w"> </span>up<span class="w"> </span>--reset
+<span class="c1"># Reiniciar la conexión en una sola orden. Un `tailscale down` suelto, si has</span>
+<span class="c1"># entrado por Tailscale, corta la sesión antes de llegar al `up`</span>
+sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>tailscaled
+
+<span class="c1"># Volver a las opciones por defecto (desde consola o LAN): deja de anunciar</span>
+<span class="c1"># rutas y exit node</span>
+sudo<span class="w"> </span>tailscale<span class="w"> </span>up<span class="w"> </span>--reset
 
 <span class="c1"># Diagnóstico de red (UDP, NAT, DERP)</span>
 tailscale<span class="w"> </span>netcheck
@@ -10702,8 +10708,7 @@ tailscale<span class="w"> </span>netcheck
 sudo<span class="w"> </span>journalctl<span class="w"> </span>-u<span class="w"> </span>netbird
 
 <span class="c1"># Reset conexión</span>
-netbird<span class="w"> </span>down
-netbird<span class="w"> </span>up
+sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>netbird
 
 <span class="c1"># Ver peers</span>
 netbird<span class="w"> </span>status

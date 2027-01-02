@@ -11012,7 +11012,8 @@ sudo<span class="w"> </span>tee<span class="w"> </span>/etc/netplan/01-netcfg.ya
 <span class="s">        - 10.0.30.10/24</span>
 <span class="s">EOF</span>
 
-sudo<span class="w"> </span>netplan<span class="w"> </span>apply
+<span class="c1"># Pide confirmación; si pierdes el acceso, vuelve atrás solo a los 120 s</span>
+sudo<span class="w"> </span>netplan<span class="w"> </span>try
 </code></pre></div>
 <h3 id="2-configurar-nodo-deployment">2. Configurar Nodo Deployment<a class="headerlink" href="#2-configurar-nodo-deployment" title="Permanent link">&para;</a></h3>
 <p>Desde un nodo de deployment (puede ser controller01):</p>
@@ -11026,7 +11027,8 @@ sudo<span class="w"> </span>su<span class="w"> </span>-<span class="w"> </span>k
 <span class="c1"># Generar clave SSH</span>
 ssh-keygen<span class="w"> </span>-t<span class="w"> </span>ed25519<span class="w"> </span>-N<span class="w"> </span><span class="s1">''</span><span class="w"> </span>-f<span class="w"> </span>~/.ssh/id_ed25519
 
-<span class="c1"># Copiar clave a todos los nodos</span>
+<span class="c1"># Copiar clave a todos los nodos. Antes, el usuario kolla (con contraseña y</span>
+<span class="c1"># sudo sin contraseña) tiene que existir en cada uno</span>
 <span class="k">for</span><span class="w"> </span>host<span class="w"> </span><span class="k">in</span><span class="w"> </span>controller<span class="o">{</span><span class="m">01</span>..03<span class="o">}</span><span class="w"> </span>compute<span class="o">{</span><span class="m">01</span>..02<span class="o">}</span><span class="w"> </span>storage<span class="o">{</span><span class="m">01</span>..03<span class="o">}</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
 <span class="w">  </span>ssh-copy-id<span class="w"> </span>-i<span class="w"> </span>~/.ssh/id_ed25519.pub<span class="w"> </span>kolla@<span class="nv">$host</span>
 <span class="k">done</span>
@@ -11252,7 +11254,7 @@ Password: (ver /etc/kolla/passwords.yml, keystone_admin_password)
 <h2 id="comandos-utiles-de-operacion">🔍 Comandos Útiles de Operación<a class="headerlink" href="#comandos-utiles-de-operacion" title="Permanent link">&para;</a></h2>
 <h3 id="gestion-de-contenedores">Gestión de Contenedores<a class="headerlink" href="#gestion-de-contenedores" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># Ver logs de un servicio</span>
-docker<span class="w"> </span>logs<span class="w"> </span>nova_compute
+tail<span class="w"> </span>-n<span class="w"> </span><span class="m">100</span><span class="w"> </span>/var/log/kolla/nova/nova-compute.log
 
 <span class="c1"># Reiniciar un servicio</span>
 docker<span class="w"> </span>restart<span class="w"> </span>nova_compute
@@ -11312,6 +11314,8 @@ kolla-ansible<span class="w"> </span>reconfigure<span class="w"> </span>-i<span 
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>mkdir<span class="w"> </span>-p<span class="w"> </span>/etc/kolla/certificates
 <span class="c1"># Un solo PEM con certificado, intermedios y clave</span>
 cat<span class="w"> </span>fullchain.crt<span class="w"> </span>cert.key<span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>tee<span class="w"> </span>/etc/kolla/certificates/haproxy.pem<span class="w"> </span>&gt;/dev/null
+<span class="c1"># kolla-ansible lo lee con tu usuario, no con root</span>
+sudo<span class="w"> </span>chown<span class="w"> </span>kolla:kolla<span class="w"> </span>/etc/kolla/certificates/haproxy.pem
 sudo<span class="w"> </span>chmod<span class="w"> </span><span class="m">600</span><span class="w"> </span>/etc/kolla/certificates/haproxy.pem
 
 kolla-ansible<span class="w"> </span>reconfigure<span class="w"> </span>-i<span class="w"> </span>/etc/kolla/multinode
@@ -11344,7 +11348,7 @@ Password: (ver /etc/kolla/passwords.yml, opensearch_dashboards_password)
 <hr />
 <div class="admonition tip">
 <p class="admonition-title">¿Problemas durante el despliegue?</p>
-<p>Revisa los logs con <code>docker logs &lt;contenedor&gt;</code> y consulta nuestra <a href="../troubleshooting_openstack/">guía de troubleshooting</a>.</p>
+<p>Revisa los logs en <code>/var/log/kolla/&lt;servicio&gt;/</code> y consulta nuestra <a href="../troubleshooting_openstack/">guía de troubleshooting</a>.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Alta Disponibilidad</p>

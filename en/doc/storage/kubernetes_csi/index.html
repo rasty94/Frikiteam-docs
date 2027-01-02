@@ -10862,12 +10862,14 @@
 <h3 id="ceph-rbd-cephfs-with-rook">Ceph RBD / CephFS with Rook<a class="headerlink" href="#ceph-rbd-cephfs-with-rook" title="Permanent link">&para;</a></h3>
 <p><strong>Architecture.</strong> Rook is an operator that deploys and manages Ceph <strong>inside</strong> Kubernetes (MON, OSD, MGR, MDS as pods). The <code>ceph-csi</code> driver exposes two provisioners: <code>rook-ceph.rbd.csi.ceph.com</code> (block, RWO) and <code>rook-ceph.cephfs.csi.ceph.com</code> (file, RWX). You can also run <code>ceph-csi</code> <strong>standalone</strong> against an external Ceph cluster managed with <code>cephadm</code> — the typical case when you already have Ceph running (see <a href="../ceph/ceph_base/">Ceph Base</a>).</p>
 <p><strong>Replication.</strong> CRUSH, at pool level: 3x replication or erasure coding. Placement is decided by Ceph according to the <em>failure domain</em> (host, rack, datacenter), not by Kubernetes.</p>
-<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>rook-release<span class="w"> </span>https://charts.rook.io/release
+<div class="highlight"><pre><span></span><code><span class="c1"># Careful: by default, rook-ceph-cluster turns every empty disk on every node into an OSD</span>
+helm<span class="w"> </span>repo<span class="w"> </span>add<span class="w"> </span>rook-release<span class="w"> </span>https://charts.rook.io/release
 helm<span class="w"> </span>install<span class="w"> </span>--create-namespace<span class="w"> </span>--namespace<span class="w"> </span>rook-ceph<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>rook-ceph<span class="w"> </span>rook-release/rook-ceph
 helm<span class="w"> </span>install<span class="w"> </span>--namespace<span class="w"> </span>rook-ceph<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>rook-ceph-cluster<span class="w"> </span>rook-release/rook-ceph-cluster<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--set<span class="w"> </span><span class="nv">operatorNamespace</span><span class="o">=</span>rook-ceph
+<span class="w">  </span>--set<span class="w"> </span><span class="nv">operatorNamespace</span><span class="o">=</span>rook-ceph<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--set<span class="w"> </span>toolbox.enabled<span class="o">=</span><span class="nb">true</span><span class="w">   </span><span class="c1"># the rook-ceph-tools pod used below</span>
 </code></pre></div>
 <p>For an <strong>external</strong> cluster (recommended if you already run Ceph):</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># On the Ceph cluster: export credentials</span>
@@ -11060,8 +11062,8 @@ helm<span class="w"> </span>install<span class="w"> </span>openebs<span class="w
 <span class="w">  </span><span class="nt">staleReplicaTimeout</span><span class="p">:</span><span class="w"> </span><span class="s">"30"</span>
 <span class="w">  </span><span class="nt">fsType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ext4</span>
 <span class="w">  </span><span class="nt">dataLocality</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">best-effort</span>
-<span class="w">  </span><span class="c1"># Automatic snapshots and retention</span>
-<span class="w">  </span><span class="nt">recurringJobSelector</span><span class="p">:</span><span class="w"> </span><span class="s">'[{"name":"snap-daily","isGroup":false}]'</span>
+<span class="w">  </span><span class="c1"># Applies the backup-daily RecurringJob (defined below) to every volume</span>
+<span class="w">  </span><span class="nt">recurringJobSelector</span><span class="p">:</span><span class="w"> </span><span class="s">'[{"name":"backup-daily","isGroup":false}]'</span>
 <span class="nt">reclaimPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Delete</span>
 <span class="nt">allowVolumeExpansion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="nt">volumeBindingMode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Immediate</span>
@@ -11230,7 +11232,7 @@ kubectl<span class="w"> </span>apply<span class="w"> </span>-k<span class="w"> <
 <span class="w">  </span><span class="nt">restartPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Never</span>
 <span class="w">  </span><span class="nt">containers</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fio</span>
-<span class="w">      </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/xridge/fio:latest</span>
+<span class="w">      </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">xridge/fio:latest</span>
 <span class="w">      </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"sleep"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"infinity"</span><span class="p p-Indicator">]</span>
 <span class="w">      </span><span class="nt">volumeMounts</span><span class="p">:</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">data</span>
@@ -11324,7 +11326,7 @@ velero<span class="w"> </span>restore<span class="w"> </span>create<span class="
 <p>A volume snapshot is <em>crash-consistent</em>, not <em>application-consistent</em>. For databases, add Velero hooks that run <code>CHECKPOINT</code> before the snapshot:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">annotations</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">pre.hook.backup.velero.io/container</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres</span>
-<span class="w">  </span><span class="nt">pre.hook.backup.velero.io/command</span><span class="p">:</span><span class="w"> </span><span class="s">'["/bin/sh","-c","psql</span><span class="nv"> </span><span class="s">-c</span><span class="nv"> </span><span class="s">CHECKPOINT"]'</span>
+<span class="w">  </span><span class="nt">pre.hook.backup.velero.io/command</span><span class="p">:</span><span class="w"> </span><span class="s">'["/bin/sh","-c","psql</span><span class="nv"> </span><span class="s">-U</span><span class="nv"> </span><span class="s">postgres</span><span class="nv"> </span><span class="s">-c</span><span class="nv"> </span><span class="s">CHECKPOINT"]'</span>
 </code></pre></div>
 </div>
 <p>Longhorn also ships native S3/NFS backups via <code>RecurringJob</code>, useful as a second layer independent of Velero:</p>
@@ -11335,9 +11337,10 @@ velero<span class="w"> </span>restore<span class="w"> </span>create<span class="
 <span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">longhorn-system</span>
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">cron</span><span class="p">:</span><span class="w"> </span><span class="s">"0</span><span class="nv"> </span><span class="s">3</span><span class="nv"> </span><span class="s">*</span><span class="nv"> </span><span class="s">*</span><span class="nv"> </span><span class="s">*"</span>
-<span class="w">  </span><span class="nt">task</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">backup</span>
+<span class="w">  </span><span class="nt">task</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">backup</span><span class="w">   </span><span class="c1"># needs a backup target configured in Longhorn</span>
 <span class="w">  </span><span class="nt">retain</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">14</span>
 <span class="w">  </span><span class="nt">concurrency</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">  </span><span class="nt">groups</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"default"</span><span class="p p-Indicator">]</span><span class="w">   </span><span class="c1"># also covers volumes with no job of their own</span>
 </code></pre></div>
 <h3 id="node-failure-what-actually-happens">Node failure: what actually happens<a class="headerlink" href="#node-failure-what-actually-happens" title="Permanent link">&para;</a></h3>
 <table>
